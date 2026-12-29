@@ -1,4 +1,5 @@
 // Opens the built game (npm run build first) in Chromium. Playwright comes with Claude Code cloud sessions; elsewhere run "npm install --no-save playwright".
+/* Arthur may be called by his name; the code has an older one for him. */ process.argv = process.argv.map(a => a.replace(/^arthur(?=$|-)/, 'orc'));
 const { chromium } = require('playwright'), path = require('node:path'), fs = require('node:fs');
 const out = path.join(__dirname, '..', 'dist', 'checks'); fs.mkdirSync(out, { recursive: true });
 exports.out = out;

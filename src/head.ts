@@ -13,6 +13,9 @@ export function part(k: Part): T.BufferGeometry {
   g.setIndex(new T.BufferAttribute(Uint16Array.from(read(k + 'F')), 1)); g.computeVertexNormals(); shapes.set(k, g); return g;
 }
 let cuts: Uint8Array | null = null; const sewn = new Map<string, T.BufferGeometry>();
+/** What holds each point of a piece, by where it is (`spot`): how far his arm does, and how far it is loose cloth. */
+export const spot = (x: number, y: number, z: number) => `${x.toFixed(2)},${y.toFixed(2)},${z.toFixed(2)}`;
+export function held(k: string) { const g = piece(k).attributes.position!, [at, len] = PIECES[k + 'W']!, w = new Int16Array(cuts!.buffer, cuts!.byteOffset + at, len), out = new Map<string, readonly [number, number]>(); for (let i = 0; i < g.count; i++) out.set(spot(g.getX(i), g.getY(i), g.getZ(i)), [w[i * 2]! / 30000, w[i * 2 + 1]! / 30000]); return out; }
 /** One piece of his clothes, or Excalibur (`tools/king`), where it is on him as he stands straight. Limbs are kept for his left side; `right` turns them over. */
 export function piece(k: string, right = false): T.BufferGeometry {
   const old = sewn.get(k + right); if (old) return old; cuts ??= unzlibSync(Uint8Array.from(atob(SEWN), c => c.charCodeAt(0))); const of = (n: string) => { const [at, len, kind] = PIECES[n]!, b = cuts!; return kind === '<u2' ? new Uint16Array(b.buffer, b.byteOffset + at, len) : new Int16Array(b.buffer, b.byteOffset + at, len); }, g = new T.BufferGeometry(), at = Float32Array.from(of(k + 'V'), v => v / 300), ix = Uint16Array.from(of(k + 'F'));
