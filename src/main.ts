@@ -25,7 +25,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 let match: Match | null = null, me: Unit, brains: (Brain | null)[] = [], view: View, pick: Cls = 'orc', live = false, muted = false, attract = true, msgT = 0;
 const held = new Set<string>(), taps = new Set<string>(), look: Look = { yaw: 0, pitch: -0.1 }, mouse = { x: innerWidth / 2 };
 const store = { get(k: string, d: number) { try { return +(localStorage.getItem('arena.' + k) ?? d) || d; } catch { return d; } }, set(k: string, v: number) { try { localStorage.setItem('arena.' + k, String(v)); } catch { /* storage blocked: keep playing */ } } };
-let speed = store.get('speed', 1), wasLocked = false;
+let speed = store.get('speed', touch ? 1.4 : 1), wasLocked = false;
 // ---- Mouse look. The pointer is captured when the browser allows it; otherwise the screen edges keep turning the view.
 const locked = () => document.pointerLockElement === $('view');
 /** `caught`: the browser has let us catch the mouse before, so it will again, and the edges need not turn the view. `fresh`: when it was last caught. */
