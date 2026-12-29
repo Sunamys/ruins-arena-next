@@ -22,4 +22,6 @@ M=np.float32([[1,0,0],[0,MORE,TOP-TOP*MORE]]); below=(np.arange(1024)>=TOP).asty
 long=cv2.warpAffine(b,M,(1024,1024),flags=cv2.INTER_CUBIC); lm=cv2.warpAffine(m.astype(np.float32),M,(1024,1024))[...,None]*below
 shade=cv2.GaussianBlur(np.roll(lm[...,0],(3,4),(0,1)),(0,0),3)[...,None]*.28; out=bare*(1-shade*below)+np.array([40,70,105])*shade*below
 b=(out*(1-lm)+long*lm).clip(0,255).astype(np.uint8)
+# The same without any tail, for braid.py: what lies under it is filled in from beside.
+r=(cv2.dilate((np.maximum(lm,m)[...,0]>.03).astype(np.uint8)*255,np.ones((7,7)))); r[:150]=0; cv2.imwrite('dist/checks/bare_hole.png',r); cv2.imwrite('dist/checks/bare_back.png',cv2.inpaint(b,r,5,cv2.INPAINT_TELEA))
 cv2.imwrite('tools/lilith/ready_front.webp',f,[cv2.IMWRITE_WEBP_QUALITY,97]); cv2.imwrite('tools/lilith/ready_back.webp',b,[cv2.IMWRITE_WEBP_QUALITY,97])
