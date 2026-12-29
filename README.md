@@ -63,7 +63,7 @@ These are the usual keys. **Key bindings**, on the start screen and in the Esc m
 - `src/view.ts`: effects, aiming and radar.
 - `src/camera.ts`: the follow camera.
 - `src/pad.ts`: gamepads.
-- `src/foley.ts`: every sound, modelled from struck, blown, plucked and dripping things; `src/bake.ts` makes them in a worker, and `src/audio.ts` mixes them.
+- `src/foley.ts`: every sound, modelled from struck, blown, plucked and dripping things; `src/bake.ts` makes them in a worker, and `src/audio.ts` mixes them. The gust of wind is the one sound that is a file (`src/sounds`).
 - `src/music.ts`: the match tune, mixed in code.
 - `src/keys.ts`: which key does what, saved in the browser.
 - `src/icons.ts`: the ability miniatures.

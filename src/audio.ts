@@ -2,6 +2,7 @@ import { anthem, RATE } from './music';
 import { BOOK, SR, plain, take, type Take } from './foley.ts';
 import { AIR } from './breeze';
 import Bake from './bake?worker&inline';
+import airy from './sounds/gust.mp3?inline';
 
 // ---- The mixing desk. Sounds are made in `foley.ts`; here they are placed, sent through the stones, and balanced.
 let ctx: AudioContext | undefined, /** Everything. */ out: GainNode, /** The fight around you, which steps back for a moment when you land something big. */ world: GainNode, /** What is yours: your hits, your kills, the book. */ mine: GainNode, /** Short echoes off standing stones. */ henge: ConvolverNode, /** A long, high nave, for what is holy. */ nave: ConvolverNode, bed: GainNode | null = null, muted = false;
@@ -54,11 +55,12 @@ function climb(gun: string, vol: number, w: number, step = 1) { if (!ctx) return
 /** The plain itself: wind, grass and larks, under everything, and quieter behind the menu. */
 function plainly(on: boolean, close: boolean) { if (!ctx) return; if (on && !bed) { if (!shelf.has('plain0')) return; const b = shelved('plain', 0); if (!b) return; const s = ctx.createBufferSource(); bed = ctx.createGain(); bed.gain.value = 0; s.buffer = b; s.loop = true; s.connect(bed).connect(out); s.start(); } bed?.gain.setTargetAtTime(on ? close ? 0.2 : 0.11 : 0, ctx.currentTime, 0.8); }
 
-/** The breeze when it picks up. The usual one is too light to hear; a gust swells over the plain and through the grass, just loud enough to notice, in time with what the hair and the grass do (`breeze.ts`). Under a roof there is none. */
-let gust: { body: GainNode; grass: GainNode; tone: BiquadFilterNode } | null = null;
+/** The breeze when it picks up. The usual one is too light to hear; a gust swells over the plain, airy and with no rustle of grass in it, just loud enough to notice, in time with what the hair and the grass do (`breeze.ts`). Under a roof there is none. It was made with ElevenLabs and picked by the owner: the only sound that is a file. It begins as the wind rises, swells with it, and is a little higher or lower each time. */
+let wind: Promise<AudioBuffer | null> | null = null, gust: { g: GainNode; s: AudioBufferSourceNode } | null = null, risen = false;
 function gusts(on: boolean, close: boolean) {
-  if (!ctx) return; const c = ctx, f = AIR.force; if (!gust) { if (!on || !f) return; const b = c.createBuffer(2, c.sampleRate * 7, c.sampleRate); for (let e = 0; e < 2; e++) { const d = b.getChannelData(e); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const s = c.createBufferSource(), tone = c.createBiquadFilter(), high = c.createBiquadFilter(), body = c.createGain(), grass = c.createGain(); s.buffer = b; s.loop = true; tone.type = 'bandpass'; tone.Q.value = 0.7; high.type = 'bandpass'; high.frequency.value = 3600; high.Q.value = 0.6; body.gain.value = grass.gain.value = 0; s.connect(tone).connect(body).connect(out); s.connect(high).connect(grass).connect(out); s.start(); gust = { body, grass, tone }; }
-  const much = on ? Math.max(0, Math.min(1, (f - 0.42) / 0.45)) ** 1.5 * (close ? 1 : 0.5) : 0, t = c.currentTime; gust.body.gain.setTargetAtTime(0.4 * much, t, 0.35); gust.grass.gain.setTargetAtTime(0.022 * much * much, t, 0.25); gust.tone.frequency.setTargetAtTime(230 + 330 * f, t, 0.4);
+  if (!ctx) return; const c = ctx, f = on ? AIR.force : 0, up = f > 0.42; if (on) wind ??= c.decodeAudioData(Uint8Array.from(atob(airy.slice(airy.indexOf(',') + 1)), q => q.charCodeAt(0)).buffer).catch(() => null);
+  if (up && !risen) void wind?.then(b => { if (!b || !risen) return; gust?.s.stop(c.currentTime + 1); const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = 0.9 + Math.random() * 0.2; g.gain.value = 0; s.connect(g).connect(out); s.start(c.currentTime, 1); gust = { s, g }; });
+  risen = up; gust?.g.gain.setTargetAtTime(0.42 * Math.max(0, Math.min(1, (f - 0.3) / 0.4)) * (close ? 1 : 0.5), c.currentTime, 0.4);
 }
 
 // ---- Music, under everything else.
