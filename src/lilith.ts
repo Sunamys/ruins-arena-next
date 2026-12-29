@@ -1,5 +1,4 @@
 import * as T from 'three';
-import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
 import { skeleton, type Bones } from './body';
 import { INKS, cloth } from './art';
 import { hex } from './paint';
@@ -7,24 +6,12 @@ import { saber } from './saber';
 import { SHEATH } from './acts';
 import { picture } from './head';
 import { BONES, CUT, SEWN } from './lady';
+import { parcel } from './parcel';
 import { painted, tex, toon, washes, weld, type Figure, type Hold } from './world';
 /** Lilith, whole, from the owner's pictures: gold plate over pale hose, a long braid, a slim sword in its sheath at her right hip. Meshy made her, and Blender put her on her bones (`tools/lilith`); here she is only hung on them, and given her Moonwood bow. */
-let bytes: Uint8Array | null = null; const shapes = new Map<string, T.BufferGeometry>();
-const take = (k: string, wide: number) => { bytes ??= unzlibSync(Uint8Array.from(atob(SEWN), c => c.charCodeAt(0))); const [at, n] = CUT[k]!; return { b: bytes, at, n, wide }; };
-/** Whole numbers kept as low and high bytes, and as steps from one to the next. */
-const steps = (k: string, wide: number, by: number) => { const { b, at, n } = take(k, wide), out = new Float32Array(n * wide); for (let i = 0; i < wide; i++) { let v = 0; for (let j = 0, p = at + i * 2 * n; j < n; j++) { const z = b[p + j]! | b[p + n + j]! << 8; v += z & 1 ? -(z + 1) / 2 : z / 2; out[j * wide + i] = v / by; } } return out; };
-const corners = (k: string) => { const { b, at, n } = take(k, 1), out = new Uint16Array(n); let high = 0; for (let j = 0; j < n; j++) { const d = b[at + j]! | b[at + n + j]! << 8; out[j] = high - d; if (!d) high++; } return out; };
-/** One piece of her, where it is as she stands straight. `v` is which set of points: her hands have two, open (V) and closed (S). `left` turns it over. */
-function piece(k: 'body' | 'sheath' | 'hand', v = 'V', left = false): T.BufferGeometry {
-  const name = k + v + left, old = shapes.get(name); if (old) return old; const g = new T.BufferGeometry(), at = steps(k + v, 3, k === 'hand' ? 1500 : 250), ix = corners(k + 'F'); if (left) { for (let i = 2; i < at.length; i += 3) at[i]! *= -1; for (let i = 0; i < ix.length; i += 3) { const a = ix[i]!; ix[i] = ix[i + 1]!; ix[i + 1] = a; } }
-  g.setAttribute('position', new T.BufferAttribute(at, 3)); g.setAttribute('uv', new T.BufferAttribute(steps(k + 'U', 2, 32000), 2)); g.setIndex(new T.BufferAttribute(ix, 1)); g.computeVertexNormals();
-  /* Where the paint has a seam she has none. */ const n = g.attributes.normal!, sum = new Map<string, T.Vector3>(), key = (i: number) => `${Math.round(at[i * 3]! * 100)},${Math.round(at[i * 3 + 1]! * 100)},${Math.round(at[i * 3 + 2]! * 100)}`; for (let i = 0; i < n.count; i++) { const q = new T.Vector3().fromBufferAttribute(n, i), s = sum.get(key(i)); if (s) s.add(q); else sum.set(key(i), q); } for (let i = 0; i < n.count; i++) { const q = sum.get(key(i))!.clone().normalize(); if (q.lengthSq() > 0.5) n.setXYZ(i, q.x, q.y, q.z); }
-  shapes.set(name, g); return g;
-}
-/** The bones that hold each point of her, up to four, as Blender worked them out. */
+const kept = parcel(SEWN, CUT, BONES, ['hand']), piece = kept.piece;
 function holds(bones: Bones) {
-  const of: Record<string, T.Bone> = { pelvis: bones.pelvis, spine: bones.spine, chest: bones.chest, head: bones.head, sheath: bones.sheath! }; for (const i of [0, 1] as const) Object.assign(of, { [`hair${i}`]: bones.hair[i], [`upper${i}`]: bones.upper[i], [`fore${i}`]: bones.fore[i], [`thigh${i}`]: bones.thigh[i], [`shin${i}`]: bones.shin[i], [`foot${i}`]: bones.foot[i] });
-  const B = take('bodyB', 1), W = take('bodyW', 1), n = B.n; return (i: number): Hold => { const h: Hold = []; for (let j = 0; j < 4; j++) { const w = W.b[W.at + j * n + i]!; if (w) h.push([of[BONES[B.b[B.at + j * n + i]!]!]!, w / 255]); } return h; };
+  const of: Record<string, T.Bone> = { pelvis: bones.pelvis, spine: bones.spine, chest: bones.chest, head: bones.head, sheath: bones.sheath! }; for (const i of [0, 1] as const) Object.assign(of, { [`hair${i}`]: bones.hair[i], [`upper${i}`]: bones.upper[i], [`fore${i}`]: bones.fore[i], [`thigh${i}`]: bones.thigh[i], [`shin${i}`]: bones.shin[i], [`foot${i}`]: bones.foot[i] }); return kept.holds(of);
 }
 /** Under the braid her neck is closed with long, thin triangles that nobody sees. The line of ink would swell out from them as black flaps, so it leaves them out. */
 function nape(g: T.BufferGeometry) {

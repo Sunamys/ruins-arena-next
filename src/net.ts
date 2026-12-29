@@ -142,7 +142,7 @@ export class GuestGame {
     if (this.fresh) {
       const was = m.units.map(u => ({ x: u.x, y: u.y, z: u.z, alive: u.alive })), { ack } = stamp(this.fresh); try { unpack(this.fresh, m); } catch { /* damaged: wait for the next one */ } this.fresh = null;
       this.pending = this.pending.slice(Math.max(0, this.pending.length - (this.seq - ack))); for (const p of this.pending) this.ahead(p);
-      m.units.forEach((u, n) => { const o = this.off[n]!, w = was[n]!; o.x += w.x - u.x; o.y += w.y - u.y; o.z += w.z - u.z; if (Math.hypot(o.x, o.y) > 160 || Math.abs(o.z) > 120 || !w.alive || !u.alive) o.x = o.y = o.z = 0; });
+      m.units.forEach((u, n) => { const o = this.off[n]!, w = was[n]!; o.x += w.x - u.x; o.y += w.y - u.y; o.z += w.z - u.z; /* A hard shove over a bad line can be 200 off, and glides too. */ if (Math.hypot(o.x, o.y) > 260 || Math.abs(o.z) > 120 || !w.alive || !u.alive) o.x = o.y = o.z = 0; });
     }
     this.prev = m.units.map((u, n) => { const o = this.off[n]!; return { x: u.x + o.x, y: u.y + o.y, z: u.z + o.z }; });
     m.events = []; this.seq++; this.pending.push(i); if (this.pending.length > 60) this.pending.shift(); this.ahead(i);

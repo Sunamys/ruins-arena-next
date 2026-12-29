@@ -1,5 +1,5 @@
 import type { Cls, Slot } from './sim';
-import { mix, hex, css, reseed, rnd, settle, sheet, smooth, wash, type Pt } from './paint';
+import { mix, hex, css, reseed, rnd, settle, sheet, wash, type Pt } from './paint';
 
 /** The abilities as little windows of painted glass on a 24 by 24 grid. Each is a ground color and then shapes from back to front: `f` is a pane, a number is a strip of glass that wide. */
 type Part = [kind: 'f' | number, color: string, path: string];
