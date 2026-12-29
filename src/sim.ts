@@ -149,7 +149,7 @@ export const waveSize = (s: { alt?: boolean; dmg: number }) => s.alt ? CLAIM.gre
 /** What the Round Table gives each second to everyone who stands at it: health, and a share of a full block. */
 export const TABLE = { mend: 13, block: 0.12 };
 /** The mossy boulder Excalibur stands in (a pillar before the owner changed it), raised up to `range` away: `w` by `d`, `top` high, up in `rise` seconds, down in `sink`, and gone after `time`. Everyone within `close` of where it breaks the ground is knocked up at `bump`, and whoever it carries up is thrown off the top at `toss`. Further out, as far as `near`, enemies are knocked down for `down` seconds instead, and friends still only leave the ground. Only enemies take `dmg`, and only their block stops it. The Orc who raised it keeps his feet. A fully charged heavy knocks it down early. */
-export const SLAB = { range: 320, w: 132, d: 116, top: 104, rise: 0.42, let: 0.4, sink: 0.25, close: 34, near: 76, down: 0.9, bump: 430, shove: 110, time: 12, dmg: 24 * HARM, toss: 700 };
+export const SLAB = { range: 320, w: 132, d: 116, top: 72, rise: 0.3, let: 0.4, sink: 0.25, close: 34, near: 76, down: 0.9, bump: 430, shove: 110, time: 12, dmg: 24 * HARM, toss: 700 };
 /** The Elf's Moonwheel. It spins for `time` seconds and meets everyone within `r` once. On the ground she stands on her hands, and her legs pass from `low` to `high` above it: over anyone crouched or sliding. In the air, where it starts after `quick` and lifts her a little, they pass `leg` above her feet, give or take `thick`; it only stuns someone whose head is within `head` of them. */
 export const WHEEL = { time: 0.48, r: 112, dmg: 34 * HARM, stun: 1.2, low: 50, high: 86, leg: 32, thick: 26, head: 30, quick: 0.1, lift: 190, push: 130, walk: 0.5 };
 
@@ -287,7 +287,7 @@ export function strikes(x: number, y: number, z: number, dx: number, dy: number,
 /** Gun hits to the head do `times` the damage. The head is an upright drum `r` wide from this share of a class's height up, which matches how they are drawn. */
 /** Where Arthur's slashes leave from: over his sword arm, close to the line from the camera through the crosshair, so that they fly at what it rests on instead of coming in from the side. The camera moves in beside a wall and when looking down, and so does this. */
 export const hilt = (u: Unit, aim: number, slope: number) => { const p = Math.atan(slope), k = Math.min(1, Math.max(0, (Math.abs(p) - 0.5) / 0.6)), e = k * k * (3 - 2 * k), c = Math.cos(aim), n = Math.sin(aim), clear = Math.max(0, ray(u.x, u.y, -n, c, 54, 0, u.z + 50) - 14), side = 34 * Math.min(1, clear / 40) * (1 - (p < 0 ? 1 : 0.35) * e); return { x: u.x - n * side, y: u.y + c * side, z: muzzle(u) + (u.slide > 0 || u.low ? 12 : 22) }; };
-export const HEAD = { times: 1.5, r: 15, from: { orc: 0.86, elf: 0.81, human: 0.77 } };
+export const HEAD = { times: 1.5, r: 15, from: { orc: 0.9, elf: 0.81, human: 0.77 } };
 /** Whether that same ray goes through a fighter's head. */
 export const heads = (x: number, y: number, z: number, dx: number, dy: number, sl: number, max: number, o: Unit) => through(x, y, z, dx, dy, sl, max, o, HEAD.r * SIZE[o.cls], o.z + tall(o) * HEAD.from[o.cls], o.z + tall(o) + 6) >= 0;
 function through(x: number, y: number, z: number, dx: number, dy: number, sl: number, max: number, o: Unit, r: number, lo: number, hi: number): number {
