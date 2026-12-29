@@ -2,20 +2,20 @@ import { RIM, W, H, ray, roofAt, type Unit } from './sim.ts';
 
 type At = { x: number; y: number; z: number };
 /** How far behind the camera sits (as near as Deadlock's, so that a fighter stands a little under half the picture tall), and how near a wall may push it. With your back to a stone it sits at `BACK`, inside the stone, which cannot be seen from within. */
-export const FAR = 134, NEAR = 30, BACK = 64, /** Nearer than this, the player would fill the picture and is not drawn. */ HIDE = 38;
+export const FAR = 134, NEAR = 30, BACK = 64, /** Nearer than this, the player would fill the picture and is not drawn. */ HIDE = 38, /** How far to the right of the player it looks from: the more, the further left they stand of the crosshair. */ SIDE = 56;
 /** The outer bank is low, so the camera may look over it once this high. */
 const OVER = 64;
 const ease = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt));
 
 /** The follow camera: over the right shoulder, eased in when a wall is behind the player. No drawing here, so tests can run it. */
 export class Rig {
-  /** Where it pivots, trailing the player a little. */ x = 0; y = 0; z = 0; dist = FAR; /** Offsets of the pivot from the player, right and forward. */ side = 40; fore = 0;
+  /** Where it pivots, trailing the player a little. */ x = 0; y = 0; z = 0; dist = FAR; /** Offsets of the pivot from the player, right and forward. */ side = SIDE; fore = 0;
   /** Where the camera itself is. */ cx = 0; cy = 200; cz = 0;
-  private eye = 64; /** How far the camera has fallen back at speed. */ private back = 0; private duck = 0; private fresh = true;
+  private eye = 64; /** How far the camera has fallen back at speed. */ private back = 0; private duck = 0; /** How far the pivot stood from the player's head. */ private out = 0; private fresh = true;
 
   /** Slides in when a wall is beside the player. Looking down it moves in front instead, so the ground at your feet is in view and you never turn sideways to hit it. */
   private shoulder(p: At, yaw: number, pitch: number): [number, number] {
-    const k = Math.min(1, Math.max(0, (Math.abs(pitch) - 0.5) / 0.6)), e = k * k * (3 - 2 * k), down = pitch < 0, side = Math.max(0, ray(p.x, p.y, -Math.sin(yaw), Math.cos(yaw), 54, 0, p.z + 60) - 14); if (!e) return [side, 0];
+    const k = Math.min(1, Math.max(0, (Math.abs(pitch) - 0.5) / 0.6)), e = k * k * (3 - 2 * k), down = pitch < 0, side = Math.max(0, ray(p.x, p.y, -Math.sin(yaw), Math.cos(yaw), SIDE + 14, 0, p.z + 60) - 14); if (!e) return [side, 0];
     const want = down ? 34 * e * (1 - 0.6 * Math.max(0, (-pitch - 1.35) / 0.2)) : 0; return [side * (1 - (down ? 1 : 0.35) * e), want ? Math.max(0, Math.min(want, ray(p.x, p.y, Math.cos(yaw), Math.sin(yaw), want + 8, 0, p.z + 60) - 8)) : 0];
   }
 
@@ -28,7 +28,7 @@ export class Rig {
       this.side = jump ? s : ease(this.side, s, s < this.side ? 16 : 5, dt); this.fore = jump ? f : ease(this.fore, f, 14, dt);
       const x = p.x - dy * this.side + dx * this.fore, z = p.y + dx * this.side + dy * this.fore, y = p.z + this.eye, k = jump ? 1 : 1 - Math.exp(-22 * dt); this.x += (x - this.x) * k; /* Up and down it follows more softly, so steps, landings and little hops do not shake the picture. */ this.y += (y - this.y) * (jump ? 1 : 1 - Math.exp(-(Math.abs(y - this.y) > 26 ? 24 : 15) * dt)); this.z += (z - this.z) * k;
       // It trails, so it could end up inside a stone the player just went round or over. Keep it in sight of the player's head.
-      const ox = this.x - p.x, oz = this.z - p.y, d = Math.hypot(ox, oz); if (d > 0.5) { const free = ray(p.x, p.y, ox / d, oz / d, d + 6, 0, y, (this.y - y) / d) - 6; if (free < d) { const q = Math.max(0, free) / d; this.x = p.x + ox * q; this.z = p.y + oz * q; this.y = y + (this.y - y) * q; } }
+      const ox = this.x - p.x, oz = this.z - p.y, d = Math.hypot(ox, oz); if (d > 0.5) { const free = ray(p.x, p.y, ox / d, oz / d, d + 6, 0, y, (this.y - y) / d) - 6; /* Past a corner it gives way over a few frames, not in one. */ const to = Math.max(0, free, Math.min(d, this.out) - 1000 * dt); if (to < d) { const q = to / d; this.x = p.x + ox * q; this.z = p.y + oz * q; this.y = y + (this.y - y) * q; } this.out = Math.min(d, to); }
     }
     // A dash or a charge pulls away from it for a moment, and it catches up.
     this.back = ease(this.back, Math.min(20, Math.max(0, speed - 330) * 0.045), speed > 330 ? 7 : 3.2, dt); const far = FAR + this.back;
