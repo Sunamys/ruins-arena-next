@@ -1,0 +1,9 @@
+// The three classes side by side at the size they have in the game, from the front, the side and behind: node tools/three.cjs   (build first). Writes dist/checks/three.png.
+const { open, png } = require('./page.cjs');
+(async () => {
+  const { b, p } = await open({ width: 900, height: 640 }); await p.click('#play');
+  const url = await p.evaluate(() => { const { match: m, view, look } = game(), me = game().me, all = ['orc', 'elf', 'human'], aim = 2.2; document.getElementById('hud').hidden = true; m.step = () => {}; const draw = view.draw.bind(view); view.draw = () => {}; const three = [me, ...m.units.filter(u => u !== me).slice(0, 2)]; m.units.forEach(u => { if (!three.includes(u)) { u.out = true; u.alive = false; u.x = 200; u.y = 200; } });
+    const out = document.createElement('canvas'), cv = document.querySelector('canvas'), pr = () => m.units.map(u => ({ x: u.x, y: u.y, z: u.z })); let a = aim; view.stage('end', me); view.film = () => { const c = view.cam; c.fov = 20; c.updateProjectionMatrix(); c.position.set(1300 + Math.cos(a) * 330, 42, 900 + Math.sin(a) * 330); c.lookAt(1300, 36, 900); c.updateMatrixWorld(); }; const g = out.getContext('2d'); out.width = 0;
+    view.r.setPixelRatio = () => {}; [0, 90, 180].forEach((y, n) => { a = aim - y * Math.PI / 180; three.forEach((u, i) => { Object.assign(u, { cls: all[i], x: 1300 - Math.sin(a) * (i - 1) * 46, y: 900 + Math.cos(a) * (i - 1) * 46, z: 0, vx: 0, vy: 0, aim, air: false, safe: 0, hp: 500 }); }); for (let k = 0; k < 24; k++) draw(m, me, look, 1 / 24, 1, pr()); if (!out.width) { out.width = cv.width * 3; out.height = cv.height; } g.drawImage(cv, n * cv.width, 0); });
+    return out.toDataURL(); }); png('three.png', url); await b.close();
+})().catch(e => { console.error(String(e).slice(0, 700)); process.exit(1); });

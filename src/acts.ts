@@ -8,7 +8,7 @@ export interface Act { frames: number; strike: number; rec: number; tail: number
 export const unpack = (o: { frames: number; strike: number; rec: number; tail: number; data: string }): Act => { const s = atob(o.data), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return { ...o, data: new Int16Array(b.buffer) }; };
 /** How things lie in her hands and at her hip, in the space of the hand and of the pelvis. The sword's own space has its blade along Y and its edge along X. The rig in Blender uses the same (`tools/anim/bones.ts`). */
 const at = (x: number, y: number, z: number, q: T.Quaternion) => new T.Matrix4().compose(new T.Vector3(x, y, z), q, new T.Vector3(1, 1, 1)), about = (a: number) => new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), a);
-export const GRIP = at(0.4, -2.8, 0, about(-Math.PI * 2 / 3)), BOW = at(0.4, -2.8, 0, about(-Math.PI / 2)).multiply(new T.Matrix4().makeTranslation(-20, 0, 1.5));
+export const GRIP = at(0.2, -6.6, -1.3, about(-Math.PI * 2 / 3)), BOW = at(0.2, -6.6, 1.3, about(-Math.PI / 2)).multiply(new T.Matrix4().makeTranslation(-20, 0, 1.5));
 export const SHEATH = (() => { const y = new T.Vector3(-0.68, -0.66, -0.32).normalize(), x = new T.Vector3(0.66, -0.7, -0.05).addScaledVector(y, -y.dot(new T.Vector3(0.66, -0.7, -0.05))).normalize(), z = new T.Vector3().crossVectors(x, y); return new T.Matrix4().makeBasis(x, y, z).setPosition(11, 8, -16); })();
 
 const A = new T.Quaternion(), B = new T.Quaternion(), S = 32767, I = new T.Quaternion();

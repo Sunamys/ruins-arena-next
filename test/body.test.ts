@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { Motion, bystander, drawn, skeleton } from '../src/body.ts';
+import { Motion, bystander, drawn, skeleton, stiff } from '../src/body.ts';
 import { Match, STONES, idle, type Cls } from '../src/sim.ts';
 import { Brain } from '../src/bots.ts';
 const ALL: Cls[] = ['orc', 'elf', 'human'], DT = 1 / 60;
@@ -17,3 +17,4 @@ test('Arthur keeps both hands on the hilt through every cut, and his arms never 
   for (const [mx, my] of [[0, 0], [1, 0], [1, 1], [1, -1]]) for (const blade of [0, 30]) { Object.assign(u, { x: 700, y: 2330, blade }); go(160, () => ({ mx, my, fire: true })); for (let k = 0; k < 5; k++) go(26, i => ({ mx, my, melee: i < 2 })); go(100, i => ({ mx, my, melee: i < 60 })); }
   assert.ok(worst < 4.5, `a fist ${worst.toFixed(1)} off the hilt`); assert.ok(half / n < 0.2, `a hand between hilt and side ${(half / n * 100).toFixed(0)}% of the time`); assert.ok(snap < 10, `an elbow moved ${snap.toFixed(1)} in one frame`);
 });
+test('on phones hair keeps still, and moves again elsewhere', () => { const swing = (cls: Cls) => { const u = bystander(cls, { vx: 160, vy: 200 }), b = skeleton(cls), p = new Motion(b, cls, 1), seen: number[] = []; for (let i = 0; i < 240; i++) { if (i === 120) u.vx = u.vy = 0; p.step(u, DT); seen.push(b.hair[0].rotation.x); } return Math.max(...seen) - Math.min(...seen); }; try { for (const cls of ['elf', 'human'] as const) { stiff.hair = true; assert.equal(swing(cls), 0, cls); stiff.hair = false; assert.ok(swing(cls) > 0.05, cls); } } finally { stiff.hair = false; } });

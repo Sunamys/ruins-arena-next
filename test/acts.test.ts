@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { Motion, bystander, grow, skeleton, trial } from '../src/body.ts';
+import { Motion, bystander, skeleton, trial } from '../src/body.ts';
 import { GRIP, LIMBS, ROW, unpack } from '../src/acts.ts';
 import lilithDraw from '../src/acts/lilith_draw.ts';
 import { MELEE, type Unit } from '../src/sim.ts';
-const DT = 1 / 60, elf = () => { const b = skeleton('elf'); grow(b); return b; };
+const DT = 1 / 60, elf = () => skeleton('elf');
 /** One quick blow after another, `gap` seconds apart, and then some peace. */
 const swing = (u: Unit, i: number, n: number, gap: number) => { const t = i * DT, k = Math.floor(t / gap), q = t - k * gap, { wind, rec } = MELEE.light; if (k >= n || q > wind + 0.1 + rec) { u.melee = null; return; } const phase = q < wind ? 'wind' : q < wind + 0.1 ? 'strike' : 'rec'; if (u.melee?.phase !== phase) u.melee = { kind: 'light', phase, t: 0, hit: [], len: 0.1, dir: 0 }; u.melee.t = q - (phase === 'wind' ? 0 : phase === 'strike' ? wind : wind + 0.1); };
 test('a movement from Blender comes out whole', () => { const a = unpack(lilithDraw); assert.equal(a.data.length, a.frames * ROW); assert.ok(0 < a.strike && a.strike < a.rec && a.rec < a.tail && a.tail < a.frames); for (let f = 0; f < a.frames; f++) for (let j = 0; j < LIMBS.length; j++) { const k = f * ROW + 4 + j * 4, l = Math.hypot(...a.data.subarray(k, k + 4)) / 32767; assert.ok(Math.abs(l - 1) < 0.01, `${LIMBS[j]} at ${f}`); } });

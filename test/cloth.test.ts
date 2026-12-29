@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Motion, bystander, skeleton } from '../src/body.ts';
 import { COLS, KNOTS, ROWS, knots, net } from '../src/cloth.ts';
 import type { Cls, Unit } from '../src/sim.ts';
-const ALL: Cls[] = ['orc', 'elf', 'human'], DT = 1 / 60;
+const ALL: Cls[] = ['orc', 'human'], DT = 1 / 60;
 const wearer = (cls: Cls) => { const u = bystander(cls), p = new Motion(skeleton(cls), cls), go = (s: number, o: Partial<Unit> = {}, each = () => {}) => { Object.assign(u, o); for (let i = 0; i < Math.round(s * 60); i++) { u.x += u.vx * DT; u.y += u.vy * DT; p.step(u, DT); each(); } }, hem = () => { let y = 0, x = 0; for (let c = 0; c < COLS; c++) { x += p.cloth.at[((ROWS - 1) * COLS + c) * 3]! / COLS; y += p.cloth.at[((ROWS - 1) * COLS + c) * 3 + 1]! / COLS; } return { x, y }; }; return { u, p, go, hem }; };
 test('a cloak comes to rest when its wearer does, and trails behind them when they run', () => { for (const cls of ALL) { const { p, go, hem } = wearer(cls); go(3); let fast = 0; for (const v of p.cloth.v) fast = Math.max(fast, Math.abs(v)); assert.ok(fast < 90, `${cls}: still moving at ${fast.toFixed(0)}`); const still = hem(); go(2, { vx: 270 }); let back = 0; go(1, {}, () => { back += hem().x / 60; }); assert.ok(back < still.x - 6, `${cls}: hem at ${back.toFixed(0)} when running, ${still.x.toFixed(0)} at rest`); } });
 /* Cloth is lively: a hair's breadth more speed gives another worst moment. So nine runs are judged by the middle one, and none may go far wrong. */

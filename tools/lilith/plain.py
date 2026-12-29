@@ -1,0 +1,7 @@
+"""python tools/lilith/plain.py model.glb lilith.glb out.png: Meshy's own paint, untouched, on the layout of the light mesh."""
+import bpy,sys,time
+src,lite,out=sys.argv[1:4]; bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=src); hi=[x for x in bpy.data.objects if x.type=='MESH'][0]; bpy.ops.import_scene.gltf(filepath=lite); lo=[x for x in bpy.data.objects if x.type=='MESH' and x!=hi][0]; view=bpy.context.view_layer; N=3072
+def bare(o,image,emit):
+    t=o.data.materials[0].node_tree; i=next(n for n in t.nodes if n.type=='BSDF_PRINCIPLED').inputs['Base Color'].links[0].from_node if image is None else None; img=i.image if i else image; print(o.name,img.size[:],img.colorspace_settings.name); k=bpy.data.materials.new('k'); k.use_nodes=True; t=k.node_tree; t.nodes.clear(); q=t.nodes.new('ShaderNodeTexImage'); q.image=img; O=t.nodes.new('ShaderNodeOutputMaterial'); o.data.materials.clear(); o.data.materials.append(k); t.nodes.active=q
+    if emit: e=t.nodes.new('ShaderNodeEmission'); t.links.new(q.outputs[0],e.inputs[0]); t.links.new(e.outputs[0],O.inputs[0])
+bare(hi,None,True); new=bpy.data.images.new('plain',N,N); bare(lo,new,False); s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.device='CPU'; s.cycles.samples=4; s.render.bake.margin=8; bpy.ops.object.select_all(action='DESELECT'); hi.select_set(True); lo.select_set(True); view.objects.active=lo; bpy.ops.object.bake(type='EMIT',use_selected_to_active=True,cage_extrusion=.006,max_ray_distance=.02); new.filepath_raw=out; new.file_format='PNG'; new.save()

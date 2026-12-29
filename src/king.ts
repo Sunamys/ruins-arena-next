@@ -6,7 +6,7 @@ import { hangs, loose } from './breeze';
 import { held, part, picture, piece, spot } from './head';
 /** King Arthur, whole, from the owner's picture: a lean young king in a blue tunic slit for riding, a rose cloak thrown round his shoulders and torn at the hem, gloves, wrapped boots and a great engraved sword. Meshy made his clothes from the picture, and Blender fitted them (`tools/king`; his sword is cut from the picture itself, his head is from `tools/bust`); here it is only put on his bones. */
 /** Excalibur, as he holds it: the middle of his right hand is where it starts. The one in the stone is the same (`avalon.ts`). */
-export const LEAN = -0.36; /** His head in measure with his body, as in the picture. */ const HEAD = 0.82; let steel: T.MeshToonMaterial | null = null;
+export const LEAN = -0.36; /** His head in measure with his body: a little smaller than in the picture (0.82), since Lilith is the measure for everyone. */ const HEAD = 0.75; let steel: T.MeshToonMaterial | null = null;
 export const excalibur = (own?: (m: T.MeshToonMaterial) => T.MeshToonMaterial) => { const make = () => { const m = toon(picture('sword')); m.gradientMap = washes(); return m; }, o = new T.Mesh(piece('sword'), own ? own(make()) : steel ??= make()); o.rotation.z = LEAN; return o; };
 
 export function buildKing(team: 0 | 1): Figure {
@@ -32,5 +32,5 @@ export function buildKing(team: 0 | 1): Figure {
   root.updateMatrixWorld(true); head.localToWorld(air.at.value.set(-1.3 * HEAD, 2.17 * HEAD, 0)); air.rim.value = head.localToWorld(new T.Vector3(0, 7.17 * HEAD, 0)).y;
   axe.add(excalibur(own));
   const ring = new T.Mesh(new T.PlaneGeometry(68, 68), new T.MeshBasicMaterial({ map: painted(), color: team ? '#2f7396' : '#c8552e', transparent: true, opacity: 0.85, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 1.6; root.add(ring);
-  return weld(bones, ring, mats, false, false, 0.3, air);
+  return weld(bones, ring, mats, 0.3, air);
 }
