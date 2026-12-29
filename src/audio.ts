@@ -77,7 +77,7 @@ export const sfx = {
   /** Your headshot: a ripe pop, and a high fifth of glass over it. */
   head() { if (!ctx) return; const t = ctx.currentTime; if (t - headed < 0.06) return; headed = t; say('pop', 0.85, { wet: 0.14, own: true }); say('glass', 0.34, { rate: 1, loose: 0.001, wait: 0.012, own: true, wet: 0.3 }); say('glass', 0.3, { rate: 1.5, loose: 0.001, wait: 0.055, own: true, wet: 0.35 }); hush(0.65, 0.07); },
   shot(c: string, v: number, cut = 0) {
-    if (c === 'orc') say('slash', (cut === 3 ? 1 : 0.72) * v, { rate: [1.1, 1, 1.05, 0.8][cut]!, wet: 0.24 }); else if (c === 'elf') say('bow', 0.8 * v, { wet: 0.12 }); else say('beam', 0.6 * v, { holy: 0.2 });
+    if (c === 'orc') say('slash', (cut > 3 ? 1 : cut === 3 ? 0.7 : 0.55) * v, { rate: [1.1, 1.15, 1.05, 0.95, 0.78, 0.8][cut]!, wet: 0.24 }); else if (c === 'elf') say('bow', 0.8 * v, { wet: 0.12 }); else say('beam', 0.6 * v, { holy: 0.2 });
   },
   /** A bullet turned by a block: a small ting of its steel. */
   ting(v: number) { if (!ctx) return; const t = ctx.currentTime; if (t - tinged > 0.05) { tinged = t; tings = 0; } if (tings > 2) return; say('ting', 0.42 * v / (1 + tings * 0.4), { wait: tings++ * 0.03, loose: 0.004, wet: 0.25 }); },
