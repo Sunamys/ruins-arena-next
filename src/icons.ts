@@ -1,7 +1,7 @@
 import type { Cls, Slot } from './sim';
 import { mix, hex, css, reseed, rnd, settle, sheet, smooth, wash, type Pt } from './paint';
 
-/** The abilities as little painted miniatures on a 24 by 24 grid. Each is a ground color and then shapes from back to front: `f` is a filled wash, a number is a brush line that wide. */
+/** The abilities as little windows of painted glass on a 24 by 24 grid. Each is a ground color and then shapes from back to front: `f` is a pane, a number is a strip of glass that wide. */
 type Part = [kind: 'f' | number, color: string, path: string];
 type What = Slot | 'block' | 'dash' | 'air' | 'shot' | 'vault';
 const round = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
@@ -60,19 +60,22 @@ const MARKS = {
   bleed: ['#e8c9a8', ['f', BLOOD, DROP(9, 10.5, 1.05)], ['f', '#8d1420', DROP(17, 16, 0.75)]],
   deep: ['#e8c9a8', ['f', BLOOD, 'M12 21.500C2 15 1.500 9.500 3 6.500 5 3 10 3 12 7c2-4 7-4 9-.5 1.500 3 1 8.500-9 15z'], [2, INK, 'M12 6.500l-2.500 4 4.500 2.500-3 3.500 1 5']],
 } satisfies Record<string, [string, ...Part[]]>;
+/** The buttons that only touchscreens have (`touch.ts`). */
+const TOOLS = {
+  melee: ['#a9503a', ['f', '#ffe08a', 'M2 20C1 9 9 1.500 21 2.500 12 5 6 11 6.500 21.500z'], ['f', CREAM, 'M7.500 22C7 13.500 12 8 21.500 6.500 15 10 11.500 14.500 11.500 22.500z'], ['f', GOLD, 'M17 11l1.500 3.700 4 .3-3.100 2.500 1 3.900L17 19.200l-3.400 2.200 1-3.900-3.100-2.500 4-.3z']],
+  jump: ['#8cc3c2', ['f', '#7d9c46', 'M-1 20c5-2.500 9 .5 13-.5s8-1.500 13 .5v5H-1z'], [1.5, CREAM, 'M4.500 18v-6M19.500 18v-6'], ['f', GOLD, 'M12 2l7.500 8.500h-4.300V18H8.800v-7.500H4.500z'], ['f', '#fff1b0', 'M12 4.500l3.500 4.300H12z']],
+  crouch: ['#a48a5a', ['f', '#6d8a3e', 'M-1 19.500c5-2 9 .5 13-.5s8-1 13 .5V25H-1z'], ['f', CREAM, 'M12 19L4.500 10.500h4.300V3.500h6.400v7h4.300z'], [1.6, GOLD, 'M4 21.500h16']],
+  reload: ['#43598f', [3, CREAM, 'M18.500 8.200A8 8 0 1 0 20 13.500'], ['f', GOLD, 'M21.500 2v8.700h-8.700z']],
+  pause: ['#28519a', [4.2, GOLD, 'M8.300 5v14M15.700 5v14']],
+  scores: ['#8a3a30', ['f', '#f3e2bb', 'M4 2.500h16v19H4z'], [1.5, BLOOD, 'M7 7h10'], [1.4, WOOD, 'M7 11.500h10M7 15h10M7 18.500h6']],
+  info: ['#3f6b52', ['f', '#7d4c28', 'M0 5h24v16H0z'], ['f', '#faeed0', 'M12 6.500C9 4 5 3.500 1.500 4.500V18c3.500-1 7.500-.5 10.500 2zM12 6.500c3-2.500 7-3 10.500-2V18c-3.500-1-7.500-.5-10.500 2z'], [1, WOOD, 'M4 8.500l5.500 1.300M4 12l5.500 1.300M20 8.500l-5.500 1.300M20 12l-5.500 1.300'], ['f', BLOOD, 'M16.500 2.500h2.500v8l-1.200-1.300-1.300 1.300z']],
+} satisfies Record<string, [string, ...Part[]]>;
+export type Tool = keyof typeof TOOLS;
+export const tool = (k: Tool) => copy(done['tool ' + k] ??= paintGlass('tool ' + k, TOOLS[k] as [string, ...Part[]]));
 export type Mark = keyof typeof MARKS;
-export const mark = (k: Mark) => copy(done['mark ' + k] ??= paintIcon('mark ' + k, MARKS[k] as [string, ...Part[]]));
+export const mark = (k: Mark) => copy(done['mark ' + k] ??= paintGlass('mark ' + k, MARKS[k] as [string, ...Part[]]));
 const done: Record<string, HTMLCanvasElement> = {};
-/** Paints one miniature: a mottled ground, soft layered shapes with darker rims where the pigment dries, a gold leaf frame and paper grain. Each is painted once. */
-function paintIcon(key: string, [ground, ...parts]: [string, ...Part[]]) {
-  const S = 4.5, s = sheet(24, 24, 0, 0, S), g = s.g, dark = (c: string, k = 0.45) => mix(hex(c), hex('#2a1a26'), k); reseed([...key].reduce((a, c) => a * 31 + c.charCodeAt(0) & 0xfffff, 7) + 3);
-  g.fillStyle = css(mix(hex(ground), [255, 246, 220], 0.12)); g.fillRect(0, 0, 24, 24); for (let i = 0; i < 9; i++) wash(g, Array.from({ length: 9 }, (_, k) => [rnd() * 6 - 3 + 12 + (i % 3 - 1) * 9 + Math.cos(k * 0.7) * 6, 12 + ((i / 3 | 0) - 1) * 9 + Math.sin(k * 0.7) * 6] as Pt), i % 2 ? dark(ground, 0.22) : mix(hex(ground), [255, 250, 225], 0.4), 0.3, 6, 0.4);
-  for (const [kind, color, d] of parts) { const p = new Path2D(d), rgb = hex(color); g.save();
-    if (kind === 'f') { for (let i = 0; i < 6; i++) { g.save(); g.translate((rnd() - 0.5) * 0.7, (rnd() - 0.5) * 0.7); g.globalAlpha = 0.5; g.fillStyle = css(mix(rgb, dark(color, 0.2), rnd() * 0.6)); g.fill(p); g.restore(); } g.clip(p); for (let i = 0; i < 4; i++) wash(g, smooth(Array.from({ length: 6 }, (_, k) => [rnd() * 24 + Math.cos(k) * 4, rnd() * 4 + i * 6 + Math.sin(k) * 4] as Pt), 3), i % 2 ? dark(color, 0.25) : mix(rgb, [255, 250, 230], 0.4), 0.34, 5, 0.3); g.strokeStyle = css(dark(color), 0.6); g.lineWidth = 1.1; g.stroke(p); }
-    else { for (const [w, c, a] of [[kind + 0.9, css(dark(color, 0.6)), 0.4], [kind, css(rgb), 0.6], [kind * 0.85, css(rgb), 0.8], [kind * 0.35, css(mix(rgb, [255, 252, 235], 0.5)), 0.6]] as const) { g.save(); g.translate((rnd() - 0.5) * 0.4, (rnd() - 0.5) * 0.4); g.globalAlpha = a; g.lineWidth = w; g.strokeStyle = c; g.stroke(p); g.restore(); } } g.restore(); }
-  settle(s, 0.5); return wobble(s.c, 1.5);
-}
-/** The Human's are little stained glass windows: the same shapes cut from jewel glass and set in lead, with the light behind them. */
+/** Every icon is a little stained glass window: shapes cut from jewel glass and set in lead, with the light behind them. Each is painted once. */
 function paintGlass(key: string, [ground, ...parts]: [string, ...Part[]]) {
   const S = 4.5, s = sheet(24, 24, 0, 0, S), g = s.g, LEAD = '#2b2018', RIM = '#c08a34'; reseed([...key].reduce((a, c) => a * 31 + c.charCodeAt(0) & 0xfffff, 11) + 5);
   /** Deeper and purer than paint, since light comes through it. */ const jewel = (c: string, k = 0) => { const q = hex(c), m = (q[0] + q[1] + q[2]) / 3, v = q.map(n => Math.max(0, Math.min(255, m + (n - m) * 1.45 + k))) as unknown as ReturnType<typeof hex>; return v; };
@@ -93,7 +96,7 @@ export function wobble(c: HTMLCanvasElement, amount: number) {
   g.putImageData(b, 0, 0); return c;
 }
 export function icon(cls: Cls, what: What) {
-  const glass = cls === 'human', shared = what === 'block' || what === 'dash', key = shared && !glass ? what : cls + what, src = done[key] ??= (glass ? paintGlass : paintIcon)(key, what === 'block' ? BLOCK : what === 'dash' ? DASH : ART[cls][what]);
+  const shared = what === 'block' || what === 'dash', key = shared ? what : cls + what, src = done[key] ??= paintGlass(key, what === 'block' ? BLOCK : what === 'dash' ? DASH : ART[cls][what]);
   return copy(src);
 }
 function copy(src: HTMLCanvasElement) { const c = document.createElement('canvas'); c.className = 'icon'; c.width = src.width; c.height = src.height; c.getContext('2d')!.drawImage(src, 0, 0); c.setAttribute('aria-hidden', 'true'); return c; }
