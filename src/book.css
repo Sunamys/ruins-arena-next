@@ -99,3 +99,6 @@ body:not(.up) #title h1 { color: #a32a1c; } body:not(.up) #motto, body:not(.up) 
 #banner { position: fixed; left: 0; right: 0; top: 17vh; z-index: 4; text-align: center; pointer-events: none; animation: unfold 1s cubic-bezier(.2, .8, .2, 1) both; } #banner h2 { font-size: clamp(38px, 6.6vw, 96px) !important; } #banner.won h2, #banner.lost h2 { font-size: clamp(60px, 11vw, 160px) !important; } #banner.lost h2 { background-image: linear-gradient(#e8d8cf 12%, #b98a86 42%, #6e2a2a 60%, #c79a8c 86%); }
 #banner p { margin: .5em 0 0; font: 500 clamp(18px, 2.2vw, 30px)/1.2 var(--body); color: #fff3cf; letter-spacing: .04em; text-shadow: 0 1px 2px #2a1508, 0 0 14px #2a1508, 0 0 5px #2a1508; } @keyframes unfold { from { opacity: 0; transform: scale(1.12); letter-spacing: .12em; } }
 .panel:not([hidden]) { animation: turn .38s cubic-bezier(.2, .8, .3, 1); } @keyframes turn { from { opacity: 0; transform: translateY(14px) scale(.985); } } @media (prefers-reduced-motion: reduce) { .panel:not([hidden]), #banner, #title.ready #load { animation: none; } }
+
+/* Two buttons that belong together, on one line. */
+#pause .pair { display: flex; gap: 8px; } #pause .pair button { flex: 1; min-width: 0; padding-left: 4px; padding-right: 4px; }
