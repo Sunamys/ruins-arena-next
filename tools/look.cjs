@@ -13,7 +13,7 @@ const { open, out, png } = require('./page.cjs');
     const views = { start: [{ x: 330, y: 790, z: 0 }, 0.47, 0.02], avenue: [{ x: 1300, y: 210, z: 0 }, 1.57, 0.03], middle: [{ x: 1300, y: 1130, z: 0 }, 1.57, 0.12], lintel: [{ x: 1462, y: 541, z: 196 }, 2.75, -0.2], zone: [{ x: 560, y: 2130, z: 0 }, -0.85, 0.02], south: [{ x: 1500, y: 2330, z: 0 }, -1.75, 0.0], under: [{ x: 1382, y: 470, z: 0 }, 1.47, 0.05] };
     for (const [k, v] of Object.entries(views)) { await p.evaluate(v => go(...v), v); await p.screenshot({ path: `${out}/map-${k}.png` }); }
   } else {
-    const all = await p.evaluate(only => { const { view } = game(); return ['orc', 'elf', 'human'].filter(c => !only || c === only).flatMap(c => [['front', -0.55], ['side', -1.9], ['back', 2.6]].map(([n, yaw]) => { const cv = document.createElement('canvas'); cv.width = 1320; cv.height = 800; view.portrait(cv, c, yaw); return [`${c}-${n}.png`, cv.toDataURL()]; })); }, process.argv[3]);
+    const all = await p.evaluate(() => { const { view } = game(); return ['orc', 'elf', 'human'].flatMap(c => [['front', -0.55], ['side', -1.9], ['back', 2.6]].map(([n, yaw]) => { const cv = document.createElement('canvas'); cv.width = 1320; cv.height = 800; view.portrait(cv, c, yaw); return [`${c}-${n}.png`, cv.toDataURL()]; })); });
     for (const [n, u] of all) png(n, u);
   }
   await b.close();
