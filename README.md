@@ -54,8 +54,9 @@ These are the usual keys. **Key bindings**, on the start screen and in the Esc m
 - `src/link.ts`: connections between browsers and invite links.
 - `src/bots.ts`: bots, using the same inputs as players.
 - `src/world.ts`, `src/art.ts`, `src/paint.ts`: 3D arena, characters and painted textures.
-- `src/king.ts`: Arthur's model. `src/visage.ts`: the painted faces. `src/school.ts`: Arthur's sword forms and footwork. `src/grip.ts`: his hands on the hilt.
+- `src/king.ts`: Arthur's model. `src/head.ts` and `src/bust.ts`: his head, made by `tools/bust` in Blender. `src/visage.ts`: the painted faces of the others. `src/school.ts`: Arthur's sword forms and footwork. `src/grip.ts`: his hands on the hilt.
 - `src/body.ts`: the skeletons: how fighters walk, swing, and carry cloaks and hair.
+- `src/breeze.ts`: the breeze, and how it moves his hair.
 - `src/dragon.ts`: the dragon in the arena's sky.
 - `src/clip.ts`: measures what goes through what, for `tools/clip.cjs`.
 - `src/avalon.ts`: Arthur's legend: Excalibur in its stone, his horse, the Lady of the Lake, the Round Table.

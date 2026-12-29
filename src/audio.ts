@@ -1,5 +1,6 @@
 import { anthem, RATE } from './music';
 import { BOOK, SR, plain, take, type Take } from './foley.ts';
+import { AIR } from './breeze';
 import Bake from './bake?worker&inline';
 
 // ---- The mixing desk. Sounds are made in `foley.ts`; here they are placed, sent through the stones, and balanced.
@@ -53,6 +54,13 @@ function climb(gun: string, vol: number, w: number, step = 1) { if (!ctx) return
 /** The plain itself: wind, grass and larks, under everything, and quieter behind the menu. */
 function plainly(on: boolean, close: boolean) { if (!ctx) return; if (on && !bed) { if (!shelf.has('plain0')) return; const b = shelved('plain', 0); if (!b) return; const s = ctx.createBufferSource(); bed = ctx.createGain(); bed.gain.value = 0; s.buffer = b; s.loop = true; s.connect(bed).connect(out); s.start(); } bed?.gain.setTargetAtTime(on ? close ? 0.2 : 0.11 : 0, ctx.currentTime, 0.8); }
 
+/** The breeze when it picks up. The usual one is too light to hear; a gust swells over the plain and through the grass, just loud enough to notice, in time with what the hair and the grass do (`breeze.ts`). Under a roof there is none. */
+let gust: { body: GainNode; grass: GainNode; tone: BiquadFilterNode } | null = null;
+function gusts(on: boolean, close: boolean) {
+  if (!ctx) return; const c = ctx, f = AIR.force; if (!gust) { if (!on || !f) return; const b = c.createBuffer(2, c.sampleRate * 7, c.sampleRate); for (let e = 0; e < 2; e++) { const d = b.getChannelData(e); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const s = c.createBufferSource(), tone = c.createBiquadFilter(), high = c.createBiquadFilter(), body = c.createGain(), grass = c.createGain(); s.buffer = b; s.loop = true; tone.type = 'bandpass'; tone.Q.value = 0.7; high.type = 'bandpass'; high.frequency.value = 3600; high.Q.value = 0.6; body.gain.value = grass.gain.value = 0; s.connect(tone).connect(body).connect(out); s.connect(high).connect(grass).connect(out); s.start(); gust = { body, grass, tone }; }
+  const much = on ? Math.max(0, Math.min(1, (f - 0.42) / 0.45)) ** 1.5 * (close ? 1 : 0.5) : 0, t = c.currentTime; gust.body.gain.setTargetAtTime(0.4 * much, t, 0.35); gust.grass.gain.setTargetAtTime(0.022 * much * much, t, 0.25); gust.tone.frequency.setTargetAtTime(230 + 330 * f, t, 0.4);
+}
+
 // ---- Music, under everything else.
 let score: Promise<AudioBuffer> | null = null, playing: { s: AudioBufferSourceNode; g: GainNode } | null = null, wanted = false, near = true, loud = 0.36;
 /** Mixed once, a bar at a time between frames, then looped. */
@@ -62,7 +70,7 @@ const level = () => { if (ctx && playing) playing.g.gain.setTargetAtTime(gain() 
 export function setMusic(v: number) { loud = v * v; level(); }
 /** Called every frame: whether there is a match to play over, and whether the player is in it or in the menu, where the tune drops back. */
 export function music(on: boolean, close: boolean) {
-  plainly(on, close); if (!ctx) return; if (close !== near) { near = close; level(); } if (on === wanted) return; wanted = on; const c = ctx;
+  plainly(on, close); gusts(on, close); if (!ctx) return; if (close !== near) { near = close; level(); } if (on === wanted) return; wanted = on; const c = ctx;
   if (!on) { if (playing) { playing.g.gain.setTargetAtTime(0, c.currentTime, 0.3); playing.s.stop(c.currentTime + 1.6); playing = null; } return; }
   (score ??= compose(c)).then(b => { if (!wanted || playing) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(c.destination); s.start(c.currentTime + 0.05); playing = { s, g }; level(); }).catch(() => { /* no music is better than no game */ });
 }

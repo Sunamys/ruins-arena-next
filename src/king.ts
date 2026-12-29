@@ -2,8 +2,9 @@ import * as T from 'three';
 import { INKS, braid, cloth, mailed, vine } from './art';
 import { FRAME, HIP, LEG, linkOf, skeleton } from './body';
 import { fade, forgeSword, hull, painted, tailor, tex, toon, washes, weld, type Figure, type Hold, type Ring } from './world';
-import { SCULPTED, part, picture } from './head';
-import { arthur, lay, smooth, visage, wide } from './visage';
+import { hangs, loose } from './breeze';
+import { part, picture } from './head';
+import { wide } from './visage';
 /** King Arthur after the owner's picture: a lean young king with straw-blond hair under a slim crown of lilies, a high collar, a rose cloak wound about his shoulders, a long blue tunic slit for riding, gloves, wrapped boots and a great engraved sword. His face is the one in the picture, as the owner asked. Flat washes, and a fine line of ink round everything. */
 type V3 = [number, number, number];
 /** Gives a sheet of cloth or gold its thickness, closed all round, so that it has an outside for the ink to follow. */
@@ -19,15 +20,13 @@ const block = (rx: number, ry: number, rz: number, sq = 0.7, seg = 18) => { cons
 /** A grid bent into any shape: `f` puts each (u, v), both 0 to 1, somewhere. */
 const bent = (nu: number, nv: number, f: (u: number, v: number) => V3) => { const g = new T.PlaneGeometry(1, 1, nu, nv), p = g.attributes.position!; for (let i = 0; i < p.count; i++) p.setXYZ(i, ...f(p.getX(i) + 0.5, 0.5 - p.getY(i))); g.computeVertexNormals(); return g; };
 
-/** The head from top to chin, by height above the middle: half its depth, half its width, how far forward. */
-const SKULL: Ring[] = [[9.4, 1.5, 1.4, -0.8], [8.6, 5, 4.4, -0.8], [6.4, 8, 6.7, -0.5], [3.2, 9, 7.4, -0.1], [0.4, 8.8, 7.2, 0.15], [-2.2, 8, 6.5, 0.8], [-4.4, 6.9, 5.5, 1.8], [-6.4, 5.3, 4, 3.1], [-8, 3.5, 2.5, 4.6], [-9, 1.7, 1.2, 5.8], [-9.4, 0.25, 0.25, 6.2]], HIS = arthur(INKS.fair, SKULL);
 
 /** A leaf with torn points, sewn in gold on his breast. */
 const leaf = (k: number): [number, number][] => ([[0, 4.6], [0.8, 2.4], [2.6, 3], [2, 1.2], [4, 0.6], [2.2, -0.6], [2.6, -2.6], [0.8, -1.8], [0, -4.8], [-0.9, -1.8], [-2.7, -2.2], [-2, -0.4], [-3.8, 1], [-1.9, 1.4], [-2.2, 3.2], [-0.8, 2.4]] as const).map(([x, y]) => [x * k, y * k]);
 
 export function buildKing(team: 0 | 1): Figure {
   const mats: T.MeshToonMaterial[] = [], own = (m: T.MeshToonMaterial) => { m.gradientMap = washes(); mats.push(m); return m; }, paint = (t: (typeof INKS)['hide'], sd: number, rep = 1) => { const x = tex(cloth(t, sd)); x.repeat.set(rep, rep); return own(toon(x)); }, both = (m: T.MeshToonMaterial) => { m.side = T.DoubleSide; m.userData.bare = true; return m; };
-  const blue = paint(INKS.royal, 11, 2), rose = paint(INKS.rose, 12, 2), sand = paint(INKS.sand, 13, 2), girth = paint(INKS.girth, 14, 1), glove = paint(INKS.glove, 15, 1), shoe = paint(INKS.boot, 16, 1), gold = paint(INKS.ochre, 17, 1), skin = own(toon(tex(smooth(INKS.fair)))), hair = paint(INKS.wheat, 18, 1), steel = paint(INKS.blade, 19, 1), gem = own(toon(null, { color: '#2d58b4' })), wool = paint(INKS.linen, 20, 2), trim = both(own(toon(tex(braid(INKS.royal)), { color: '#d2c3a0' }))), collar = own(toon(tex(mailed()), { color: '#5d6172' }));
+  const blue = paint(INKS.royal, 11, 2), rose = paint(INKS.rose, 12, 2), sand = paint(INKS.sand, 13, 2), girth = paint(INKS.girth, 14, 1), glove = paint(INKS.glove, 15, 1), shoe = paint(INKS.boot, 16, 1), gold = paint(INKS.ochre, 17, 1), steel = paint(INKS.blade, 19, 1), gem = own(toon(null, { color: '#2d58b4' })), wool = paint(INKS.linen, 20, 2), trim = both(own(toon(tex(braid(INKS.royal)), { color: '#d2c3a0' }))), collar = own(toon(tex(mailed()), { color: '#5d6172' }));
   /** Engraving: the scrolls of `vine`, in gray. */ const etch = (() => { const v = vine('band'), g = v.getContext('2d')!; g.globalCompositeOperation = 'source-in'; g.fillStyle = '#4d5a68'; g.fillRect(0, 0, v.width, v.height); return both(own(toon(tex(v), { alphaTest: 0.35 }))); })();
   rose.map!.repeat.set(3, 1); const bones = skeleton('orc'), { root, head, axe } = bones, F = FRAME.orc, U = F.up!, HIPS = HIP + U, KNEE = HIPS - LEG - U / 2; root.updateMatrixWorld(true);
   const add = (to: T.Object3D, g: T.BufferGeometry, m: T.Material, x = 0, y = 0, z = 0, r: V3 = [0, 0, 0], s: V3 = [1, 1, 1]) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(...r); o.scale.set(...s); to.add(o); return o; };
@@ -61,7 +60,8 @@ export function buildKing(team: 0 | 1): Figure {
     const hand = bones.hand[i]; add(hand, block(3.7, 3, 2.7, 0.85), glove, 0.1, -2.6, d * 0.7); for (let k = 0; k < 4; k++) add(hand, block(1.04, 2.5 - 0.14 * Math.abs(k - 1.2), 2.9, 0.82, 12), glove, -2.75 + k * 1.86, -4.7 + 0.12 * k, -d * 0.1, [0, 0, 0.03 * (k - 1.5)]); add(hand, block(1.15, 2.7, 1.25, 0.85, 12), glove, 3.3, -3.7, -d * 2.7, [d * 0.7, 0, -0.5]); }
 
   // The high collar stands open at the throat.
-  soft(hull([[97, 3.8, 4.1, 0.9], [93, 4.1, 4.4, 0.6], [89, 4.7, 5.2, 0.1], [86, 6, 7, -0.4]], 0, 20, 3), skin, (_, y) => { const h = fade(88, 96, y); return real([[bones.chest, 1 - h], [head, h]]); });
+  const bust = own(toon(picture('face'))), mane = own(toon(picture('hair'))), air = loose(), at = head.getWorldPosition(new T.Vector3());
+  soft(part('neck').clone().scale(0.92, 0.92, 0.92).translate(at.x, at.y, at.z), bust, (_, y) => { const h = fade(at.y - 14.5, at.y - 5, y); return real([[bones.chest, 1 - h], [head, h]]); });
   soft(along(thick(bent(36, 3, (u, v) => { const q = 0.4 + u * (2 * Math.PI - 0.8), up = 1 - v, open = Math.exp(-((Math.min(u, 1 - u) / 0.1) ** 2)); return [Math.cos(q) * (6.2 + 0.9 * up + 0.6 * open) - 0.3 + 0.5 * up, 87 + 7.4 * up - 1.4 * open * up, Math.sin(q) * (6.9 + 0.9 * up)]; }), 0.8), 7), collar, () => [[bones.chest, 1]]); soft(thick(bent(36, 1, (u, v) => { const q = 0.4 + u * (2 * Math.PI - 0.8), up = 1.03 - 0.08 * v, open = Math.exp(-((Math.min(u, 1 - u) / 0.1) ** 2)); return [Math.cos(q) * (6.2 + 0.9 * up + 0.6 * open) - 0.3 + 0.5 * up, 87 + 7.4 * up - 1.4 * open * up, Math.sin(q) * (6.9 + 0.9 * up)]; }), 1.3), gold, () => [[bones.chest, 1]]);
 
   // The cloak: thrown round his shoulders and gathered to a brooch at the left of his breast, a thick roll of it about the neck, and then down his back to the heels, its hem worn by the road.
@@ -75,28 +75,12 @@ export function buildKing(team: 0 | 1): Figure {
     soft(thick(cut(0, 1, -W, W, 60, 30, 0), 0.9), rose, drape); for (const o of [-0.75, 0.75]) { soft(cut(0.965, 0.995, -W, W, 60, 1, o), edge, drape); for (const d of [-1, 1]) soft(cut(0.05, 0.99, d * W, d * (W - 0.05), 2, 30, o), edge, drape); } }
   for (const [z, y, k, a] of [[-3.2, 78, 0.92, 0.2], [0.6, 71.4, 0.72, -0.35]] as const) { const s = new T.Shape(); leaf(k).forEach(([x, v], i) => i ? s.lineTo(x, v) : s.moveTo(x, v)); const g = new T.ShapeGeometry(s), p = g.attributes.position!; for (let i = 0; i < p.count; i++) { const x = p.getX(i), v = p.getY(i), zz = z - (x * Math.cos(a) - v * Math.sin(a)), yy = y + x * Math.sin(a) + v * Math.cos(a), [rx, rz, cx] = wide(body, yy); p.setXYZ(i, Math.sqrt(Math.max(0, 1 - (zz / rz) ** 2)) * rx + cx + 0.4, yy, zz); } g.computeVertexNormals(); soft(g, edge, trunk); }
 
-  if (SCULPTED) { add(head, part('face'), own(toon(picture('face')))); add(head, part('hair'), own(toon(picture('hair')))); add(head, part('crown'), gold); add(head, part('gem'), gem); } else {
-  // The head: one skin from crown to chin with the face painted on it, a straight nose, ears, and hair cut in long pointed locks.
-  add(head, lay(hull(SKULL, 0, 44, 5), SKULL), own(toon(tex(visage(HIS)))));
-  add(head, hull(([[2.2, 8.7], [1, 9], [-0.2, 9.5], [-1.2, 10.15], [-1.75, 10.5], [-2.15, 10.15], [-2.5, 9.4], [-2.8, 8.4]] as const).map(([y, x], i): Ring => { const t = i / 7; return [y, x - 7.4, 0.42 + 0.5 * Math.sin(Math.min(1, t * 1.12) * 2.1), 7.4]; }), 0, 18, 4), skin);
-  for (const d of [-1, 1]) { add(head, block(1.5, 2.3, 0.75, 1, 14), skin, -0.7, 0.4, d * 7.9, [0, -d * 0.45, -0.2]); add(head, block(0.8, 1.4, 0.3, 1, 10), shoe, -0.5, 0.5, d * 8.55, [0, -d * 0.45, -0.2]); }
-  const scalp = (q: number, y: number, out: number): V3 => { const [rx, rz, cx] = wide(SKULL, y), k = y > 6 ? 1 + (y - 6) * 0.05 : 1; return [Math.cos(q) * (rx + out) * k + cx, y, Math.sin(q) * (rz + out) * k]; };
-  add(head, hull([[11.2, 1, 1, -1], [10.5, 5.4, 5, -1], [8.4, 9, 8.2, -0.9], [5.8, 10.2, 9.1, -0.8], [3.8, 9.8, 8.9, -1.6], [3.2, 7, 7, -2]], 0, 30, 4), hair);
-  add(head, thick(bent(40, 10, (u, v) => { const q = 1.9 + u * (2 * Math.PI - 3.8), end = -4.6 - 1.2 * Math.abs(Math.sin(u * 17)); return scalp(q, 6 + (end - 6) * v, 0.5 + 1 * Math.sin(0.4 + v * 2.5) + 0.25 * Math.sin(u * 60)); }), 0.7), hair);
-  /** One lock: broad at the root, hollow behind and drawn to a point. */
-  const lock = (q0: number, y0: number, q1: number, y1: number, w: number, out: number, flick = 0) => add(head, thick(bent(6, 12, (u, v) => { const s = (u - 0.5) * 2, q = q0 + (q1 - q0) * v ** 1.7 + s * w * 1.35 * (1 - v ** 1.5) * (1 - 0.3 * v), p = scalp(q, y0 + (y1 - y0) * v, out * 0.8 + 0.3 * (1 - s * s) * (1 - v) + flick * v ** 3); return p; }), 0.22), hair);
-  // The fringe is long and uneven, swept to his left and falling between and over his eyes.
-  for (const [q0, y0, q1, y1, w, o, f] of [[-0.95, 6.6, -1.16, -1.7, 0.24, 0.7, 0.4], [1.2, 6.6, 1.12, -1.8, 0.22, 0.7, 0.4], [-0.66, 6.8, -1, 0.6, 0.24, 0.9, 0.5], [0.95, 6.8, 0.92, 0.2, 0.22, 0.9, 0.5], [0.66, 7, 0.62, 1.5, 0.22, 1.1, 0.6], [-0.36, 7, -0.74, 1.3, 0.24, 1.2, 0.8], [0.36, 7, 0.06, 0.5, 0.24, 1.35, 1], [0.02, 7, -0.4, 1.9, 0.24, 1.5, 1.5]] as const) lock(q0, y0, q1, y1, w, o, f);
-  for (const d of [-1, 1]) for (const [q0, y0, q1, y1, w, o, f] of [[1.36, 6.4, 1.42, 1.6, 0.18, 0.9, 0.3], [1.66, 6.4, 1.84, 1, 0.18, 1, 0.6], [2, 4, 2.14, -5.4, 0.22, 1.3, 1.1], [2.3, 5.6, 2.2, -2.6, 0.22, 1.8, 1.6], [2.42, 3.4, 2.36, -6.6, 0.22, 1.3, 1.2], [2.7, 5.6, 2.84, -3.4, 0.22, 1.9, 1.7], [2.78, 2.8, 2.66, -7.4, 0.2, 1.3, 1.1], [3.05, 5.2, 2.98, -5, 0.2, 1.8, 1.5], [3.1, 2, 3.06, -7.8, 0.18, 1.3, 1]] as const) lock(d * q0 + (d > 0 ? 0.05 : 0), y0, d * q1, y1 + (d > 0 ? 0.5 : 0), w, o, f);
-  // A slim crown of lilies, set a little back.
-  const crown = new T.Group(); crown.position.set(-0.8, 6.3, 0); crown.rotation.z = -0.13; head.add(crown); const rim = (q: number, y: number, out = 0): V3 => [Math.cos(q) * (10.2 + y * 0.12 + out), y, Math.sin(q) * (9.15 + y * 0.12 + out)];
-  add(crown, thick(bent(60, 2, (u, v) => rim(u * 2 * Math.PI, 1.7 * (1 - v))), 0.8), gold); for (const y of [0, 1.7]) add(crown, thick(bent(60, 1, (u, v) => rim(u * 2 * Math.PI, y + 0.28 - 0.56 * v, 0.3)), 0.5), gold);
-  const cutting = (pts: readonly (readonly [number, number])[]) => { const s = new T.Shape(); [...pts, ...pts.slice().reverse().map(([x, y]) => [-x, y] as const)].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); const g = new T.ExtrudeGeometry(s, { depth: 0.7, bevelEnabled: false }).translate(0, 0, -0.35), uv = g.attributes.uv!; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 24, uv.getY(i) / 24); return g; }, lily = [[1.6, 0], [0.9, 1.6], [2.1, 1.1], [3.4, 1.5], [3.9, 2.9], [3.2, 4], [2.2, 3.7], [2.7, 2.9], [2, 2.5], [1.4, 3.4], [1.5, 5], [0.9, 6.9], [0, 9]] as const;
-  for (let k = 0; k < 8; k++) { const q = k * Math.PI / 4, big = k % 2 === 0; if (!big) { add(crown, block(0.7, 0.7, 0.7, 1, 10), gold, ...rim(q, 2.2)); continue; } const [x, y, z] = rim(q, 1.5), h = new T.Group(); h.position.set(x, y, z); h.rotation.y = Math.PI / 2 - q; crown.add(h); add(h, cutting(lily), gold, 0, 0, 0, [0.2, 0, 0], [0.95, 0.66, 1]); add(crown, new T.OctahedronGeometry(0.75), gem, ...rim(q, 0.85, 0.45), [0, -q, 0], [0.5, 1.1, 1]); }
-  }
+  // His head, as it was made from the picture. Face and crown share one painting. His hair is held by the crown, and moves in the wind below it.
+  add(head, part('face'), bust); add(head, part('crown'), bust); add(head, part('hair'), mane); add(head, part('gem'), gem); hangs(mane, air); bones.air = air;
   /* In measure with his lean shoulders. */ for (const o of head.children) if (!(o instanceof T.Bone)) { o.position.multiplyScalar(0.92); o.scale.multiplyScalar(0.92); }
 
+  root.updateMatrixWorld(true); head.localToWorld(air.at.value.set(-1.2, 2, 0)); air.rim.value = head.localToWorld(new T.Vector3(0, 6.6, 0)).y;
   forgeSword(axe, add, { steel, bright: steel, gold, grip: glove, gem, etch });
   const ring = new T.Mesh(new T.PlaneGeometry(68, 68), new T.MeshBasicMaterial({ map: painted(), color: team ? '#2f7396' : '#c8552e', transparent: true, opacity: 0.85, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 1.6; root.add(ring);
-  return weld(bones, ring, mats, false, false, 0.3);
+  return weld(bones, ring, mats, false, false, 0.3, air);
 }

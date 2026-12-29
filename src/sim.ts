@@ -41,6 +41,8 @@ const HENGE = lay(put => {
 
 /** The stones of the map in play. The same list is refilled when the map changes, so nobody has to fetch it again. */
 export const STONES: Stone[] = [...HENGE];
+/** Whether the map lies under the open sky. Only then is there a breeze (`breeze.ts`): set it to false for any map indoors. */
+export const OPEN = true;
 /** How many of `STONES` belong to the map. Any after those were raised by Orcs and will sink again. */
 export let FIXED = STONES.length;
 /** The nearest point of a stone's outline, seen from above. It is the point itself when that is inside. */

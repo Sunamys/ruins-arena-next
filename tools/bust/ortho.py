@@ -1,0 +1,5 @@
+"""The bare painted head seen flat from the front, 44 pixels to a unit: for measuring its face."""
+import bpy,numpy as np,sys,os; from shot import *
+bpy.ops.wm.read_factory_settings(use_empty=True); sc,l=setup((1000,1000)); sc.cycles.samples=12
+src,pic,out=sys.argv[-3:]; d=np.load(src); v=d['v']; o=mesh('h',v,d['f'],(1,1,1)); m=o.data; L=m.uv_layers.new(); i=np.empty(len(m.loops),int); m.loops.foreach_get('vertex_index',i); L.data.foreach_set('uv',np.stack([(v[:,2]+8.6)/17.2,(v[:,1]+10.6)/21.2],1)[i].astype('f4').ravel()); nt=m.materials[0].node_tree; t=nt.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(os.path.abspath(pic)); nt.links.new(t.outputs[0],nt.nodes['Principled BSDF'].inputs['Base Color'])
+cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); cam.data.type='ORTHO'; cam.data.ortho_scale=1000/44; sc.collection.objects.link(cam); sc.camera=cam; cam.location=(60,0,0); cam.rotation_euler=Vector((-1,0,0)).to_track_quat('-Z','Y').to_euler(); l.rotation_euler=(-Vector((1,.5,.8))).to_track_quat('-Z','Y').to_euler(); sc.render.filepath=os.path.abspath(out); bpy.ops.render.render(write_still=True)
