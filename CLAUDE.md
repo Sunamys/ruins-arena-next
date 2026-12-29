@@ -1,10 +1,10 @@
 # Ruins arena: working notes for Claude
 
-A third-person 5v5 PvP arena game against bots or online with friends, for the browser now and Steam later. See `README.md` for controls and the file map. The owner also keeps a private "Ruins arena: game note" document, which holds the play link; ask them for its link if you don't have it.
+A third-person 5v5 PvP arena game against bots or online with friends, for the browser now and Steam later. See `README.md` for controls and the file map. The owner also keeps a private "Ruins arena: game note" document, which holds the play links; ask them for its link if you don't have it.
 
 ## This is a separate copy
 
-This repository, `ruins-arena-next`, is where large changes are tried. `Sunamys/ruins-arena` is the main game: on 29 December 2026 the owner had everything up to commit 3c96d33 here put there as well. Do not push to `ruins-arena` again until the owner asks, and skip steps 5 and 6 of "After every change", because that play link and the game note belong to it. This copy has its own web version for playing with friends, https://sunamys.github.io/ruins-arena-next/, which the owner asked for. This copy has its own private play link, https://claude.ai/artifact/1dpvW2ybS31cDyxxhVkL6N, made of `dist/index.html`: update that one after every change. The owner also asked for this repository to be updated (committed and pushed) at the end of every task, without being asked again.
+This repository, `ruins-arena-next`, is where large changes are tried. `Sunamys/ruins-arena` is the main game: on 29 December 2026 the owner had everything up to commit 3c96d33 here put there as well. Do not push to `ruins-arena` again until the owner asks, and skip step 5 of "After every change", because that play link belongs to it. The game note describes this copy since 29 December 2026, when the owner asked for it to be brought up to date, and lists the links of both. This copy has its own web version for playing with friends, https://sunamys.github.io/ruins-arena-next/, which the owner asked for. This copy has its own private play link, https://claude.ai/artifact/1dpvW2ybS31cDyxxhVkL6N, made of `dist/index.html`: update that one after every change. The owner also asked for this repository to be updated (committed and pushed) at the end of every task, without being asked again.
 
 ## Where things stand (29 December 2026)
 
