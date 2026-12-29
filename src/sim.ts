@@ -103,11 +103,15 @@ export const AERIAL = {
   elf: { name: 'Heel drop', text: 'Drop straight down on an enemy, then spring off to do it again.', wind: 0.09, len: 1.4, rec: 0.2, dmg: 44 * HARM, r: 46, below: 62, down: 900, drift: 110, up: 500, push: 60 },
   human: { name: 'Seraph', text: 'Fly on wings of light, hurting enemies and healing friends you pass through. Hold to keep flying.', wind: 0.1, len: 0.5, rec: 0.2, dmg: 34 * HARM, r: 58, below: 95, push: 60, heal: 22, again: 0.9, up: 200, climb: 215, speed: 430, dive: 330, sink: 60, keen: 3.4, time: 1.8 },
 } as const;
-/** Arthur's quick blows by direction, an idea from Smash Bros. that the owner is trying on him alone. Forward (`f`) is the blow he always had: the chain of three on the ground, Pendragon in the air. Forward and to a side (`s`) is that chain too on the ground, and the Crown cut in the air. Everything else, back and no direction included, is neutral (`n`): the little wheels on the ground, one after the other, and the rose in the air, his quickest.
- *  `reach` and `arc` say how far a blow hits and how wide. `go` is how fast at least it carries him in the air, `push` throws people away and `lift` up. */
+/** Arthur's quick blows by direction, an idea from Smash Bros. that the owner is trying on him alone. Forward (`f`) is the blow he always had: the chain of three on the ground, Pendragon in the air. Forward and to a side (`s`) goes along that diagonal: on the ground a falling cut, a rising one and a Crown cut that throws people up (`side`), each on a step of its own, and in the air the Crown cut. Everything else, back and no direction included, is neutral (`n`): the little wheels on the ground, one after the other, and the rose in the air, his quickest.
+ *  `reach` and `arc` say how far a blow hits and how wide. `go` is how fast it carries him (in the air, at least), `push` throws people away and `lift` up. */
 export type Way = 'n' | 's';
 export interface Blow { name: string; text: string; wind: number; len: number; rec: number; dmg: number; reach: number; arc: number; go?: number; push: number; lift?: number }
-export const WAYS: { ground: Blow[]; air: Record<Way, Blow> } = {
+export const WAYS: { ground: Blow[]; side: Blow[]; air: Record<Way, Blow> } = {
+  side: [
+    { name: 'Falling cut', text: 'Step to that side with three slanting cuts. The last throws people up.', wind: 0.17, len: 0.12, rec: 0.28, dmg: 42 * HARM, reach: 92, arc: 1.05, go: 680, push: 110 },
+    { name: 'Rising cut', text: '', wind: 0.17, len: 0.12, rec: 0.28, dmg: 42 * HARM, reach: 92, arc: 1.05, go: 680, push: 110 },
+    { name: 'Crown step', text: '', wind: 0.18, len: 0.13, rec: 0.34, dmg: 50 * HARM, reach: 100, arc: 1.05, go: 680, push: 280, lift: 170 }],
   ground: [
     { name: 'The little wheels', text: 'Three quick cuts on the spot. The last goes all the way round you.', wind: 0.17, len: 0.13, rec: 0.22, dmg: 38 * HARM, reach: 88, arc: 1.25, push: 60 },
     { name: 'The second wheel', text: '', wind: 0.17, len: 0.13, rec: 0.22, dmg: 38 * HARM, reach: 88, arc: 1.25, push: 60 },
@@ -117,11 +121,11 @@ export const WAYS: { ground: Blow[]; air: Record<Way, Blow> } = {
     s: { name: 'Crown cut', text: 'Cut down from overhead the way you are moving.', wind: 0.12, len: 0.14, rec: 0.25, dmg: 48 * HARM, reach: 100, arc: 1.05, go: 330, push: 280, lift: 170 } },
 };
 /** The blow by direction Arthur is in the middle of, if it is one. */
-export const blowOf = (u: Unit): Blow | undefined => u.melee?.way ? u.melee.sky ? WAYS.air[u.melee.way] : WAYS.ground[u.jab] : undefined;
+export const blowOf = (u: Unit): Blow | undefined => u.melee?.way ? u.melee.sky ? WAYS.air[u.melee.way] : WAYS[u.melee.way === 's' ? 'side' : 'ground'][u.jab] : undefined;
 /** Which way the keys point, seen from `face`: ahead, ahead and to a side (-1 is left), or neither. */
 export const wayOf = (mx: number, my: number, face: number): { way: Way | 'f'; side: number } => { const a = turn(face, Math.atan2(my, mx)), l = Math.abs(a); return { way: Math.hypot(mx, my) < 0.3 || l > 1.2 ? 'n' : l < 0.4 ? 'f' : 's', side: a < 0 ? -1 : 1 }; };
 /** How far a blow goes off to its side. */
-export const veer = (m: NonNullable<Unit['melee']>) => m.sky && m.way === 's' ? (m.side ?? 1) * Math.PI / 4 : 0;
+export const veer = (m: NonNullable<Unit['melee']>) => m.way === 's' ? (m.side ?? 1) * Math.PI / 4 : 0;
 /** The Human's melee on the ground, for a tap and a hold alike: she whirls with her arms out for `len` seconds. Every `tick` it hits everyone within `r`, and each such hit heals her and teammates within `mend` by `heal`; friends she brushes past are healed too. Held, she winds up for as long as a heavy takes to charge, free to walk and jump, and lets go as a spinning top: up to `rush` fast where she looks, turning `keen` radians a second with it, for `more` longer, `quick` times as many blows and `hard` more damage in each. */
 export const WHIRL = { name: 'Healing whirl', text: 'Spin to hurt enemies and heal friends around you. Hold to charge it and go further.', wind: 0.09, len: 0.6, rec: 0.24, dmg: 18 * HARM, r: 74, tick: 0.26, float: 70, heal: 6, mend: 220, push: 40, rush: 900, keen: 3.2, more: 0.5, quick: 1.3, hard: 4 * HARM };
 /** The Orc's axe leaves a bleeding wound: over `time` seconds it costs this share of the victim's full health, more the longer a heavy was charged (`heavy`, plus up to `full`). Wounds stack: a new one adds its share to what the old ones have left to bleed, and the whole takes `time` from then. No block helps once it is open, but a blocked swing opens none. */
@@ -640,7 +644,7 @@ export class Match {
     if (o.hp <= 0) { o.hp = 0; o.alive = false; o.climb = null; o.respawn = 4.5; o.d++; /* Killing a friend earns nothing, and gives the other side one point. Other kills score nothing: they only clear the way to the wisp. */ const own = s.team === o.team, side = o.team === 0 ? 1 : 0; if (!own) { s.k++; s.ult = Math.min(100, s.ult + 10); } if (own && !this.ffa) this.score[side]++; const late = (t?: number) => t !== undefined && this.time - t <= ASSIST; this.events.push({ type: 'kill', id: o.id, by, head, with: own ? [] : this.units.filter(q => q !== s && q.team === s.team && !q.out && (late(this.harm[o.id]?.[q.id]) || late(this.aid[s.id]?.[q.id]))).map(q => q.id) }); this.harm[o.id] = []; this.aid[o.id] = []; }
   }
 
-  private swing(u: Unit, kind: 'light' | 'heavy', i: Input) { u.safe = 0; u.hold = u.want = 0; u.jab = kind === 'light' && u.jabT > 0 && u.jab < MELEE.chain - 1 ? u.jab + 1 : 0; u.jabT = 0; u.melee = { kind, phase: 'wind', t: 0, hit: [], ...(u.cls === 'orc' && u.blade > 0 ? { lit: true } : {}) }; if (kind === 'light' && (u.air || spins(u))) { u.melee.sky = true; if (!u.air) u.melee.top = true; u.jab = 0; if (u.air) { u.fast = false; u.airT = 0; } } else u.melee.tgt = this.foeAhead(u, 90); if (kind === 'light' && u.cls === 'orc') { /* Whoever lets go of everything at once still meant the direction. */ const by = Math.hypot(i.mx, i.my) >= 0.3 ? i : u.prev, { way, side } = wayOf(by.mx, by.my, i.aim); if (way === 'n' || (way === 's' && u.air)) { u.melee.way = way; if (way === 's') u.melee.side = side; } } u.reload = 0; this.events.push({ type: 'swing', id: u.id, heavy: kind === 'heavy', sky: !!u.melee.sky }); }
+  private swing(u: Unit, kind: 'light' | 'heavy', i: Input) { u.safe = 0; u.hold = u.want = 0; u.jab = kind === 'light' && u.jabT > 0 && u.jab < MELEE.chain - 1 ? u.jab + 1 : 0; u.jabT = 0; u.melee = { kind, phase: 'wind', t: 0, hit: [], ...(u.cls === 'orc' && u.blade > 0 ? { lit: true } : {}) }; if (kind === 'light' && (u.air || spins(u))) { u.melee.sky = true; if (!u.air) u.melee.top = true; u.jab = 0; if (u.air) { u.fast = false; u.airT = 0; } } else u.melee.tgt = this.foeAhead(u, 90); if (kind === 'light' && u.cls === 'orc') { /* Whoever lets go of everything at once still meant the direction. */ const by = Math.hypot(i.mx, i.my) >= 0.3 ? i : u.prev, { way, side } = wayOf(by.mx, by.my, i.aim); if (way !== 'f') { u.melee.way = way; if (way === 's') u.melee.side = side; } } u.reload = 0; this.events.push({ type: 'swing', id: u.id, heavy: kind === 'heavy', sky: !!u.melee.sky }); }
   private stepMelee(u: Unit, i: Input) {
     if (blowOf(u)) { this.stepWay(u); return; } if (u.melee!.sky) { this.stepSky(u, i); return; }
     const m = u.melee!, d = MELEE[m.kind]; m.t += DT;
@@ -649,13 +653,16 @@ export class Match {
     else if (m.phase === 'strike') { if (m.kind === 'heavy') this.steer(u, i); this.strike(u); }
     else if (m.phase === 'rec' && m.t >= (m.kind === 'light' && m.hit.length && u.jab < MELEE.chain - 1 ? MELEE.next : recovery(m))) { if (m.kind === 'light' && m.hit.length) u.jabT = MELEE.keep; u.melee = null; }
   }
-  /** One of Arthur's blows by direction. On the ground they lead into each other whether or not they land, since they go nowhere. */
+  /** One of Arthur's blows by direction. The little wheels lead into each other whether or not they land, since they go nowhere; the side cuts only when they land, like the chain. */
   private stepWay(u: Unit) {
-    const m = u.melee!, b = blowOf(u)!, last = m.sky || u.jab >= MELEE.chain - 1; m.t += DT;
-    if (m.phase === 'rec') { if (m.t >= (!last && m.hit.length ? MELEE.next : b.rec)) { if (!last) u.jabT = MELEE.keep; u.melee = null; } return; }
+    const m = u.melee!, b = blowOf(u)!, step = !m.sky && m.way === 's', last = m.sky || u.jab >= MELEE.chain - 1; m.t += DT;
+    if (m.phase === 'rec') { if (m.t >= (!last && m.hit.length ? MELEE.next : b.rec)) { if (!last && (!step || m.hit.length)) u.jabT = MELEE.keep; u.melee = null; } return; }
     if (m.phase === 'wind') {
       if (!m.sky) m.tgt = this.meant(u)?.id ?? m.tgt; if (m.t < b.wind) return; const o = m.sky ? null : this.meant(u); m.phase = 'strike'; m.t = 0; m.len = b.len; m.dir = o ? Math.atan2(o.y - u.y, o.x - u.x) : u.aim; m.v = 0; this.flash(u, 0);
-      if (u.root <= 0 && b.go) { const a = m.dir + veer(m), c = Math.cos(a), s = Math.sin(a), more = Math.max(0, b.go - u.vx * c - u.vy * s); u.vx += c * more; u.vy += s * more; }
+      if (step) { /* Along the diagonal, bent a little toward somebody near it. With them already in reach he steps in only a little, so he does not run past. */
+        const way = u.aim + veer(m); let best = 1.1, near = Infinity; m.dir = u.aim; for (const q of this.units) { if (q.team === u.team || !q.alive || q.stealth > 0 || !inSwing(u, q) || !sees(u, q)) continue; const l = dist(q, u), off = turn(way, Math.atan2(q.y - u.y, q.x - u.x)); if (l > b.reach + b.go! * b.len + R || Math.abs(off) >= best) continue; best = Math.abs(off); near = l; m.dir = u.aim + Math.max(-0.45, Math.min(0.45, off)); }
+        m.v = u.root > 0 ? 0 : Math.min(b.go!, Math.max(0.3 * b.go!, (near - 62) / b.len));
+      } else if (u.root <= 0 && b.go) { const a = m.dir + veer(m), c = Math.cos(a), s = Math.sin(a), more = Math.max(0, b.go - u.vx * c - u.vy * s); u.vx += c * more; u.vy += s * more; }
     }
     const at = m.dir! + veer(m), long = b.reach + (m.lit ? LIT.reach : 0) + (u.ultT > 0 ? 55 : 0) + R, wide = u.ultT > 0 ? Math.PI : b.arc + (m.lit ? 0.3 : 0);
     const near = this.units.filter(o => { if (o.team === u.team || !o.alive || m.hit.includes(o.id)) return false; const d = dist(o, u); return d <= long && inSwing(u, o) && Math.abs(turn(at, Math.atan2(o.y - u.y, o.x - u.x))) <= wide + Math.asin(Math.min(1, R / Math.max(1, d))) && sees(u, o); }), by = near.map(o => this.blocker(u, o)).find(p => p); if (by) { this.blocked(u, by, b.dmg); return; }
@@ -664,7 +671,7 @@ export class Match {
       o.vx += Math.cos(a) * b.push; o.vy += Math.sin(a) * b.push; if (b.lift && !o.climb) { o.vz = Math.max(o.vz, b.lift); o.air = true; o.fast = false; o.squat = o.slide = o.wave = o.ride = o.airT = 0; }
     }
     if (near.length && m.sky) { u.jumps = 1; u.kicked = -1; u.cd.dash = u.cd.air = 0; }
-    if (m.t >= b.len - 0.001) { m.phase = 'rec'; m.t = 0; }
+    if (m.t >= b.len - 0.001) { m.phase = 'rec'; m.t = 0; if (step && m.v) { m.v = 0; u.vx *= 0.35; u.vy *= 0.35; } }
   }
   private stepSky(u: Unit, i: Input) {
     const m = u.melee!, a = m.top ? WHIRL : AERIAL[u.cls]; m.t += DT; const end = () => { m.phase = 'rec'; m.t = 0; m.v = 0; u.stealth = 0; };
@@ -791,7 +798,7 @@ export class Match {
     else if (u.rush > 0) {
       u.rush -= DT; const pace = RIDE.speed; u.rushDir += Math.max(-RIDE.keen * DT, Math.min(RIDE.keen * DT, turn(u.rushDir, u.aim))); u.vx = Math.cos(u.rushDir) * pace; u.vy = Math.sin(u.rushDir) * pace; if (u.rush <= 0) { u.rush = 0; u.vx *= 0.3; u.vy *= 0.3; }
       this.ram(u);
-    } else if (u.melee?.phase === 'strike' && u.melee.v) { u.vx = Math.cos(u.melee.dir!) * u.melee.v; u.vy = Math.sin(u.melee.dir!) * u.melee.v; } else if (hangs(u)) { u.vx *= 0.72; u.vy *= 0.72; }
+    } else if (u.melee?.phase === 'strike' && u.melee.v) { const a = u.melee.dir! + veer(u.melee); u.vx = Math.cos(a) * u.melee.v; u.vy = Math.sin(a) * u.melee.v; } else if (hangs(u)) { u.vx *= 0.72; u.vy *= 0.72; }
     else if (u.wave > 0) { const v = pace - WAVE.drag * DT, k = v / (pace || 1); u.vx *= k; u.vy *= k; u.flow = 1; }
     else if (u.slide > 0) { const a = Math.atan2(u.vy, u.vx), t = l > 0.1 ? turn(a, Math.atan2(dy, dx)) : 0, b = a + Math.max(-SLIDE.steer * DT, Math.min(SLIDE.steer * DT, t)), v = Math.hypot(u.vx, u.vy) - SLIDE.drag * DT; u.vx = Math.cos(b) * v; u.vy = Math.sin(b) * v; u.slide += DT; u.flow = 1; }
     else if (u.air && u.ride > 0) this.skid(u, free, pace);
