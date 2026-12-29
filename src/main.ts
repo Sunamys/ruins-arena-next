@@ -11,6 +11,7 @@ import { canPlay, host, inviteCode, inviteLink, join, newCode, type Wire } from 
 import * as binds from './keys';
 import { icon, mark, type Mark } from './icons';
 import { dress } from './easel';
+import { turnPage } from './leaf';
 import { View, solo, tint, type Look } from './view';
 import { music, setMusic, setMuted, setVolume, sfx, tuned, unlock } from './audio';
 import { PAUSE, readPad, rumble, type Pad } from './pad';
@@ -69,8 +70,8 @@ function setup(player: boolean) {
 // ---- Staging: the title, washes of ink between scenes, the flight into a match and its ending.
 /** Tests and people who asked for less motion get none of it. */ const plainly = navigator.webdriver && !location.search.includes('show') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 let /** Seconds left of flying in. */ flight = 0, /** Seconds since the match ended, while the winner is shown. */ finale = -1, /** Whoever last felled the player, whom the camera turns to. */ slayer: Unit | null = null, pad: Pad | null = null, drums = 0;
-/** Covers the picture in a wash, does `f` behind it, and lets it dry away. */
-function wash(f: () => void) { const v = $('veil'); if (plainly) { f(); return; } v.classList.add('on'); setTimeout(() => { f(); requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('on'))); }, 380); }
+/** Turns a page of the book from one scene to the next, and does `f` behind it. */
+function wash(f: () => void, words = 'Ruins Arena') { if (plainly) f(); else turnPage($<HTMLCanvasElement>('veil'), words, f, sfx.page); }
 const banner = (title: string, line = '', kind = '') => { $('banner').hidden = !title; $('banner').className = kind; $('btitle').textContent = title; $('bline').textContent = line; };
 function fly() { if (plainly) return; const whole = !net; banner('The Holy Grail', match!.ffa ? 'Everyone for themselves. Stay near it, and your wish comes true' : 'Stay near it, and your team’s wish comes true'); if (!whole) { setTimeout(() => { if (finale < 0) banner(''); }, 2600); sfx.drum(); return; } flight = FLIGHT; drums = 0; document.body.classList.add('staged'); view.stage('intro'); }
 /** The flight is over, or someone pressed a key. */
@@ -78,7 +79,7 @@ function land() { flight = 0; document.body.classList.remove('staged'); banner('
 /** The last moment slows down, the camera goes round the winner, and then the scores come. */
 function curtain(title: string, line: string, won: boolean, then: () => void) { if (plainly) { then(); return; } const m = match!; m.units.forEach(u => { u.vx = u.vy = 0; }); const best = m.units.filter(u => !u.out && u.alive && (u.team === me.team) === won).sort((a, b) => (m.ffa ? m.score[b.team]! - m.score[a.team]! : 0) || b.k - a.k)[0]; finale = 0; document.body.classList.add('staged'); banner(title, line, won ? 'won' : 'lost'); view.stage('end', won && me.alive ? me : best ?? me); setTimeout(() => { if (match !== m || finale < 0) return; finale = -1; banner(''); $('hud').hidden = true; document.body.classList.remove('staged'); then(); }, 5200); }
 function unstage() { flight = 0; finale = -1; slayer = null; document.body.classList.remove('staged'); banner(''); view.stage(null); }
-function begin() { unlock(); if (wide && !document.fullscreenElement && document.fullscreenEnabled && !plainly) void full(); if (net) { net.kind === 'host' ? startOnline() : net.wire.send({ t: 'join' }); return; } wash(() => { setup(true); enter(); }); }
+function begin() { unlock(); if (wide && !document.fullscreenElement && document.fullscreenEnabled && !plainly) void full(); if (net) { net.kind === 'host' ? startOnline() : net.wire.send({ t: 'join' }); return; } wash(() => { setup(true); enter(); }, 'The Quest Begins'); }
 function enter() { unstage(); $('title').hidden = true; waiting = null; dealt.clear(); tally = 0; for (const id of ['lobby', 'board', 'pause', 'binds', 'guide']) $(id).hidden = true; $('hud').hidden = false; $('feed').replaceChildren(); $('pops').replaceChildren(); dock(); { const d = document.createElement('div'), b = document.createElement('b'); b.textContent = binds.first('info'); d.append('Hold ', b, ' to read your abilities'); $('feed').append(d); setTimeout(() => d.remove(), 9000); }  if (plainly) say('Seek the Holy Grail', 2); $('ptitle').textContent = net ? 'Settings' : 'Paused'; $('swap').textContent = net ? net.kind === 'host' ? 'End match for everyone' : 'Leave match' : 'Leave match'; look.yaw = me.aim; look.pitch = -0.1; go(true); fly(); void capture(); (document.activeElement as HTMLElement | null)?.blur(); }
 function lobby() { unstage(); if (net?.game) { if (net.kind === 'host') { net.game = null; tell({ t: 'stop' }); } else { net.game = null; net.wire.send({ t: 'out' }); } } go(false); if (locked()) document.exitPointerLock(); waiting = null; for (const id of ['board', 'pause', 'hud', 'binds', 'guide']) $(id).hidden = true; $('lobby').hidden = false; setup(false); room(); }
 const say = (s: string, t = 1.1) => { $('msg').textContent = s; msgT = t; };
@@ -307,7 +308,7 @@ function hands(p: Pad, dt: number) {
 }
 let ready = false, scores = false, /** Whether a match fills the screen. */ wide = store.get('wide', 1) === 1;
 /** From the title to the first page. */
-function open() { if ($('title').hidden) return; unlock(); sfx.page(); wash(() => { $('title').hidden = true; $('lobby').hidden = false; view.stage(null); }); }
+function open() { if ($('title').hidden) return; unlock(); wash(() => { $('title').hidden = true; $('lobby').hidden = false; view.stage(null); }); }
 /** How far the opening has come, on the title. */ const progress = async (q: number, s: string) => { $('bar').style.setProperty('--q', String(q)); $('load').textContent = s; await new Promise(r => setTimeout(r, 30)); };
 async function boot() {
   /* Kept as 1 for the first choice and 2 for the second, since the store treats 0 as missing. */ for (const [k, first, second] of [['mode', 'teams', 'ffa'], ['quick', '0', '1']] as const) { const s = $<HTMLSelectElement>(k); s.value = store.get(k, 1) === 2 ? second : first; s.onchange = () => { store.set(k, s.value === second ? 2 : 1); room(); }; } $('bots9').onchange = () => room();

@@ -78,7 +78,9 @@ function capital() {
 /** The ragged end of a brush stroke, for where a bar stops. */
 function tear() { const s = sheet(16, 40, 0, 0, 2), g = s.g; reseed(5); g.fillStyle = '#000'; for (let y = 0; y < 40; y += 1.5) g.fillRect(0, y, 7 + rnd() * 8, 2); return s.c; }
 
+/** The pictures the turning page is painted from. */
+export const gilded: Record<string, HTMLCanvasElement> = {};
 export function dress(root = document.documentElement) {
-  const put = (k: string, c: HTMLCanvasElement) => root.style.setProperty('--' + k, url(c)); put('page', page()); put('vellum', (() => { const s = sheet(420, 420, 0, 0, 1); reseed(410); vellum(s, box(-6, -6, 432, 432), 420, 420); settle(s, 0.2); return s.c; })()); put('card', card(21, null, GOLD, null)); put('plate', card(22, null, GOLD, RED)); put('button', card(23, null, null, null)); put('leaf', card(24, GOLD[2]!, null, null)); put('rose', card(25, hex('#d98a72'), GOLD, null)); put('night', card(26, hex('#3a2a3c'), GOLD, null)); put('frame', rail()); put('finial', finial()); put('crest', crest()); put('capital', capital()); put('tear', tear());
+  const put = (k: string, c: HTMLCanvasElement) => { if (k === 'page' || k === 'vellum' || k === 'capital') gilded[k] = c; root.style.setProperty('--' + k, url(c)); }; put('page', page()); put('vellum', (() => { const s = sheet(420, 420, 0, 0, 1); reseed(410); vellum(s, box(-6, -6, 432, 432), 420, 420); settle(s, 0.2); return s.c; })()); put('card', card(21, null, GOLD, null)); put('plate', card(22, null, GOLD, RED)); put('button', card(23, null, null, null)); put('leaf', card(24, GOLD[2]!, null, null)); put('rose', card(25, hex('#d98a72'), GOLD, null)); put('night', card(26, hex('#3a2a3c'), GOLD, null)); put('frame', rail()); put('finial', finial()); put('crest', crest()); put('capital', capital()); put('tear', tear());
   for (const [k, c] of Object.entries({ green: '#6f9f3e', red: '#cf472b', gold: '#dba232', bright: '#ffcf4a', pale: '#fff0b8', blue: '#3f7fa6', violet: '#6c5aa0', dark: '#33232a', sand: '#dfc793', rust: '#a32a26' })) put('w-' + k, strip(c, k.length * 13 + c.charCodeAt(2)));
 }
