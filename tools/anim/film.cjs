@@ -1,4 +1,4 @@
-// Films a movement as the game shows it: node tools/anim/film.cjs draw elf behind   (build first; needs ffmpeg). Side, front or behind; once at its true speed twice over, then four times slower. PAGE='?sword' for what is on trial.
+// Films a movement as the game shows it: node tools/anim/film.cjs draw elf behind   (build first; needs ffmpeg). Side, front or behind; once at its true speed twice over, then four times slower.
 const { open, out } = require('../page.cjs'), fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
 const [move = 'draw', cls = 'elf', from = 'behind'] = process.argv.slice(2), N = 96, dir = fs.mkdtempSync(path.join(out, 'film-'));
 (async () => { const { b, p } = await open({ width: 700, height: 500 }); await p.evaluate(() => { game().view.draw = () => {}; });

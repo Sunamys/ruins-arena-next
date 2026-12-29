@@ -16,7 +16,6 @@ TRUNK = Matrix(((0, 0, -1), (0, 1, 0), (1, 0, 0)))      # columns: the game's x,
 LIMB = Matrix(((0, 0, 1), (0, -1, 0), (1, 0, 0)))
 FOOT = Matrix(((0, 0, 1), (1, 0, 0), (0, 1, 0)))
 KIND = lambda n: FOOT if n.startswith(('foot',)) else LIMB if n.split('.')[0].removesuffix('_ik') in ('upper', 'fore', 'hand', 'thigh', 'shin') else TRUNK
-ANKLE = 5
 
 
 def lean(yaw, pitch, roll):
@@ -99,33 +98,37 @@ class Rig:
     def bend(self, f, n, yaw=0, pitch=0, roll=0):
         """The spine, the chest or the head, measured from the way she faces and not from what it hangs on."""
         self.sc.frame_set(math.floor(f), subframe=f % 1); self.pose(n, self.at(n), lean(yaw, pitch, roll)); self.pin(n, f, 'rotation_quaternion')
-    def foot(self, f, s, x, z, y=ANKLE, yaw=0, toe=0, knee=None):
-        """Where an ankle is; `yaw` turns the toes to her left, `toe` lifts them, and `knee` is the way the knee points."""
-        self.sc.frame_set(math.floor(f), subframe=f % 1); self.pose(f'foot_ik.{s}', (x, y, z), Quaternion(UP, yaw) @ Quaternion(RIGHT, toe)); self.pin(f'foot_ik.{s}', f, 'location', 'rotation_quaternion')
+    def foot(self, f, s, x, z, y=0, yaw=0, toe=0, knee=None):
+        """Where an ankle is, `y` above where it stands on the ground; `yaw` turns the toes to her left, `toe` lifts them, and `knee` is the way the knee points."""
+        self.sc.frame_set(math.floor(f), subframe=f % 1); y += self.rest[f'foot.{s}'].y; self.pose(f'foot_ik.{s}', (x, y, z), Quaternion(UP, yaw) @ Quaternion(RIGHT, toe)); self.pin(f'foot_ik.{s}', f, 'location', 'rotation_quaternion')
         k = V(knee) if knee else Quaternion(UP, yaw) @ V((1, 0, 0)); hip = self.at(f'thigh.{s}'); mid = (hip + V((x, y, z))) / 2; self.put(f'shin_pole.{s}', mid + k.normalized() * 60); self.pin(f'shin_pole.{s}', f, 'location')
-    def hand(self, f, s, at, turn, elbow):
+    def hand(self, f, s, at, turn, elbow, keep=True):
         """A wrist and how the hand is turned (a 3x3), with the way the elbow points."""
-        self.sc.frame_set(math.floor(f), subframe=f % 1); at = V(at); sh = self.at(f'upper.{s}'); far = (at - sh).length; most = 33.3
-        if far > most: print(f'  {f}: hand {s} is {far - most:.1f} out of reach'); at = sh + (at - sh) * (most / far)
-        self.pose(f'hand_ik.{s}', at, turn); self.pin(f'hand_ik.{s}', f, 'location', 'rotation_quaternion'); n = (at - sh).normalized(); e = V(elbow).normalized(); e = (e - n * e.dot(n)).normalized(); self.put(f'fore_pole.{s}', (sh + at) / 2 + e * 45); self.pin(f'fore_pole.{s}', f, 'location')
-    def held_by(self, f, s, at, main, other, lies, elbow):
+        self.sc.frame_set(math.floor(f), subframe=f % 1); at = V(at); sh = self.at(f'upper.{s}'); far = (at - sh).length; most = (self.rest[f'fore.{s}'] - self.rest[f'upper.{s}']).length + (self.rest[f'hand.{s}'] - self.rest[f'fore.{s}']).length - .15
+        if far > most and keep: print(f'  {f}: hand {s} is {far - most:.1f} out of reach'); at = sh + (at - sh) * (most / far)
+        self.pose(f'hand_ik.{s}', at, turn); keep and self.pin(f'hand_ik.{s}', f, 'location', 'rotation_quaternion'); n = (at - sh).normalized(); e = V(elbow).normalized(); e = (e - n * e.dot(n)).normalized(); self.put(f'fore_pole.{s}', (sh + at) / 2 + e * 45); keep and self.pin(f'fore_pole.{s}', f, 'location')
+    def held_by(self, f, s, at, main, other, lies, elbow, free=80):
         """Lay something in a hand. `main` is the way it points; if `other`, the way its edge or belly faces, is left out, it is turned so that the wrist bends least."""
         for _ in range(3 if other is None else 1):
             if other is None:
                 fore = -(self.turn(f'fore.{s}').col[1]); y = V(main).normalized(); x = fore - y * fore.dot(y); x = x if x.length > 0.05 else V((0, -1, 0))
             else: x = other
-            m = frame(main, x).to_4x4(); m.translation = V(at); h = m @ lies; self.hand(f, s, h.translation, h.to_3x3(), elbow)
+            m = frame(main, x).to_4x4(); m.translation = V(at); h = m @ lies; best = None; sh = self.at(f'upper.{s}'); n = (h.translation - sh).normalized(); e = V(elbow).normalized(); e = (e - n * e.dot(n)).normalized()
+            for a in range(-free, free + 1, 20):   # the elbow goes where the wrist bends least, not too far from where it was asked to be
+                way = Quaternion(n, math.radians(a)) @ e; self.hand(f, s, h.translation, h.to_3x3(), way, False); bpy.context.view_layer.update(); cost = max(0, self.wrist(s) - 30) + abs(a) * .3
+                if best is None or cost < best[0]: best = (cost, way)
+            self.hand(f, s, h.translation, h.to_3x3(), best[1])
         if self.wrist(s) > 62: print(f'  {f}: wrist {s} bent {self.wrist(s):.0f}')
     def wrist(self, s): return math.degrees(self.turn(f'fore.{s}').col[1].angle(self.turn(f'hand.{s}').col[1]))
-    def sword(self, f, at, blade, edge, elbow):
+    def sword(self, f, at, blade, edge, elbow, free=80):
         """The middle of the fist, the way the blade points and the way its edge does."""
-        self.sc.frame_set(math.floor(f), subframe=f % 1); self.held_by(f, 'R', at, blade, edge, self.mat('grip').inverted(), elbow)
+        self.sc.frame_set(math.floor(f), subframe=f % 1); self.held_by(f, 'R', at, blade, edge, self.mat('grip').inverted(), elbow, free)
     def scabbard(self, f, out=0, elbow=(0.35, -0.35, 0.8)):
         """Her hand on the sword as it hangs at her hip, or drawn `out` along it."""
-        self.sc.frame_set(math.floor(f), subframe=f % 1); p = Matrix.Translation(self.at('pelvis')) @ self.turn('pelvis').to_4x4() @ self.mat('sheath'); y = p.to_3x3().col[1]; self.sword(f, p.translation - y * out, y, p.to_3x3().col[0], elbow)
+        self.sc.frame_set(math.floor(f), subframe=f % 1); p = Matrix.Translation(self.at('pelvis')) @ self.turn('pelvis').to_4x4() @ self.mat('sheath'); y = p.to_3x3().col[1]; self.sword(f, p.translation - y * out, y, p.to_3x3().col[0], elbow, 0)
     def bow(self, f, at, stave, elbow, belly=None):
         """The middle of her left fist, the way the upper end of the bow points, and the way an arrow would fly."""
-        self.sc.frame_set(math.floor(f), subframe=f % 1); g = Quaternion(RIGHT, -math.pi / 2).to_matrix().to_4x4(); self.held_by(f, 'L', at, stave, belly, (Matrix.Translation(V((0.4, -2.8, 0))) @ g).inverted(), elbow)
+        self.sc.frame_set(math.floor(f), subframe=f % 1); g = Quaternion(RIGHT, -math.pi / 2).to_matrix().to_4x4(); self.held_by(f, 'L', at, stave, belly, (Matrix.Translation(V((0.2, -6.6, 1.3))) @ g).inverted(), elbow)
     def drawn(self, f, out): self.held.influence = 1 - out; self.held.keyframe_insert('influence', frame=f)
 
     def curves(self):
@@ -148,7 +151,7 @@ class Rig:
         for s in 'LR':
             for a, b, k in (('upper', 'fore', 3.6), ('fore', 'hand', 3), ('thigh', 'shin', 5.4), ('shin', 'foot', 4)): rod(f'{a}.{s}', r[f'{a}.{s}'], r[f'{b}.{s}'], k)
             rod(f'hand.{s}', r[f'hand.{s}'], r[f'hand.{s}'] + V((0, -5, 0)), 2.8); rod(f'foot.{s}', r[f'foot.{s}'] + V((-3, -2, 0)), r[f'foot.{s}'] + V((9, -3, 0)), 2.6)
-        g = Matrix.Translation(r['hand.R']) @ self.mat('grip'); rod('sword', g @ V((0, 5, 0)), g @ V((0, 57, 0)), 1.4, steel, 0.3); rod('sword', g @ V((0, -6, 0)), g @ V((0, 4, 0)), 1.1); b = Matrix.Translation(r['hand.L']) @ self.mat('bow')
+        g = Matrix.Translation(r['hand.R']) @ self.mat('grip'); rod('sword', g @ V((0, 5, 0)), g @ V((0, 50, 0)), 1.4, steel, 0.3); rod('sword', g @ V((0, -6, 0)), g @ V((0, 4, 0)), 1.1); b = Matrix.Translation(r['hand.L']) @ self.mat('bow')
         for d in (-1, 1): rod('bow', b @ V((20, 0, -1.5)), b @ V((14, 33 * d, -1.5)), 1.3); rod('bow', b @ V((14, 33 * d, -1.5)), b @ V((8, 53 * d, -1.5)), 1)
 
     # ---- Out to the game.
@@ -163,7 +166,7 @@ class Rig:
                 fore = -(w[f'fore.{s}'].col[1]); wrist = math.degrees(fore.angle(-(w[f'hand.{s}'].col[1]))); miss = (self.at(f'hand.{s}') - self.at(f'hand_ik.{s}')).length; foot = (self.at(f'foot.{s}') - self.at(f'foot_ik.{s}')).length
                 for k, v in ((f'wrist {s}', wrist), (f'hand {s} off', miss), (f'foot {s} off', foot)):
                     if v > worst.get(k, (0, 0))[0]: worst[k] = (v, f)
-            t = self.at('sword') + self.turn('sword').col[1] * 57
+            t = self.at('sword') + self.turn('sword').col[1] * 50
             if tip is not None:
                 fast.append((t - tip).length * 60 / 40)
                 if strike <= f <= rec + 1: g = t - tip; y = self.turn('sword').col[1]; g = g - y * g.dot(y); keen.append(round(math.degrees(g.angle(self.turn('sword').col[0])))) if g.length > 0.5 else None
@@ -171,6 +174,6 @@ class Rig:
         print('worst:', '  '.join(f'{k} {v:.1f} at {f}' for k, (v, f) in worst.items())); print('edge off its way:', keen); print('tip, m/s:', ' '.join(f'{v:.0f}' for v in fast))
         import struct
         data = base64.b64encode(struct.pack(f'<{len(rows) * len(rows[0])}h', *[max(-32768, min(32767, v)) for r in rows for v in r])).decode()
-        open(out, 'w').write(f'// Made by tools/anim/{self.name}.py in Blender. Do not edit it by hand.\nexport default {{ frames: {len(rows)}, strike: {strike}, rec: {rec}, tail: {tail}, data: \'{data}\' }};\n')
-        if blend: self.sc.frame_set(0); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(blend), compress=True)
+        open(out, 'w').write(f'// Made in Blender by tools/anim/make.sh {self.name}. Do not edit it by hand.\nexport default {{ frames: {len(rows)}, strike: {strike}, rec: {rec}, tail: {tail}, data: \'{data}\' }};\n')
+        if blend: self.sc.frame_set(0); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(blend), compress=True)
         print(out, os.path.getsize(out), 'bytes')

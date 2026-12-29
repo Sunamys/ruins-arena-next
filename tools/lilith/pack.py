@@ -17,7 +17,9 @@ def add(k,v,f,u,w=None,scale=250,more=()):
 V=d['body_v'].copy(); at=(V[:,1]>93)&(V[:,1]<99.5)&(abs(V[:,2])<1.9); V[at,0]=np.maximum(V[at,0],-6.1)   # what closed the hole under the braid stays under it
 BF=d['braid_f']; many=np.argmax(np.bincount(BF.ravel())); BF=BF[~(BF==many).any(1)]   # and the great fan that closed the braid against her neck, where nobody sees it, drew black flaps
 n=len(V); add('body',np.vstack([V,d['braid_v']]),np.vstack([d['body_f'],BF+n]),np.vstack([d['body_u'],d['braid_u']]),np.vstack([d['body_w'],d['braid_w']]))
-add('sheath',d['sheath_v'],d['sheath_f'],d['sheath_u'])
+# The sword is a piece of its own in the game (src/saber.ts), so that she can draw it: here the hilt comes off, and what closed the sheath against her hip is laid flat.
+sv=d['sheath_v'].astype(float); c=sv.mean(0); up,wide,thin=np.array([.242,.938,.247]),np.array([-.732,.344,-.588]),np.array([.637,.039,-.77]); t=(sv-c)@up; b=(sv-c)@thin; sv-=np.maximum(b-1.4,0)[:,None]*thin; over=np.maximum(t-7.2,0); sf=d['sheath_f']; sf=sf[~(t[sf].max(1)>7.6)]; sv-=over[:,None]*up
+add('sheath',sv,sf,d['sheath_u'])
 # her right hand with its guard, open and closed: the same points in two places. The left is its mirror image.
 F,U=h['f'],h['u'].reshape(-1,2); key,j=np.unique(np.column_stack([F.ravel(),np.round(U*32000)]),axis=0,return_inverse=True); at=key[:,0].astype(int); add('hand',h['v'][at],j.reshape(-1,3),key[:,1:]/32000,scale=1500,more=[('S',h['fist'][at])])
 def pic(i,q): b=io.BytesIO(); i.save(b,'webp',quality=q,method=6); return base64.b64encode(b.getvalue()).decode()

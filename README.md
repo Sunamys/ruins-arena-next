@@ -57,7 +57,7 @@ These are the usual keys. **Key bindings**, on the start screen and in the Esc m
 - `src/bots.ts`: bots, using the same inputs as players.
 - `src/world.ts`, `src/art.ts`, `src/paint.ts`: 3D arena, characters and painted textures.
 - `src/king.ts`: Arthur's model. `src/robes.ts`: his clothes, cloak and sword, made from the owner's picture with Meshy and fitted by `tools/king` in Blender. `src/head.ts` and `src/bust.ts`: his head, made by `tools/bust` in Blender. `src/visage.ts`: the painted faces of the others. `src/school.ts`: Arthur's sword forms and footwork. `src/grip.ts`: his hands on the hilt.
-- `src/acts.ts`: plays movements made in Blender by `tools/anim`, which are in `src/acts`. `src/saber.ts`: Lilith's sword, on trial (add `?sword` to the address).
+- `src/acts.ts`: plays movements made in Blender by `tools/anim`, which are in `src/acts`. `src/saber.ts`: Lilith's sword, which she draws for her melee on the ground.
 - `src/lilith.ts`, `src/lady.ts`: Lilith, a 3D model made from the owner's pictures by Meshy and Blender with the scripts in `tools/lilith`, and packed small.
 - `src/body.ts`: the skeletons: how fighters walk and swing, and how their hair hangs.
 - `src/cloth.ts`: the cloth of the cloaks.

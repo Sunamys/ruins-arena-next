@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
-import { skeleton, trial, type Bones } from './body';
+import { skeleton, type Bones } from './body';
 import { INKS, cloth } from './art';
 import { hex } from './paint';
 import { saber } from './saber';
@@ -38,10 +38,11 @@ export function buildLilith(team: 0 | 1): Figure {
   const bones = skeleton('elf'), { root, gun, barrels } = bones, bone = (to: T.Object3D) => { const b = new T.Bone(); to.add(b); return b; }; bones.grip = { shut: [bone(bones.hand[0]), bone(bones.hand[1])], open: [bone(bones.hand[0]), bone(bones.hand[1])] }; root.updateMatrixWorld(true);
   const ring = new T.Mesh(new T.PlaneGeometry(68, 68), new T.MeshBasicMaterial({ map: painted(), color: team ? '#2f7396' : '#c8552e', transparent: true, opacity: 0.85, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 1.6; root.add(ring);
   const her = own(toon(picture('lady'))), glove = own(toon(picture('glove'))), wood = paint(INKS.wood, 92, 1, 0.1), hide = paint(INKS.hide, 21, 1), gold = paint(INKS.gold, 44, 2, 0.3), white = own(toon(null, { color: '#f7f3e2' })), glow = new T.MeshBasicMaterial({ color: '#c9f2e4' }); glow.userData.bare = true;
-  const parts: T.Material[] = [her, glove, wood, hide, gold, white, glow]; if (trial.sword) parts.push(paint(['#7e8f9c', '#a9bac2', '#cfdadc', '#e9eeeb', '#fdfbf3'].map(hex) as (typeof INKS)['hide'], 98, 1, 0.5), paint(INKS.bone, 96, 1), paint(INKS.boot, 97, 1, 0.4));
+  const parts: T.Material[] = [her, glove, wood, hide, gold, white, glow];
+  parts.push(paint(['#7e8f9c', '#a9bac2', '#cfdadc', '#e9eeeb', '#fdfbf3'].map(hex) as (typeof INKS)['hide'], 98, 1, 0.5), own(toon(null, { color: '#3b3f4a' })));
   if (made) return weld(bones, ring, mats, 0.26, undefined, { made, parts });
   const add = (to: T.Object3D, g: T.BufferGeometry, m: T.Material, x = 0, y = 0, z = 0, r: [number, number, number] = [0, 0, 0], s: [number, number, number] = [1, 1, 1]) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(...r); o.scale.set(...s); to.add(o); return o; };
-  add(root, piece('body').clone(), her).userData.each = holds(bones); if (!trial.sword) add(root, piece('sheath').clone(), her).userData.hold = (): Hold => [[bones.sheath!, 1]];
+  add(root, piece('body').clone(), her).userData.each = holds(bones); add(root, piece('sheath').clone(), her).userData.hold = (): Hold => [[bones.sheath!, 1]];
   // Each hand is there twice, closed and open, and one of the two shows: closed on what it holds, or open.
   for (const i of [0, 1] as const) { add(bones.grip.open[i], piece('hand', 'V', !i).clone(), glove); add(bones.grip.shut[i], piece('hand', 'S', !i).clone(), glove); }
 
@@ -51,7 +52,7 @@ export function buildLilith(team: 0 | 1): Figure {
   for (const d of [-1, 1]) { const y = (v: number) => v * d; rod(gun, wood, [[bx, y(5), -1.5], [bx + 3, y(13), -1.5], [bx + 1, y(23), -1.5], [bx - 6, y(33), -1.5]], 2.1); rod(gun, wood, [[bx - 5, y(32), -1.5], [bx - 12, y(40), -1.5], [bx - 14, y(47), -1.5], [bx - 9, y(53), -1.5], [bx - 3, y(53), -1.5], [bx - 3, y(48.5), -1.5]], 1.35); rod(gun, gold, [[bx + 1, y(8), -1.5], [bx + 8, y(16), -1.5], [bx + 6, y(26), -1.5], [bx - 1, y(33), -1.5], [bx + 3, y(38), -1.5]], 0.75);
     for (const [x, v, q, l] of [[1.6, 17, -0.05, 2.6], [-1.6, 27, 0.5, 2.4], [-8, 36, 0.7, 2.1], [-14, 45, 0.1, 1.7]] as const) add(gun, new T.OctahedronGeometry(2.4), gold, bx + x + 1, y(v), -1.5, [0, 0, d * q], [0.7, l, 1.15]);
     const s0 = new T.CylinderGeometry(0.32, 0.32, 47, 5, 8), o = new T.Vector3(6, 47 * d, -1.5), n0 = o.length(); s0.translate(0, 23.5, 0); s0.scale(1, n0 / 47, 1); s0.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), o.clone().normalize())); const line = add(gun, s0, white), home = gun.position.y; line.userData.hold = (_: number, v: number): Hold => { const k = Math.min(1, Math.abs(v - home) / 47); return ([[gun, k], [barrels, 1 - k]] as Hold).filter(q => q[1] > 0.002); }; }
-  if (trial.sword) { const hip = new T.Group(); hip.applyMatrix4(SHEATH); bones.pelvis.add(hip); saber(add, bones.axe, hip, { steel: parts[7]!, gold, pale: parts[8]!, hide: parts[9]! }); }
+  { const hip = new T.Group(); hip.applyMatrix4(SHEATH); hip.position.sub(bones.sheath!.position); bones.sheath!.add(hip); saber(add, bones.axe, bones.steel!, hip, { steel: parts[7]!, gold, hide, dark: parts[8]! }); }
   add(barrels, new T.CylinderGeometry(0.55, 0.55, 40, 6), wood, 20, 0, -1, X); add(barrels, new T.OctahedronGeometry(1.9), gold, 42, 0, -1, [0, 0, 0], [2.6, 0.5, 1]); for (const q of [0, 2.09, 4.19]) add(barrels, new T.BoxGeometry(8, 3, 0.35), white, 5.5, Math.cos(q) * 1.7, -1 + Math.sin(q) * 1.7, [q, 0, 0]);
   const f = weld(bones, ring, mats, 0.26, undefined, { parts, keep: q => { made = q; for (const o of q) if (o.m < 0) nape(o.g); } }); return f;
 }

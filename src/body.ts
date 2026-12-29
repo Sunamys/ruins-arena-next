@@ -3,8 +3,9 @@ import { CHAIN, CHOP, CROWN, DRAW, LADY, LANDS, LEFT_LEADS, LIGHT, REAP, RIGHT_L
 import { LINE, elbow, fist, swingTo, through, turnOf, within } from './grip.ts';
 import { AIR, type Loose } from './breeze.ts';
 import { COLS, Cloth, ROWS, net } from './cloth.ts';
+import { BLADE, GUARD, SHORT } from './saber.ts';
 import { BOW, FPS, GRIP, LIMBS, Player, SHEATH, unpack } from './acts.ts';
-import lilithDraw from './acts/lilith_draw.ts';
+import lilithAway from './acts/lilith_away.ts'; import lilithFall from './acts/lilith_fall.ts'; import lilithRise from './acts/lilith_rise.ts'; import lilithSmite from './acts/lilith_smite.ts'; import lilithThrust from './acts/lilith_thrust.ts'; import lilithDraw from './acts/lilith_draw.ts';
 import { blowOf, veer, type Way, CLAIM, BODY as SCALE, CLASSES, MELEE, WHIRL, WHEEL, VAULT, WAYS, climbTime, recovery, turn, type Cls, type Unit } from './sim.ts';
 /** How a fighter's body moves. No graphics in here, so the tests can measure it: `src/world.ts` hangs the painted skin on these bones and `src/view.ts` calls `step` once a frame.
  *  Every pose is a set of targets for the whole body (`Pose`), and springs carry the body between them, so weight runs on through a move and settles. The walk is laid over the top. Hands and feet are given places, and the elbows and knees are worked out from them.
@@ -16,9 +17,8 @@ export const FRAME: Record<Cls, Frame> = {
   orc: { sh: 15, hw: 7, sy: 71.5, ua: 18.2, fa: 18.2, wd: 0.95, head: 90.4, up: 9 }, /* Lilith's bones are where her model has its joints (`tools/lilith/fit.py`): it keeps its own proportions, and is the measure for the others. */ elf: { sh: 9.2, hw: 5.5, sy: 72.92, ua: 18.14, fa: 13.04, wd: 0.95, head: 83.5, fore: -2, up: 18, thigh: 24.1, shin: 27.4, heel: 5.5, mane: [-6, -2.5, -1.5, -10], wide: 15.5 }, human: { sh: 14, hw: 7.4, sy: 69, ua: 15.5, fa: 16, wd: 0.86, head: 88 },
 };
 
-export interface Bones { root: T.Group; pelvis: T.Bone; spine: T.Bone; chest: T.Bone; head: T.Bone; clav: Pair; upper: Pair; fore: Pair; hand: Pair; thigh: Pair; shin: Pair; foot: Pair; /** The knots of the cloak (`src/cloth.ts`), row by row. They stand by themselves and not on the chest. */ cape: T.Bone[]; hair: Pair; /** Loose hair that the graphics card moves (Arthur's). */ air?: Loose; /** Arthur's hands, closed and open. */ grip?: { shut: Pair; open: Pair }; gun: T.Bone; barrels: T.Bone; axe: T.Bone; edge: T.Object3D; /** The sword in its sheath at Lilith's hip. */ sheath?: T.Bone; /** How much longer than usual the legs are, the lengths of thigh and shin, and how much higher the ankles are. */ up: number; thighs: number; shins: number; heel: number }
+export interface Bones { root: T.Group; pelvis: T.Bone; spine: T.Bone; chest: T.Bone; head: T.Bone; clav: Pair; upper: Pair; fore: Pair; hand: Pair; thigh: Pair; shin: Pair; foot: Pair; /** The knots of the cloak (`src/cloth.ts`), row by row. They stand by themselves and not on the chest. */ cape: T.Bone[]; hair: Pair; /** Loose hair that the graphics card moves (Arthur's). */ air?: Loose; /** Arthur's hands, closed and open. */ grip?: { shut: Pair; open: Pair }; gun: T.Bone; barrels: T.Bone; axe: T.Bone; edge: T.Object3D; /** The sheath at Lilith's hip, and the blade of her sword, which hangs on `axe`. */ sheath?: T.Bone; steel?: T.Bone; /** How much longer than usual the legs are, the lengths of thigh and shin, and how much higher the ankles are. */ up: number; thighs: number; shins: number; heel: number }
 /** How big a fighter is drawn. Lilith is the tallest, then Arthur, then Magdalene. Everyone's own bones are longer or shorter than that, so each has a measure. */
-/** How high her hips were when the first movement was made in Blender. */ const MADE = 59;
 export const drawn = (cls: Cls) => SCALE * (cls === 'orc' ? 0.865 : cls === 'human' ? 0.84 : 0.92 * 100 / 117);
 /** Stands a figure at a place on the map. `flip` tips her over forward onto her hands, about the middle of her body, `HANDS` being the distance from her raised hands to her feet. */
 const HANDS = 129;
@@ -32,8 +32,8 @@ export function skeleton(cls: Cls): Bones {
   const pelvis = bone(root, 0, HIP + long, 0), spine = bone(pelvis, 0, 7, 0), chest = bone(spine, 0, 11, 0), head = bone(chest, 2 + (f.fore ?? 0), f.head - HIP - 18, 0), clav = two(d => bone(chest, 0, f.sy - HIP - 18, d * f.sh * 0.6));
   const upper = two(d => bone(chest, 0, f.sy - HIP - 18, d * f.sh)), fore = two((_, i) => bone(upper[i]!, 0, -f.ua, 0)), hand = two((_, i) => bone(fore[i]!, 0, -f.fa, 0)), thigh = two(d => bone(pelvis, 0, 0, d * f.hw)), shin = two((_, i) => bone(thigh[i]!, 0, -thighs, 0)), foot = two((_, i) => bone(shin[i]!, 0, -shins, 0));
   const cape: T.Bone[] = [], laid = cls === 'elf' ? [] : net(cls).at; for (let i = 0; i < laid.length; i += 3) { const o = bone(root, laid[i]!, laid[i + 1]!, laid[i + 2]!); o.matrixAutoUpdate = false; o.updateMatrix(); cape.push(o); }
-  const [hx, hy, kx, ky] = f.mane ?? MANE, h0 = bone(head, hx, hy, 0), hair: Pair = [h0, bone(h0, kx, ky, 0)], sheath = cls === 'elf' ? bone(pelvis, ...BELT) : undefined, gun = bone(root, 18, 57 + long, 14), barrels = bone(gun, cls === 'human' ? 14 : 0, cls === 'human' ? 1 : 0, 0), axe = bone(root, 18, 54 + long, -22), edge = new T.Object3D(); edge.position.set(Math.sin(0.36) * 46, Math.cos(0.36) * 46, 0); axe.add(edge);
-  return { root, pelvis, spine, chest, head, clav, upper, fore, hand, thigh, shin, foot, cape, hair, gun, barrels, axe, edge, sheath, up: long, thighs, shins, heel: f.heel ?? 0 };
+  const [hx, hy, kx, ky] = f.mane ?? MANE, h0 = bone(head, hx, hy, 0), hair: Pair = [h0, bone(h0, kx, ky, 0)], sheath = cls === 'elf' ? bone(pelvis, ...BELT) : undefined, gun = bone(root, 18, 57 + long, 14), barrels = bone(gun, cls === 'human' ? 14 : 0, cls === 'human' ? 1 : 0, 0), axe = bone(root, 18, 54 + long, -22), edge = new T.Object3D(), steel = cls === 'elf' ? bone(axe, 0, GUARD, 0) : undefined; if (steel) edge.position.set(0, GUARD + BLADE, 0); else edge.position.set(Math.sin(0.36) * 46, Math.cos(0.36) * 46, 0); axe.add(edge);
+  return { root, pelvis, spine, chest, head, clav, upper, fore, hand, thigh, shin, foot, cape, hair, gun, barrels, axe, edge, sheath, steel, up: long, thighs, shins, heel: f.heel ?? 0 };
 }
 
 /** Where Arthur sticks his sword in the ground when he rests: the hilt, ahead of him and above the ground. The point is then 16 deep. */ const PLANT = { x: 18.5, y: 48.5 }, HILT_TOP = 15.5;
@@ -42,6 +42,8 @@ const KEYS = ['px', 'py', 'pz', 'pw', 'pt', 'pr', 'cw', 'ct', 'cr', 'hw', 'ht', 
 type Key = typeof KEYS[number]; export type Pose = Record<Key, number>;
 /** Arthur's sword, by where its point goes: `yaw` to his left, `up` above level (over 90 degrees it lies back over his shoulder), and `turn` of the edge about the blade: 0 cuts downwards, +90 to his left, -90 to his right. */
 const TIP = Math.PI / 2 - 0.36, blade = (yaw: number, up: number, turn = 0) => ({ aw: yaw, ae: up - TIP, ar: turn });
+/** Frames by which her charged blow is drawn back further, the longer it is held. */ const HELD = 6;
+/** Her sword in its sheath, from where the sheath hangs. */ const SWORD = new T.Matrix4().makeTranslation(-BELT[0], -BELT[1], -BELT[2]).multiply(SHEATH), WORN = SWORD.clone().invert(), SLID = new T.Matrix4();
 const BODY = 9; // the first keys are the pelvis and chest, which are heavier than the arms
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), ease = (v: number) => { const q = clamp(v, 0, 1); return q * q * (3 - 2 * q); }, TAU = Math.PI * 2;
@@ -77,9 +79,8 @@ const SLASH = 0.05, RISE = 0.42;
 export const spin = (p: { sweep: number; turn: number; turned: number }) => { const q = 1 - p.sweep / SWEEPING; return p.sweep > 0 ? Math.PI * 4 * (0.5 * q + 0.5 * q * q * (3 - 2 * q)) : p.turn + p.turned; };
 const ARMS = [new T.Matrix4(), new T.Matrix4()];
 /** Things the owner is trying out, off unless the address asks for them. `sword`: Lilith's quick blow on the ground is a cut with her sword, made in Blender. */
-export const trial = { sword: false };
 /** On phones and tablets nobody's hair swings or blows about, as the owner asked: it only goes with the head, and still stays out of the back. */ export const stiff = { hair: false };
-/** The movements made in Blender (`acts.ts`). */ const DRAWN = unpack(lilithDraw), LIMB = Object.fromEntries(LIMBS.map((k, i) => [k, i])) as Record<typeof LIMBS[number], number>;
+/** The movements made in Blender (`acts.ts`). */ const DRAWN = unpack(lilithDraw), FALL = unpack(lilithFall), LIFT = unpack(lilithRise), THRUST = unpack(lilithThrust), SMITE = unpack(lilithSmite), AWAY = unpack(lilithAway), LIMB = Object.fromEntries(LIMBS.map((k, i) => [k, i])) as Record<typeof LIMBS[number], number>;
 /** Where the bow is held, from the string, and the hole of her closed fist, from the wrist (her right). */ const BOWED = new T.Vector3(20, 0, -1.5), HOLE = new T.Vector3(0.2, -6.6, -1.3);
 /** How far behind the middle of her chest the braid lies. */ const BACK = 7.4;
 /** Lilith's round parts: ribs, thigh, shin, foot, head. */ const SLIM = [7.2, 7, 5.2, 3.6, 9];
@@ -109,12 +110,15 @@ export class Motion {
 
   /** A movement made in Blender, laid over the pose, and what her swing was doing a step ago. */ act = new Player(); private swung = -1;
   /** Lilith's sword. The clip is stretched to the rules' own times, so the blow lands when they say. What follows it plays out only if she is left in peace. */
+  /** The cut she is in, how far into it she had wound up, and what part of the blow it was. */ private cut = DRAWN; /** Where a charged blow begins: later when the sword is out already. */ private from = 0; private cocked = 0; private stage = '';
   private blade(u: Unit, still: number, dt: number) {
-    const A = this.act, a = DRAWN, m = u.melee && u.melee.kind === 'light' && !u.melee.sky && !this.vault ? u.melee : null, busy = u.air || u.climb || u.cast || u.block > 0 || u.pOn || u.volley > 0 || u.stun > 0 || u.trip > 0 || u.flung > 0 || u.sleep > 0 || u.reload > 0 || u.fireCd > 0 || u.slide > 0 || u.dashT > 0 || u.wave > 0 || !!u.melee && !m;
-    if (m) { const at = m.phase === 'wind' ? a.strike * Math.min(1, m.t / MELEE.light.wind) : m.phase === 'strike' ? a.strike + (a.rec - a.strike) * Math.min(1, m.t / (m.len ?? 0.1)) : a.rec + (a.tail - a.rec) * Math.min(1, m.t / recovery(m)); if (this.swung < 0 || at < this.swung - 1) A.start(a); A.frame = this.swung = at; }
-    else { this.swung = -1; if (A.act) A.frame += dt * FPS; }
+    const A = this.act, m = u.melee && !u.melee.sky && !this.vault ? u.melee : null, busy = u.air || u.climb || u.cast || u.block > 0 || u.pOn || u.volley > 0 || u.stun > 0 || u.trip > 0 || u.flung > 0 || u.sleep > 0 || u.reload > 0 || u.fireCd > 0 || u.slide > 0 || u.dashT > 0 || u.wave > 0 || !!u.melee && !m;
+    if (m) { /* The sword comes out with the first cut, and stays out for the next ones. */ const heavy = m.kind === 'heavy', fresh = this.swung < 0 || (m.phase === 'wind' && this.stage !== 'wind') || heavy !== (this.cut === SMITE); if (fresh) { const out = !!A.act && A.out > 0.9 && A.w > 0.5; this.from = heavy && out ? 16 : 0; this.cut = heavy ? SMITE : !out ? DRAWN : u.jab === 1 ? LIFT : u.jab === 2 ? THRUST : FALL; A.start(this.cut, this.from); } this.stage = m.phase; const a = this.cut, ready = heavy ? a.strike - HELD : a.strike;
+      if (m.phase === 'wind') this.cocked = this.from + (ready - this.from) * Math.min(1, m.t / MELEE[m.kind].wind) + (heavy ? HELD * (m.power ?? 0) : 0); this.swung = m.phase === 'wind' ? this.cocked : m.phase === 'strike' ? this.cocked + (a.rec - this.cocked) * Math.min(1, m.t / (m.len ?? 0.1)) : a.rec + (a.tail - a.rec) * Math.min(1, m.t / recovery(m)); /* A blow that lands is over at once by the rules, but the sword still goes all the way. */ A.frame += clamp(this.swung - A.frame, 0, 1.8); }
+    else { this.swung = -1; if (A.act && A.act !== AWAY && !busy) A.start(AWAY); if (A.act) A.frame += dt * FPS; }
+    const a = A.act ?? AWAY;
     const on = !!A.act && (!!m || !busy && A.frame < a.frames - 10); A.w = clamp(A.w + dt / (on ? 0.07 : 0.15) * (on ? 1 : -1), 0, 1); if (!on && A.w <= 0) A.act = null; if (!A.act) { A.legs = 0; return; }
-    A.legs += ((m?.phase === 'strike' ? 1 : still) * ease(A.w) - A.legs) * (1 - Math.exp(-26 * dt)); A.step(dt);
+    A.legs += ((m?.phase === 'strike' ? 1 : still) * (1 - this.air) * ease(A.w) - A.legs) * (1 - Math.exp(-26 * dt)); A.step(dt);
   }
 
   step(u: Unit, dt: number) {
@@ -197,7 +201,7 @@ export class Motion {
     if (u.volley > 0) { this.to(1, { two: 1, gx: 15, gy: -11, gz: 11, gw: 0, ge: 0, pw: -0.45, cw: -0.4, ct: 0.13, ht: 0.04, hr: 0.14 }); this.plus({ py: -7 }); }
     if (this.thud > 0) { this.to(Math.min(1, this.thud * 7), { py: -13, pt: 0.2, ct: 0.42, ht: 0.05, px: 4, fk: 1, f1x: 17, f1y: 5, f1z: f.hw + 3, f1t: 0, f0x: -13, f0y: 8, f0t: -0.5, lx: 13, ly: -25, lz: -wd - 7, ...(orc ? { gx: 4, gy: -20, gz: wd + 8, ...blade(-0.7, 2.7), two: 0 } : {}) }); quick = 34; }
     if (u.pOn || (u.block > 0 && u.perf > 0 && !R)) { if (orc) /* The crown: both hands high before him, the blade slanting across. */ this.to(1, { two: 1, gx: 20, gy: -9 - this.hurt * 5, gz: 7, ...blade(0.95, 0.92, 0.6), cw: -0.1, pw: -0.1, ct: 0.16, ht: 0.06 }); else this.to(1, { two: 1, gx: 20, gy: -13, gz: 7, ge: 1.12, gw: 0.55, gr: 0, cw: -0.25, ct: 0.14, ht: 0.05 }); this.plus({ py: -6 - this.hurt * 4, px: -this.hurt * 4 }); this.to(idle * ground, { f0x: 14, f1x: -14, f1t: -0.3, f1y: 7 }); quick = hands = 28; }
-    let hop = 0; if (elf && trial.sword) this.blade(u, idle * ground, dt); if (m && !this.vault && !way && !(this.act.act && m.kind === 'light' && !m.sky)) this.blow(u, idle * ground);
+    let hop = 0; if (elf) this.blade(u, idle * ground, dt); if (m && !this.vault && !way && !(this.act.act && elf && !m.sky)) this.blow(u, idle * ground);
     // Over the edge: Arthur drags his sword low across the top, the Elf spins on one hand with a leg out, and the Human brings her staff down on the stone.
     if (this.vault > 0) { const q = 1 - this.vault / VAULT.time, w = Math.min(1, this.vault * 12);
       if (orc) { this.play(REAP, q, w); this.to(w, { pr: 0, pt: 0.12, ht: -0.12, fk: 1 }); }
@@ -301,9 +305,13 @@ export class Motion {
   /** Her arms, and what is in her hands, where a movement from Blender has them. `Mc` and `Mp` are the chest and pelvis as they are now. */
   private clips(b: Bones, aw: number, act: Player) {
     if (aw > 0) for (const i of [0, 1] as const) { const s = i ? 'R' : 'L'; b.upper[i].quaternion.slerp(act.q[LIMB[`upper.${s}`]]!, aw); b.fore[i].quaternion.slerp(act.q[LIMB[`fore.${s}`]]!, aw); b.hand[i].quaternion.slerp(act.q[LIMB[`hand.${s}`]]!, aw); b.clav[i].quaternion.identity().slerp(b.upper[i].quaternion, 0.24); }
-    if (trial.sword) { // The sword hangs at her hip until her hand has it, and the bow stays in the other.
+    { // The sword hangs in its sheath until her hand has it, and the bow stays in the other.
       const hand = (i: 0 | 1) => { Mj.copy(Mc); for (const o of [b.upper[i], b.fore[i], b.hand[i]]) Mj.multiply(basis.compose(o.position, o.quaternion, ONE)); return Mj; }, put = (o: T.Bone, m: T.Matrix4, k: number) => { m.decompose(v1, Cq, v2); o.position.lerp(v1, k); o.quaternion.slerp(Cq, k); };
-      put(b.axe, Hh.copy(Mp).multiply(SHEATH), 1); const out = aw * act.out; if (out > 0) put(b.axe, hand(1).multiply(GRIP), out); if (aw > 0) put(b.gun, hand(0).multiply(BOW), aw); }
+      put(b.axe, Hh.copy(Mp).multiply(basis.compose(b.sheath!.position, b.sheath!.quaternion, ONE)).multiply(SWORD), 1); const out = aw * act.out; if (out > 0) put(b.axe, hand(1).multiply(GRIP), out); if (aw > 0) put(b.gun, hand(0).multiply(BOW), aw);
+      // While any of the blade is in the sheath, the sheath tilts with it, and what does not fit in stays hidden.
+      let inside = 0, d = 0; if (out > 0) { basis.compose(b.axe.position, b.axe.quaternion, ONE); v1.setFromMatrixPosition(Hh).sub(v2.setFromMatrixPosition(basis)); const way = v2.setFromMatrixColumn(basis, 1); d = v1.dot(way); const lean = way.angleTo(v3.setFromMatrixColumn(Hh, 1)), side = Math.sqrt(Math.max(0, v1.lengthSq() - d * d)), fade = (x: number, a: number, z: number) => 1 - ease((x - a) / (z - a)); inside = fade(d, 30, 38) * fade(lean, 0.75, 1.1) * fade(side, 22, 30) * fade(-d, 2, 8);
+        if (inside > 0) { d = Math.max(0, d); basis.multiply(SLID.makeTranslation(0, d, 0)).multiply(WORN).premultiply(Mj.copy(Mp).invert()); put(b.sheath!, basis, inside); } }
+      b.steel!.scale.y = SHORT + (1 - inside * (1 - Math.min(1, SHORT + d / BLADE)) - SHORT) * out; }
   }
   /** Lay the walk over the pose, and turn it all into bones. */
   private build(u: Unit, w: { go: number; run: number; swing: number; mid: number; plant: number; A: number; back: boolean; pivot: number; rx: number; rz: number; fwd: number; side: number; el: number; br: number; calm: number; wd: number; hop: number; spun: number; /** The breeze, ahead and to the side. */ windF: number; windS: number }, dt: number) {
@@ -317,7 +325,7 @@ export class Motion {
 
     // A movement from Blender takes the trunk here, and then the legs and arms in their turn. She still looks, and strikes, up and down with the aim.
     const act = this.act, aw = act.act ? ease(act.w) : 0, al = act.act ? act.legs : 0; if (aw > 0) { const k = aw * (0.35 + 0.65 * al), q = act.q, tilt = (o: T.Quaternion, by: number) => o.premultiply(qa.setFromAxisAngle(RIGHT, w.el * by));
-      Cp.copy(q[0]!); Cq.copy(Cp).multiply(q[1]!); Qi.copy(Cq).multiply(q[2]!); Qw.copy(Qi).multiply(q[3]!); b.pelvis.position.lerp(v1.copy(act.pos).setY(act.pos.y + HIP + b.up - MADE), k); Hq.copy(Qc).invert(); /* the head as it was, in the figure */ const face = b.head.quaternion.clone().premultiply(Qc);
+      Cp.copy(q[0]!); Cq.copy(Cp).multiply(q[1]!); Qi.copy(Cq).multiply(q[2]!); Qw.copy(Qi).multiply(q[3]!); b.pelvis.position.lerp(v1.copy(act.pos).setY(act.pos.y), k); Hq.copy(Qc).invert(); /* the head as it was, in the figure */ const face = b.head.quaternion.clone().premultiply(Qc);
       Qp.slerp(Cp, k); Qs.slerp(tilt(Cq, 0.25), aw); Qc.slerp(tilt(Qi, 0.55), aw); face.slerp(tilt(Qw, 0.55), aw); b.pelvis.quaternion.copy(Qp); b.spine.quaternion.copy(Hq.copy(Qp).invert()).multiply(Qs); b.chest.quaternion.copy(Hq.copy(Qs).invert()).multiply(Qc); b.head.quaternion.copy(Hq.copy(Qc).invert()).multiply(face);
       Mp.compose(b.pelvis.position, Qp, ONE); chestAt.set(0, 7, 0).applyQuaternion(Qp).add(b.pelvis.position).add(v1.set(0, 11, 0).applyQuaternion(Qs)); Mc.compose(chestAt, Qc, ONE); }
 
@@ -327,12 +335,12 @@ export class Motion {
       else { const q = (g - w.plant) / (1 - w.plant), e = q * q * (3 - 2 * q); along = -w.A + 2 * w.A * e; const lifted = Math.sin(Math.PI * Math.min(1, q ** 0.72)); y += push * (1 - ease(q * 1.6)) + lifted * (4 * Math.max(go, still) + (orc ? 11 : 13) * run); toe = -0.95 * (0.4 + 0.6 * run) * (1 - ease(q * 1.35)) + 0.3 * ease(q * 1.5 - 0.5); along += Math.sin(Math.PI * q) * 3 * run; }
       if (w.back) toe *= -0.3; toe *= Math.max(go, still * 0.4); const shift = -2.5 * run + p.pt * 6, fx0 = (along + shift) * rx * Math.min(1, go * 1.2) + (u.low ? d * 7 : 0), fz0 = along * rz + d * (f.hw * (1 - 0.32 * run) + Math.abs(rz) * 3 * go + (w.hop ? 2 : 0));
       const F = i ? [p.f1x, p.f1y, p.f1z, p.f1t] : [p.f0x, p.f0y, p.f0z, p.f0t], fx = fx0 + (F[0]! - fx0) * fk, fy = y + (F[1]! - y) * fk, fz = fz0 + (F[2]! - fz0) * fk, ft = toe + (F[3]! - toe) * fk, hipYaw = pw * 0.75 - d * (0.14 + 0.16 * fk * (1 - go));
-      to.set(fx, fy + b.heel, fz); pole.set(1, 0.12, -d * hipYaw * 0 + d * 0.14).normalize(); if (al > 0) { /* Where the clip has this ankle and knee. */ const s = i ? 'R' : 'L', hip = near.set(0, 0, d * f.hw).applyQuaternion(act.q[0]!).add(act.pos); hip.y += HIP + b.up - MADE; Cq.copy(act.q[0]!).multiply(act.q[LIMB[`thigh.${s}`]]!); const knee = probe.set(0, -b.thighs, 0).applyQuaternion(Cq).add(hip); Cq.multiply(act.q[LIMB[`shin.${s}`]]!); const ankle = most.set(0, -b.shins, 0).applyQuaternion(Cq).add(knee); to.lerp(ankle, al); knee.sub(hip.add(ankle).multiplyScalar(0.5)); if (knee.lengthSq() > 0.5) pole.lerp(knee.applyQuaternion(Cp.copy(act.q[0]!).invert()).normalize(), al).normalize(); Cq.multiply(act.q[LIMB[`foot.${s}`]]!); }
+      to.set(fx, fy + b.heel, fz); pole.set(1, 0.12, -d * hipYaw * 0 + d * 0.14).normalize(); if (al > 0) { /* Where the clip has this ankle and knee. */ const s = i ? 'R' : 'L', hip = near.set(0, 0, d * f.hw).applyQuaternion(act.q[0]!).add(act.pos); Cq.copy(act.q[0]!).multiply(act.q[LIMB[`thigh.${s}`]]!); const knee = probe.set(0, -b.thighs, 0).applyQuaternion(Cq).add(hip); Cq.multiply(act.q[LIMB[`shin.${s}`]]!); const ankle = most.set(0, -b.shins, 0).applyQuaternion(Cq).add(knee); to.lerp(ankle, al); knee.sub(hip.add(ankle).multiplyScalar(0.5)); if (knee.lengthSq() > 0.5) pole.lerp(knee.applyQuaternion(Cp.copy(act.q[0]!).invert()).normalize(), al).normalize(); Cq.multiply(act.q[LIMB[`foot.${s}`]]!); }
       this.feet[i] = { x: to.x, y: to.y, z: to.z, down: on && fk < 0.05 && al < 0.05 }; to.applyMatrix4(Mi); bend(b.thigh[i], b.shin[i], b.thigh[i].position, to, pole, b.thighs, b.shins, 1); Qi.copy(Qp).multiply(qb).invert(); point(Qw, hipYaw + (i ? p.f1w : p.f0w) * fk, ft, 0, FORE); if (al > 0) Qw.slerp(Cq, al); b.foot[i].quaternion.copy(Qi).multiply(Qw); }
 
     // Where the body is, so that nothing hanging from it or held by it goes through it.
     const B = this.solids; { const o = f.sh * 0.18 + 1; for (const i of [0, 1] as const) { const d = i ? 1 : -1; B[i]!.a.set(0.6, -11, d * o).applyMatrix4(Mc); B[i]!.b.set(0.4, orc ? 9 : 10, d * o).applyMatrix4(Mc); const hip = B[2 + i]!, shin = B[4 + i]!, foot = B[6 + i]!; hip.a.set(0, 0, d * f.hw).applyMatrix4(Mp); hip.b.set(0, -b.thighs, 0).applyQuaternion(Qi.copy(Qp).multiply(b.thigh[i].quaternion)).add(hip.a); shin.a.copy(hip.b); shin.b.set(0, 1 - b.shins, 0).applyQuaternion(Qi.multiply(b.shin[i].quaternion)).add(shin.a); foot.a.copy(shin.b); foot.b.set(9, -1 - b.heel, 0).applyQuaternion(Qi.multiply(b.foot[i].quaternion)).add(foot.a); } B[8]!.a.set(2, f.head - HIP - 18 + (this.cls === 'elf' ? 8 : 0), 0).applyMatrix4(Mc); B[8]!.b.copy(B[8]!.a); }
-    if (b.sheath) { /* Her sword hangs from the belt and gives way to the thigh. */ b.sheath.quaternion.identity().slerp(b.thigh[1].quaternion, 0.45); const m = Mj.compose(b.sheath.position, b.sheath.quaternion, ONE).premultiply(Mp); this.scabbard.a.set(4.5, 14, 4.5).applyMatrix4(m); this.scabbard.b.set(-12, -29, -10).applyMatrix4(m); }
+    if (b.sheath) { /* Her sword hangs from the belt and gives way to the thigh. */ b.sheath.position.set(...BELT); b.sheath.quaternion.identity().slerp(b.thigh[1].quaternion, 0.45 * (1 - aw)); const m = Mj.compose(b.sheath.position, b.sheath.quaternion, ONE).premultiply(Mp); this.scabbard.a.set(4.5, 14, 4.5).applyMatrix4(m); this.scabbard.b.set(-12, -29, -10).applyMatrix4(m); }
     /** Move a held thing out of the body: the deepest point first, a few times over. */
     const free3 = (at: T.Vector3, q: T.Quaternion, parts: { p: T.Vector3; r: number }[], held: T.Vector3, cap = 34, extra?: Solid, /* Begins from where it was pushed last, so it cannot go left in one step and right in the next. */ keep = 0) => { most.copy(held).multiplyScalar(keep); for (let n = 0; n < 7; n++) { let deep = 0.05; near.set(0, 0, 0); const way = v4.set(0, 0, 0); for (const o of parts) { probe.copy(o.p).applyQuaternion(q).add(at).add(most); for (const t of B) { const k = inside(t, probe, o.r); if (k > deep) { deep = k; way.copy(apart); } } if (extra) { const k = inside(extra, probe, o.r); if (k > deep) { deep = k; way.copy(apart); } } } if (deep <= 0.05) break; if (way.x < 0) way.x *= 0.2; way.normalize(); most.addScaledVector(way, deep * 0.9); } if (most.length() > cap) most.setLength(cap); held.lerp(most, 1 - Math.exp(-(most.lengthSq() > held.lengthSq() ? keep ? KEEN : 90 : 14) * dt)); at.add(held); };
 
