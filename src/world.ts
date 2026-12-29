@@ -1,5 +1,9 @@
 import { lay, lilith, magdalene, smooth, visage, type Visage } from './visage';
 import * as T from 'three';
+import { hex } from './paint';
+import { saber } from './saber';
+import { SHEATH } from './acts';
+import { trial } from './body';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { INKS, M, cloth, paintGround, rock, mailed, vine, sky, tree, tuft, turf, zenith } from './art';
 import { hoop } from './easel';
@@ -215,6 +219,7 @@ export function buildFigure(cls: Cls, team: 0 | 1): Figure {
     for (const d of [-1, 1]) { const y = (v: number) => v * d; rod(gun, wood, [[bx, y(5), -1.5], [bx + 3, y(13), -1.5], [bx + 1, y(23), -1.5], [bx - 6, y(33), -1.5]], 2.1); rod(gun, wood, [[bx - 5, y(32), -1.5], [bx - 12, y(40), -1.5], [bx - 14, y(47), -1.5], [bx - 9, y(53), -1.5], [bx - 3, y(53), -1.5], [bx - 3, y(48.5), -1.5]], 1.35); rod(gun, gold, [[bx + 1, y(8), -1.5], [bx + 8, y(16), -1.5], [bx + 6, y(26), -1.5], [bx - 1, y(33), -1.5], [bx + 3, y(38), -1.5]], 0.75);
       for (const [x, v, q, l] of [[1.6, 17, -0.05, 2.6], [-1.6, 27, 0.5, 2.4], [-8, 36, 0.7, 2.1], [-14, 45, 0.1, 1.7]] as const) add(gun, new T.OctahedronGeometry(2.4), gold, bx + x + 1, y(v), -1.5, [0, 0, d * q], [0.7, l, 1.15]);
       const tip = [6, 47 * d, -1.5] as const, s0 = new T.CylinderGeometry(0.32, 0.32, 47, 5, 8), o = V3(tip), n0 = o.length(); s0.translate(0, 23.5, 0); s0.scale(1, n0 / 47, 1); s0.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), o.clone().normalize())); const line = add(gun, s0, white), home = bones.gun.position.y; line.userData.hold = (_: number, v: number): Hold => { const k = Math.min(1, Math.abs(v - home) / 47); return ([[bones.gun, k], [bones.barrels, 1 - k]] as Hold).filter(q => q[1] > 0.002); }; }
+    if (trial.sword) { const hip = new T.Group(); hip.applyMatrix4(SHEATH); bones.pelvis.add(hip); saber(add, bones.axe, hip, { steel: paint(['#7e8f9c', '#a9bac2', '#cfdadc', '#e9eeeb', '#fdfbf3'].map(hex) as (typeof INKS)['hide'], 98, 1, 0.5), gold: gilt, pale: paint(INKS.bone, 96, 1), hide: paint(INKS.boot, 97, 1, 0.4) }); }
     add(barrels, new T.CylinderGeometry(0.55, 0.55, 40, 6), wood, 20, 0, -1, X); add(barrels, new T.OctahedronGeometry(1.9), gold, 42, 0, -1, [0, 0, 0], [2.6, 0.5, 1]); for (const q of [0, 2.09, 4.19]) add(barrels, new T.BoxGeometry(8, 3, 0.35), white, 5.5, Math.cos(q) * 1.7, -1 + Math.sin(q) * 1.7, [q, 0, 0]);
   } else if (gob) {
 // Shepherd's Light: a pastoral staff. It lies along x with its head in front, so it stands upright when she rests and points when she casts. A gold crook curls round a crucifix, and the light comes from there.

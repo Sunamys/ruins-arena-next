@@ -1,0 +1,26 @@
+import * as T from 'three';
+/** Movements made in Blender (`tools/anim`), and how they are played. Each frame holds how every bone of the body is turned against the one it hangs on, where the pelvis is, and how far the sword is out of its scabbard. No graphics in here, like `body.ts`, which lays these over what the fight asks for: the aim, the feet, the cloth. */
+export const LIMBS = ['pelvis', 'spine', 'chest', 'head', 'upper.L', 'upper.R', 'fore.L', 'fore.R', 'hand.L', 'hand.R', 'thigh.L', 'thigh.R', 'shin.L', 'shin.R', 'foot.L', 'foot.R'] as const;
+/** Numbers to a frame: the pelvis (3), the sword (1), then four for each bone. */
+export const ROW = 4 + LIMBS.length * 4, FPS = 60;
+/** `strike`, `rec` and `tail` are the frames where the blow lands, where she comes out of it, and where what follows it begins: that part plays only if she is left to finish it. */
+export interface Act { frames: number; strike: number; rec: number; tail: number; data: Int16Array }
+export const unpack = (o: { frames: number; strike: number; rec: number; tail: number; data: string }): Act => { const s = atob(o.data), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return { ...o, data: new Int16Array(b.buffer) }; };
+/** How things lie in her hands and at her hip, in the space of the hand and of the pelvis. The sword's own space has its blade along Y and its edge along X. The rig in Blender uses the same (`tools/anim/bones.ts`). */
+const at = (x: number, y: number, z: number, q: T.Quaternion) => new T.Matrix4().compose(new T.Vector3(x, y, z), q, new T.Vector3(1, 1, 1)), about = (a: number) => new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), a);
+export const GRIP = at(0.4, -2.8, 0, about(-Math.PI * 2 / 3)), BOW = at(0.4, -2.8, 0, about(-Math.PI / 2)).multiply(new T.Matrix4().makeTranslation(-20, 0, 1.5));
+export const SHEATH = (() => { const y = new T.Vector3(-0.68, -0.66, -0.32).normalize(), x = new T.Vector3(0.66, -0.7, -0.05).addScaledVector(y, -y.dot(new T.Vector3(0.66, -0.7, -0.05))).normalize(), z = new T.Vector3().crossVectors(x, y); return new T.Matrix4().makeBasis(x, y, z).setPosition(11, 8, -16); })();
+
+const A = new T.Quaternion(), B = new T.Quaternion(), S = 32767, I = new T.Quaternion();
+/** One act being played. When it begins anew before the last one ended, the difference is carried over and dies away, so nothing jumps. */
+export class Player {
+  pos = new T.Vector3(); /** How far the sword is out. */ out = 0; q = LIMBS.map(() => new T.Quaternion()); /** How much of the body it has, 0 to 1, and how much of the legs. */ w = 0; legs = 0; frame = 0; act: Act | null = null;
+  private off = LIMBS.map(() => new T.Quaternion()); private slip = new T.Vector3(); private left = 0;
+  /** Begin, from however the body is lying now. */
+  start(act: Act) { const on = this.act && this.w > 0.02, was = this.q.map(o => o.clone()), at = this.pos.clone(); this.act = act; this.frame = 0; this.left = 0; this.read(); if (on) { this.q.forEach((o, i) => this.off[i]!.copy(was[i]!).multiply(A.copy(o).invert())); this.slip.copy(at).sub(this.pos); this.left = 1; } }
+  step(dt: number) { this.left = Math.max(0, this.left - dt / 0.13); this.read(); if (this.left > 0) { const k = this.left * this.left * (3 - 2 * this.left); this.q.forEach((o, i) => o.premultiply(A.copy(I).slerp(this.off[i]!, k))); this.pos.addScaledVector(this.slip, k); } }
+  private read() {
+    const a = this.act; if (!a) return; const f = Math.max(0, Math.min(a.frames - 1, this.frame)), i = Math.min(a.frames - 2, Math.floor(f)), h = f - i, d = a.data, p = i * ROW, n = p + ROW, mix = (k: number) => d[p + k]! + (d[n + k]! - d[p + k]!) * h;
+    this.pos.set(mix(0), mix(1), mix(2)).divideScalar(256); this.out = mix(3) / S; this.q.forEach((o, j) => { const k = 4 + j * 4; A.set(d[p + k]!, d[p + k + 1]!, d[p + k + 2]!, d[p + k + 3]!).normalize(); B.set(d[n + k]!, d[n + k + 1]!, d[n + k + 2]!, d[n + k + 3]!).normalize(); o.copy(A.slerp(B, h)); });
+  }
+}
