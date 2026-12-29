@@ -1,3 +1,4 @@
+import { unroll } from './head';
 import '@fontsource/alegreya/latin-500.css';
 import '@fontsource/alegreya/latin-700.css';
 import '@fontsource/alegreya/latin-800.css';
@@ -317,7 +318,7 @@ async function boot() {
   { const o = $('wide'), show = () => { o.textContent = `Fill the screen ${wide ? 'on' : 'off'}`; o.hidden = !document.fullscreenEnabled; }; o.onclick = () => { wide = !wide; store.set('wide', wide ? 1 : 2); show(); }; show(); }
   // The book answers the hand: a quill for what is pointed at, a page for what is pressed.
   let over: Element | null = null; document.addEventListener('pointerover', e => { const b = (e.target as Element).closest?.('button, select') ?? null; if (b && b !== over && !live) sfx.quill(); over = b; }); document.addEventListener('click', e => { const b = (e.target as Element).closest?.('button'); if (b && !live && b.id !== 'mute') { unlock(); b.id === 'play' || b.id === 'again' ? sfx.seal() : sfx.page(); } }, true);
-  await Promise.all(['500 17px "Alegreya"', '700 17px "Alegreya"', '800 17px "Alegreya"', '400 17px "Uncial Antiqua"'].map(f => document.fonts.load(f).catch(() => null))); await progress(0.12, 'Gilding the pages'); dress(); await progress(0.3, 'Raising the stones');
+  await Promise.all(['500 17px "Alegreya"', '700 17px "Alegreya"', '800 17px "Alegreya"', '400 17px "Uncial Antiqua"'].map(f => document.fonts.load(f).catch(() => null))); await unroll(); await progress(0.12, 'Gilding the pages'); dress(); await progress(0.3, 'Raising the stones');
   view = new View($<HTMLCanvasElement>('view'), $<HTMLCanvasElement>('over')); view.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; await progress(0.7, 'Painting the heroes'); cards(); room(); relabel(); setup(false); await progress(0.92, 'Tuning the bells');
   const p = $<HTMLButtonElement>('play'); p.disabled = false; p.onclick = $('again').onclick = begin; $('swap').onclick = $('back').onclick = () => wash(lobby); $('resume').onclick = resume; $('mute').onclick = () => { muted = !muted; setMuted(muted); $('mute').textContent = muted ? 'Sound off' : 'Sound on'; }; if (matchMedia('(pointer: coarse) and (hover: none)').matches) $('lead').textContent = 'This prototype needs a mouse and keyboard. You can watch the bots play behind this panel.';
   { const b = $('metering'), show = () => { b.textContent = `Damage meter ${metering ? 'on' : 'off'}`; $('meter').hidden = !metering; }; b.onclick = () => { metering = !metering; store.set('meter', metering ? 1 : 2); tally = 0; show(); }; show(); }

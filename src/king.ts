@@ -2,6 +2,7 @@ import * as T from 'three';
 import { INKS, braid, cloth, mailed, vine } from './art';
 import { FRAME, HIP, LEG, linkOf, skeleton } from './body';
 import { fade, forgeSword, hull, painted, tailor, tex, toon, washes, weld, type Figure, type Hold, type Ring } from './world';
+import { SCULPTED, part, picture } from './head';
 import { arthur, lay, smooth, visage, wide } from './visage';
 /** King Arthur after the owner's picture: a lean young king with straw-blond hair under a slim crown of lilies, a high collar, a rose cloak wound about his shoulders, a long blue tunic slit for riding, gloves, wrapped boots and a great engraved sword. His face is the one in the picture, as the owner asked. Flat washes, and a fine line of ink round everything. */
 type V3 = [number, number, number];
@@ -74,6 +75,7 @@ export function buildKing(team: 0 | 1): Figure {
     soft(thick(cut(0, 1, -W, W, 60, 30, 0), 0.9), rose, drape); for (const o of [-0.75, 0.75]) { soft(cut(0.965, 0.995, -W, W, 60, 1, o), edge, drape); for (const d of [-1, 1]) soft(cut(0.05, 0.99, d * W, d * (W - 0.05), 2, 30, o), edge, drape); } }
   for (const [z, y, k, a] of [[-3.2, 78, 0.92, 0.2], [0.6, 71.4, 0.72, -0.35]] as const) { const s = new T.Shape(); leaf(k).forEach(([x, v], i) => i ? s.lineTo(x, v) : s.moveTo(x, v)); const g = new T.ShapeGeometry(s), p = g.attributes.position!; for (let i = 0; i < p.count; i++) { const x = p.getX(i), v = p.getY(i), zz = z - (x * Math.cos(a) - v * Math.sin(a)), yy = y + x * Math.sin(a) + v * Math.cos(a), [rx, rz, cx] = wide(body, yy); p.setXYZ(i, Math.sqrt(Math.max(0, 1 - (zz / rz) ** 2)) * rx + cx + 0.4, yy, zz); } g.computeVertexNormals(); soft(g, edge, trunk); }
 
+  if (SCULPTED) { add(head, part('face'), own(toon(picture('face')))); add(head, part('hair'), own(toon(picture('hair')))); add(head, part('crown'), gold); add(head, part('gem'), gem); } else {
   // The head: one skin from crown to chin with the face painted on it, a straight nose, ears, and hair cut in long pointed locks.
   add(head, lay(hull(SKULL, 0, 44, 5), SKULL), own(toon(tex(visage(HIS)))));
   add(head, hull(([[2.2, 8.7], [1, 9], [-0.2, 9.5], [-1.2, 10.15], [-1.75, 10.5], [-2.15, 10.15], [-2.5, 9.4], [-2.8, 8.4]] as const).map(([y, x], i): Ring => { const t = i / 7; return [y, x - 7.4, 0.42 + 0.5 * Math.sin(Math.min(1, t * 1.12) * 2.1), 7.4]; }), 0, 18, 4), skin);
@@ -91,7 +93,7 @@ export function buildKing(team: 0 | 1): Figure {
   add(crown, thick(bent(60, 2, (u, v) => rim(u * 2 * Math.PI, 1.7 * (1 - v))), 0.8), gold); for (const y of [0, 1.7]) add(crown, thick(bent(60, 1, (u, v) => rim(u * 2 * Math.PI, y + 0.28 - 0.56 * v, 0.3)), 0.5), gold);
   const cutting = (pts: readonly (readonly [number, number])[]) => { const s = new T.Shape(); [...pts, ...pts.slice().reverse().map(([x, y]) => [-x, y] as const)].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); const g = new T.ExtrudeGeometry(s, { depth: 0.7, bevelEnabled: false }).translate(0, 0, -0.35), uv = g.attributes.uv!; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 24, uv.getY(i) / 24); return g; }, lily = [[1.6, 0], [0.9, 1.6], [2.1, 1.1], [3.4, 1.5], [3.9, 2.9], [3.2, 4], [2.2, 3.7], [2.7, 2.9], [2, 2.5], [1.4, 3.4], [1.5, 5], [0.9, 6.9], [0, 9]] as const;
   for (let k = 0; k < 8; k++) { const q = k * Math.PI / 4, big = k % 2 === 0; if (!big) { add(crown, block(0.7, 0.7, 0.7, 1, 10), gold, ...rim(q, 2.2)); continue; } const [x, y, z] = rim(q, 1.5), h = new T.Group(); h.position.set(x, y, z); h.rotation.y = Math.PI / 2 - q; crown.add(h); add(h, cutting(lily), gold, 0, 0, 0, [0.2, 0, 0], [0.95, 0.66, 1]); add(crown, new T.OctahedronGeometry(0.75), gem, ...rim(q, 0.85, 0.45), [0, -q, 0], [0.5, 1.1, 1]); }
-
+  }
   /* In measure with his lean shoulders. */ for (const o of head.children) if (!(o instanceof T.Bone)) { o.position.multiplyScalar(0.92); o.scale.multiplyScalar(0.92); }
 
   forgeSword(axe, add, { steel, bright: steel, gold, grip: glove, gem, etch });
