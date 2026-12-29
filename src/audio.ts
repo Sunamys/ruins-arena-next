@@ -89,10 +89,14 @@ export const sfx = {
   shot(c: string, v: number, cut = 0) {
     if (c === 'orc') say('slash', (cut > 3 ? 1 : cut === 3 ? 0.7 : 0.55) * v, { rate: [1.1, 1.15, 1.05, 0.95, 0.78, 0.8][cut]!, wet: 0.24 }); else if (c === 'elf') say('bow', 0.8 * v, { wet: 0.12 }); else say('beam', 0.6 * v, { holy: 0.2 });
   },
-  /** A bullet turned by a block: a small ting of its steel. */
-  ting(v: number) { if (!ctx) return; const t = ctx.currentTime; if (t - tinged > 0.05) { tinged = t; tings = 0; } if (tings > 2) return; say('ting', 0.42 * v / (1 + tings * 0.4), { wait: tings++ * 0.03, loose: 0.004, wet: 0.25 }); },
+  /** A blow on a raised block, which is painted glass: whatever struck it is heard striking it. `n` is how hard it was, and `worn`, 0 to 1, how near the glass is to breaking: the ring goes out of it, it sags, and the cracks take over. `light` is for shots and storms, which come many at a time. */
+  pane(what: string, n: number, worn: number, v: number, light = false) {
+    if (!ctx) return; const t = ctx.currentTime; if (light) { if (t - tinged > 0.05) { tinged = t; tings = 0; } if (tings > 2) return; }
+    const w = Math.min(1, n / 60), many = light ? 1 / (1 + tings * 0.4) : 1, wait = light ? tings++ * 0.03 : 0, state = worn < 0.2 ? 0 : worn < 0.48 ? 1 : worn < 0.75 ? 2 : 3, loud = (light ? 0.34 + 0.18 * w : 0.52 + 0.3 * w) * v * many;
+    say('on-' + what, loud, { n: state, rate: (light ? 1.1 : 1.04) - 0.1 * w - 0.05 * worn, loose: 0.02, wait, wet: 0.3 }); if (state) say('crackle', loud * (0.28 + 0.55 * worn), { n: state - 1 + (Math.random() < 0.5 ? 3 : 0), rate: light ? 1.12 : 1, loose: 0.06, wait: wait + 0.006, wet: 0.2 });
+  },
   perfect(v: number) { say('perfect', 0.8 * v, { loose: 0, holy: 0.2, own: v > 0.98 }); if (v > 0.98) hush(0.5, 0.12); },
-  deflect(v: number) { say('shield', 0.45 * v, { rate: 1.4 }); },
+  /** The small shield of a climb gives way. */ deflect(v: number) { say('shatter', 0.4 * v, { rate: 1.35, wet: 0.2 }); },
   slide(v: number) { say('skim', 0.6 * v); },
   /** A light swing is a flick of air and cloth, quicker with each one in a chain. A heavy one swells for as long as its wind-up. */
   swing(h: boolean, c: string, n: number, v: number) { if (h) say('wind', 0.5 * v); else say(c === 'orc' ? 'steelswish' : 'swish', 0.55 * v, { rate: 0.94 + n * 0.09 }); },
@@ -118,7 +122,7 @@ export const sfx = {
   /** A full charge biting into a block. */ crush(v: number) { say('crush', 0.8 * v); },
   /** Double-edged Faith. */ edge(v: number) { say('faith', 0.8 * v, { loose: 0.005, holy: 0.3 }); }, /** Dark Night. */ night(v: number) { say('night', 0.85 * v, { loose: 0, holy: 0.4 }); },
   /** Pray, and Final Dawn's healing: holy, but quiet. */ grace(v: number) { say('grace', 0.5 * v, { loose: 0, holy: 0.35 }); }, dawn(v: number) { say('dawn', 0.95 * v, { loose: 0, holy: 0.4 }); },
-  crash(v: number) { say('crash', 0.9 * v, { wet: 0.35 }); }, block(v: number) { say('clang', 0.85 * v, { wet: 0.4 }); }, cast(v: number) { say('breath', 0.55 * v); }, big(v: number) { say('thud', 0.7 * v); say('volley', 0.7 * v, { holy: 0.15 }); },
+  crash(v: number) { say('crash', 0.9 * v, { wet: 0.35 }); }, cast(v: number) { say('breath', 0.55 * v); }, big(v: number) { say('thud', 0.7 * v); say('volley', 0.7 * v, { holy: 0.15 }); },
   /** Hengroen comes: a horn, bells on the bridle, and hooves, da-da-dum. */
   horse(v: number) { say('horn', 0.55 * v, { loose: 0, holy: 0.25 }); for (let k = 0; k < 4; k++) for (const [n, w] of [0, 0.075, 0.16].entries()) { say('hoof', (n === 2 ? 0.75 : 0.5) * v, { n: n + 3 * (k % 2), wait: 0.03 + k * 0.29 + w }); if (n === 2) say('bridle', 0.4 * v, { wait: 0.03 + k * 0.29 + w }); } },
   /** The Lady of the Lake: water gathering, then her hand closing. */ lake(v: number, caught: boolean) { say(caught ? 'plunge' : 'water', (caught ? 0.85 : 1) * v, { holy: 0.12 }); },
@@ -130,7 +134,7 @@ export const sfx = {
   /** One bolt of the Elf's ultimate, climbing the scale as the volley goes on. */ star(n: number, v: number) { say('star', 0.62 * v, { n: Math.floor(n / 2) % 6, loose: 0.004 }); },
   sweep(v: number) { say('spin', 0.8 * v); }, mantle(v: number) { say('climb', 0.6 * v); }, wave(v: number) { say('skim', 0.5 * v, { rate: 1.15 }); }, kick(v: number) { say('kick', 0.6 * v); }, airdash(v: number) { say('dash', 0.6 * v); },
   jump(again: boolean, v: number) { say(again ? 'lift' : 'hop', 0.5 * v); }, land(hard: number, v: number) { say('land', (0.3 + hard * 0.55) * v, { rate: 1.15 - hard * 0.25 }); },
-  shatter(v: number) { say('shatter', 0.9 * v, { wet: 0.35 }); },
+  /** The block breaks: a great painted window coming down, the biggest sound a block makes. */ shatter(v: number) { say('shatter', 1.25 * v, { wet: 0.35 }); say('on-stone', 0.5 * v, { n: 3, rate: 0.85, wet: 0.2 }); },
   /** A foot set down on grass or stone; mail chinks a little on Arthur. */ step(rock: boolean, c: string, v: number) { say(rock ? 'slab' : 'grass', 0.4 * v, { rate: c === 'orc' ? 0.88 : 1.06, loose: 0.07, wet: rock ? 0.14 : 0.03 }); if (c === 'orc') say('mailstep', 0.3 * v, { loose: 0.08, wet: 0.02 }); },
   /** The book: a page turned, a quill on vellum, a seal pressed, and the drum before a fight. */ page() { say('page', 0.7, { own: true, wet: 0.05 }); }, quill() { say('quill', 0.5, { own: true, loose: 0.08, wet: 0.03 }); }, seal() { say('seal', 0.7, { own: true, holy: 0.15 }); }, drum(v = 1) { say('drum', 0.8 * v, { own: true, wet: 0.3, holy: 0.15 }); },
 };
