@@ -1,6 +1,7 @@
 import * as T from 'three';
-import { FRAME, HIP, LEG, LINKS, linkOf, skeleton } from './body';
-import { fade, painted, tailor, toon, washes, weld, type Figure, type Hold } from './world';
+import { FRAME, HIP, LEG, skeleton } from './body';
+import { knots } from './cloth';
+import { fade, painted, toon, washes, weld, type Figure, type Hold } from './world';
 import { hangs, loose } from './breeze';
 import { held, part, picture, piece, spot } from './head';
 /** King Arthur, whole, from the owner's picture: a lean young king in a blue tunic slit for riding, a rose cloak thrown round his shoulders and torn at the hem, gloves, wrapped boots and a great engraved sword. Meshy made his clothes from the picture, and Blender fitted them (`tools/king`; his sword is cut from the picture itself, his head is from `tools/bust`); here it is only put on his bones. */
@@ -22,8 +23,7 @@ export function buildKing(team: 0 | 1): Figure {
   const bust = own(toon(picture('face'))), mane = own(toon(picture('hair'))), air = loose(), at = head.getWorldPosition(new T.Vector3());
   soft(part('neck').clone().scale(HEAD, HEAD, HEAD).translate(at.x, at.y, at.z), bust, (_, y) => { const h = fade(at.y - 14.5, at.y - 5, y); return real([[bones.chest, 1 - h], [head, h]]); });
   // The cloak is one cloth, held by a brooch at the left of his breast. About his shoulders it goes with them, and from there down it is more and more real cloth (`drape` in `body.ts`), which hangs over his left arm.
-  { const L = linkOf(F), { drape } = tailor(bones, { top: 88, len: L * LINKS * 0.98, wd: F.wd, lord: true, link: L }), by = held('cloak');
-    soft(piece('cloak'), cloth, (x, y, z) => { const [a, free] = by.get(spot(x, y, z)) ?? [0, 1]; return limb(a * (1 - free), y, z, [[bones.chest, 1 - free], ...drape(x, y, z).map(([b, w]): [T.Bone, number] => [b, w * free])], 0.12); }); }
+  { const by = held('cloak'); soft(piece('cloak'), cloth, (x, y, z) => { const [a] = by.get(spot(x, y, z)) ?? [0], free = 1 - fade(69, 76.5, y); return limb(a * (1 - free), y, z, [[bones.chest, 1 - free], ...(free > 0.002 ? knots('orc', x, y, z) : []).map(([k, w]): [T.Bone, number] => [bones.cape[k]!, w * free])], 0.12); }); }
 
   // His head, as it was made from the picture. Face and crown share one painting. His hair is held by the crown, and moves in the wind below it.
   add(head, part('face'), bust); add(head, part('crown'), bust); add(head, part('hair'), mane); add(head, part('gem'), gem); hangs(mane, air); bones.air = air;

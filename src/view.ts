@@ -4,7 +4,7 @@ import { HIDE, Rig } from './camera';
 import { MANTLE, hilt, CUTS, cutSize, blowOf, veer, WAYS, type Blow, type Way, BODY, GREAT, CLAIM, LIT, meleeArc, meleeReach, waveSize, LAKE, DAWN, SLAB, slabTop, def, CLASSES, H, WHIRL, BLOCK, VAULT, VAULTS, climbTime, R, SIZE, STEEP, STONES, W, WISP, nearness, bloom, floorAt, great, guard, heads, muzzle, tall, ray, sees, strikes, turn, type Cls, type Ev, type Match, type Unit } from './sim';
 import { HIGH, M } from './art';
 import { SHADE, buildRich, type Rich } from './rich';
-import { drawn, stand, Motion, SWEEPING, bystander } from './body';
+import { drawn, spin, stand, Motion, SWEEPING, bystander } from './body';
 import { compass, strip } from './easel';
 import { wet } from './wet';
 import { crescent, drake, gallop, halo, HILT, lady, mere, reachUp, reaper, relic, roundTable, slash, type Slash, steed, type Lady, type Relic, type Steed } from './avalon';
@@ -154,8 +154,6 @@ const GLOW = { uniforms: { src: { value: null as T.Texture | null }, dir: { valu
 /** Seconds the camera takes to fly in at the start of a match. */
 export const FLIGHT = 5;
 
-/** How far round the sweep has turned. */
-const spin = (p: Pose) => { const q = 1 - p.sweep / SPIN; return p.sweep > 0 ? Math.PI * 4 * (0.5 * q + 0.5 * q * q * (3 - 2 * q)) : p.turn + p.turned; };
 /** Seconds the Elf's Moonwheel takes for its two turns. */
 const SPIN = SWEEPING;
 /** A bullet is one stroke of a loaded brush: a round wet head that thins into a dry tail. The iron ball is a ball. */

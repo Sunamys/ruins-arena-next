@@ -55,7 +55,9 @@ These are the usual keys. **Key bindings**, on the start screen and in the Esc m
 - `src/bots.ts`: bots, using the same inputs as players.
 - `src/world.ts`, `src/art.ts`, `src/paint.ts`: 3D arena, characters and painted textures.
 - `src/king.ts`: Arthur's model. `src/robes.ts`: his clothes, cloak and sword, made from the owner's picture with Meshy and fitted by `tools/king` in Blender. `src/head.ts` and `src/bust.ts`: his head, made by `tools/bust` in Blender. `src/visage.ts`: the painted faces of the others. `src/school.ts`: Arthur's sword forms and footwork. `src/grip.ts`: his hands on the hilt.
-- `src/body.ts`: the skeletons: how fighters walk, swing, and carry cloaks and hair.
+- `src/body.ts`: the skeletons: how fighters walk and swing, and how their hair hangs.
+- `src/cloth.ts`: the cloth of the cloaks.
+- `src/touch.ts`: the controls on phones and tablets.
 - `src/breeze.ts`: the breeze, and how it moves his hair.
 - `src/dragon.ts`: the dragon in the arena's sky.
 - `src/clip.ts`: measures what goes through what, for `tools/clip.cjs`.
@@ -66,7 +68,7 @@ These are the usual keys. **Key bindings**, on the start screen and in the Esc m
 - `src/foley.ts`: every sound, modelled from struck, blown, plucked and dripping things; `src/bake.ts` makes them in a worker, and `src/audio.ts` mixes them. The gust of wind is the one sound that is a file (`src/sounds`).
 - `src/music.ts`: the match tune, mixed in code (switched off for now: `TUNE` in `src/audio.ts`).
 - `src/keys.ts`: which key does what, saved in the browser.
-- `src/icons.ts`: the ability miniatures.
+- `src/icons.ts`: the icons, all stained glass.
 - `src/easel.ts`, `src/book.css`: the painted pages, gold leaf and lettering of the interface.
 - `src/wet.ts`: the watercolor paint of every spell and effect.
 - `src/main.ts`: menus, lobby, HUD and controls.
@@ -79,6 +81,6 @@ Ctrl+W closes a browser tab, and a page cannot block that. Play in full screen (
 
 Arthur carries one weapon, Excalibur. Its cuts throw wind, golden while the light is on the blade, and the bleeding it leaves stacks. He calls Hengroen, his white horse, and rides people down: look to steer, jump to leap. Anyone who hits a stone, was in the air or falls off something is knocked down. The Lady of the Lake's hand rises from a pool, drags everyone in it to the middle and holds them, and pulls people out of the air. The pool stays for about 5 seconds and takes whoever steps in later, once each. The Sword in the Stone bursts out of the ground in a mossy boulder and stands for 12 seconds: cover, a lift or something to climb. It throws up everyone close to it, friends included, and knocks down enemies a little further out. Press the same key again and he leaps to it and draws Excalibur: the stone bursts, a great blade of light flies where he looks, and for 7 seconds all his melee changes: quick cuts sweep wide, a charged one is a level slash from his side that goes through everyone, his leap spins, and every swing throws light. A fully charged heavy knocks the stone down early. His Round Table is a ring of his knights' shields and swords under a dome of light, about twice his height. Lilith's Moonwheel is a spinning kick from a handstand that stuns everyone nearby unless they crouch or block; in the air it is a spinning kick that stuns only those it catches near the head.
 
-Not built yet: matchmaking with strangers, gamepad and touch controls.
+Not built yet: matchmaking with strangers and the Steam version.
 
 The map is Stonehenge, in the state of a half-fallen ruin: the outer circle with its lintels, five trilithons in a horseshoe, the bluestones, the Altar, Slaughter and Heel Stones, two Station Stones, the ring of Aubrey Holes, the Avenue and the round bank. It is opened out by about a third so people fit between the stones, the bank is pulled in, and it is mirrored about the midsummer line so neither team has the better side. Every upright without a lintel and every lintel of the outer circle can be climbed. Zone B is in the middle of the horseshoe; A and C are on the grass to the south.
