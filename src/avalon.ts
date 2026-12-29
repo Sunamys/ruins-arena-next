@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { cloth, INKS, pendragon, vine } from './art';
+import { cloth, INKS, pendragon } from './art';
 import { SLAB } from './sim.ts';
 import { tex, toon } from './world';
 import { picture, piece } from './head';
@@ -16,7 +16,7 @@ const loft = (rings: [number, number, number, number][], N = 18, close = true, w
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return g;
 };
 /** A white horse and white samite: warm paper with the faintest gray in the folds. */ const SNOW = [[176, 170, 172], [212, 206, 202], [234, 229, 220], [247, 243, 234], [255, 253, 247]];
-const dyes = () => { const dye = (t: string[] | readonly unknown[], n: number, k = 0.3) => { const m = tex(cloth(t as never, n, k)); m.repeat.set(1.5, 1.5); return m; }; return { /* The same blade he carries, warm with its own light. */ steel: toon(dye(INKS.blade, 61), { side: T.DoubleSide, emissive: '#d9a238', emissiveIntensity: 0.42 }), gold: toon(dye(INKS.ochre, 62), { side: T.DoubleSide, emissive: '#a86a18', emissiveIntensity: 0.45 }), stone: toon(null, { color: '#2d58b4', emissive: '#2d58b4', emissiveIntensity: 0.5 }), etch: (() => { const c = vine('band'), g = c.getContext('2d')!; g.globalCompositeOperation = 'source-in'; g.fillStyle = '#b8761c'; g.fillRect(0, 0, c.width, c.height); return toon(tex(c), { side: T.DoubleSide, alphaTest: 0.35, emissive: '#a86a18', emissiveIntensity: 0.5 }); })(), white: toon(dye(SNOW, 63), { side: T.DoubleSide, emissive: '#8a8272', emissiveIntensity: 0.62 }), plum: toon(dye(INKS.glove, 64), { side: T.DoubleSide }), leaf: toon(null, { color: '#ffd65c', emissive: '#c98a1c', emissiveIntensity: 0.5 }) }; };
+const dyes = () => { const dye = (t: string[] | readonly unknown[], n: number, k = 0.3) => { const m = tex(cloth(t as never, n, k)); m.repeat.set(1.5, 1.5); return m; }; return { steel: toon(dye(INKS.blade, 61), { side: T.DoubleSide, emissive: '#d9a238', emissiveIntensity: 0.42 }), gold: toon(dye(INKS.ochre, 62), { side: T.DoubleSide, emissive: '#a86a18', emissiveIntensity: 0.45 }), white: toon(dye(SNOW, 63), { side: T.DoubleSide, emissive: '#8a8272', emissiveIntensity: 0.62 }), leaf: toon(null, { color: '#ffd65c', emissive: '#c98a1c', emissiveIntensity: 0.5 }) }; };
 let shared: ReturnType<typeof dyes> | null = null; const paints = () => shared ??= dyes();
 let warm: T.Material | null = null;
 /** Excalibur, the same he carries, point down and warm with its own light, its guard at the height of the group. */

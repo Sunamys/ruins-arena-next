@@ -18,9 +18,9 @@ export function buildKing(team: 0 | 1): Figure {
   for (const i of [0, 1] as const) { const right = i === 1, walk = (_: number, y: number): Hold => { const s = 1 - fade(KNEE - 5, KNEE + 5, y), f = 1 - fade(3, 8, y), p = fade(HIPS - 4, HIPS + 3, y) * 0.6; return real([[bones.pelvis, p], [bones.thigh[i], (1 - p) * (1 - s)], [bones.shin[i], s * (1 - f)], [bones.foot[i], f]]); };
     for (const k of ['hose', 'cuff', 'boot']) soft(piece(k, right), cloth, walk); soft(piece('foot', right), cloth, () => [[bones.foot[i], 1]]);
     const ay = F.sy + U, el = ay - F.ua, bend = (_: number, y: number): Hold => { const c = fade(ay - 3, ay + 6, y) * 0.62, f = 1 - fade(el - 4.5, el + 4.5, y); return real([[bones.chest, c], [bones.upper[i], (1 - c) * (1 - f)], [bones.fore[i], f]]); };
-    for (const k of ['sleeve', 'linen', 'glove']) soft(piece(k, right), cloth, bend); /* The hole of the fist runs ahead of him, 4.2 below the wrist: there goes the hilt. */ if (right) add(bones.hand[1], piece('fist', true), cloth); }
-  // His left hand hangs open until it takes hold of something.
-  { const shut = new T.Bone(), open = new T.Bone(); bones.hand[0].add(shut, open); add(shut, piece('fist'), cloth); add(open, piece('palm'), cloth); bones.grip = [shut, open]; }
+    for (const k of ['sleeve', 'linen', 'glove']) soft(piece(k, right), cloth, bend); /* The hole of the fist runs ahead of him, 4.2 below the wrist: there goes the hilt. */ }
+  // Each hand is there twice, closed and open, and one of the two shows: open when it holds nothing.
+  { const hand = (k: 'fist' | 'palm', i: 0 | 1) => { const b = new T.Bone(); bones.hand[i].add(b); add(b, piece(k, i === 1), cloth); return b; }; bones.grip = { shut: [hand('fist', 0), hand('fist', 1)], open: [hand('palm', 0), hand('palm', 1)] }; }
   const bust = own(toon(picture('face'))), mane = own(toon(picture('hair'))), air = loose(), at = head.getWorldPosition(new T.Vector3());
   soft(part('neck').clone().scale(HEAD, HEAD, HEAD).translate(at.x, at.y, at.z), bust, (_, y) => { const h = fade(at.y - 14.5, at.y - 5, y); return real([[bones.chest, 1 - h], [head, h]]); });
   // The cloak is one cloth, gathered to a brooch at the left of his breast. About his shoulders it goes with them, over his left arm it goes with the arm, and from there down it is real cloth (`drape` in `body.ts`).
