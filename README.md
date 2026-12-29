@@ -45,6 +45,8 @@ The web version is built from `main` by `.github/workflows/pages.yml`. It needs 
 | Tab | Scores: kills, deaths, damage, healing, and Barrier, the damage your block took |
 | Esc | Pause and settings, with volume, mouse speed and key bindings |
 
+On a phone or tablet the page shows its own controls: a stick under the left thumb, look by dragging on the right, and a button for everything else. On a computer they never appear.
+
 These are the usual keys. **Key bindings**, on the start screen and in the Esc menu, changes any of them except Esc, with two keys or mouse buttons for each action.
 
 ## Code
