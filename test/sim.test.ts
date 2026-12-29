@@ -256,7 +256,7 @@ test('light melee chains three quick strikes when they land, and never when they
   }
 });
 test('the Human is shorter, so shots pass over her that would hit the others', () => {
-  const m = new Match(3), w = m.add(0, 'human', 'W', false), s = m.add(0, 'elf', 'S', false); const o = m.add(0, 'orc', 'O', false); assert.ok(tall(o) === 70 && Math.abs(tall(s) - (tall(o) + tall(w)) / 2) < 1, 'Lilith is halfway between Mike and Magdalene'); assert.ok(muzzle(w) < muzzle(s) && muzzle(s) < muzzle(o));
+  const m = new Match(3), w = m.add(0, 'human', 'W', false), s = m.add(0, 'elf', 'S', false); const o = m.add(0, 'orc', 'O', false); assert.ok(tall(w) < tall(o) && tall(o) < tall(s), 'Arthur stands between Magdalene and Lilith'); assert.ok(muzzle(w) < muzzle(o) && muzzle(o) < muzzle(s));
 });
 test('the melee button: quick taps chain light strikes, and a hold begun during a swing becomes a heavy', () => {
   const go = (down: (t: number) => boolean) => { const { m, p } = mk('elf', 'orc', 70), out: string[] = []; for (let t = 0; t < 110; t++) { m.step([{ ...idle(), melee: down(t) }, idle()]); for (const e of m.events) if (e.type === 'swing') out.push(e.heavy ? 'H' : 'L' + p.jab); m.events = []; } return out.slice(0, 3).join(' '); };

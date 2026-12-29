@@ -1,7 +1,8 @@
 import * as T from 'three';
 import { cloth, INKS, pendragon, vine } from './art';
 import { SLAB } from './sim.ts';
-import { forgeSword, tex, toon } from './world';
+import { tex, toon } from './world';
+import { picture, piece } from './head';
 import { wet } from './wet';
 /** Arthur's legend, as things to look at: Excalibur in its stone, Hengroen, the Lady of the Lake, the light of the blade, his dragon and the Round Table. `src/view.ts` puts them in place and moves them. */
 type V3 = [number, number, number];
@@ -17,8 +18,9 @@ const loft = (rings: [number, number, number, number][], N = 18, close = true, w
 /** A white horse and white samite: warm paper with the faintest gray in the folds. */ const SNOW = [[176, 170, 172], [212, 206, 202], [234, 229, 220], [247, 243, 234], [255, 253, 247]];
 const dyes = () => { const dye = (t: string[] | readonly unknown[], n: number, k = 0.3) => { const m = tex(cloth(t as never, n, k)); m.repeat.set(1.5, 1.5); return m; }; return { /* The same blade he carries, warm with its own light. */ steel: toon(dye(INKS.blade, 61), { side: T.DoubleSide, emissive: '#d9a238', emissiveIntensity: 0.42 }), gold: toon(dye(INKS.ochre, 62), { side: T.DoubleSide, emissive: '#a86a18', emissiveIntensity: 0.45 }), stone: toon(null, { color: '#2d58b4', emissive: '#2d58b4', emissiveIntensity: 0.5 }), etch: (() => { const c = vine('band'), g = c.getContext('2d')!; g.globalCompositeOperation = 'source-in'; g.fillStyle = '#b8761c'; g.fillRect(0, 0, c.width, c.height); return toon(tex(c), { side: T.DoubleSide, alphaTest: 0.35, emissive: '#a86a18', emissiveIntensity: 0.5 }); })(), white: toon(dye(SNOW, 63), { side: T.DoubleSide, emissive: '#8a8272', emissiveIntensity: 0.62 }), plum: toon(dye(INKS.glove, 64), { side: T.DoubleSide }), leaf: toon(null, { color: '#ffd65c', emissive: '#c98a1c', emissiveIntensity: 0.5 }) }; };
 let shared: ReturnType<typeof dyes> | null = null; const paints = () => shared ??= dyes();
-/** Excalibur, point down, its guard at the height of the group. */
-function excalibur(k = 1) { const g = new T.Group(), s = new T.Group(), p = paints(); forgeSword(s, ((to: T.Object3D, o: T.BufferGeometry, m: T.Material, x: number, y: number, z: number, r?: V3, q?: V3) => put(to, o, m, [x, y, z], r, q)) as never, { steel: p.steel, bright: p.steel, gold: p.gold, grip: p.plum, gem: p.stone, etch: p.etch }); s.rotation.z = Math.PI + 0.36; s.position.y = 6 * k; s.scale.setScalar(k); g.add(s); return g; }
+let warm: T.Material | null = null;
+/** Excalibur, the same he carries, point down and warm with its own light, its guard at the height of the group. */
+function excalibur(k = 1) { const g = new T.Group(), s = new T.Mesh(piece('sword'), warm ??= toon(picture('sword'), { emissive: '#c98a2c', emissiveIntensity: 0.34 })); s.castShadow = true; s.rotation.z = Math.PI; s.position.y = 6 * k; s.scale.setScalar(k); g.add(s); return g; }
 
 /** The words on the stone, a line for each side, in worn gold. */
 const WORDS = ['WHOSO|PULLETH', 'OUT THIS|SWORD', 'OF THIS|STONE', 'IS RIGHTLY|KING'];

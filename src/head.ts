@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
 import { FACE, HAIR, PARTS, SHAPES } from './bust';
+import { CLOTH, SEWN, PIECES, SWORD } from './robes';
 import { tex } from './world';
 /** Arthur's head, made in Blender from the owner's picture (`tools/bust`): his face, neck, hair, crown and its stones. */
 type Part = 'face' | 'neck' | 'hair' | 'crown' | 'gem'; let bytes: Uint8Array | null = null; const shapes = new Map<string, T.BufferGeometry>();
@@ -11,7 +12,15 @@ export function part(k: Part): T.BufferGeometry {
   g.setAttribute('position', new T.BufferAttribute(at, 3)); g.setAttribute('uv', new T.BufferAttribute(k === 'gem' ? new Float32Array(at.length / 3 * 2) : Float32Array.from(read(k + 'U'), v => v / 8000), 2)); if (k === 'hair') g.setAttribute('wisp', new T.BufferAttribute(Float32Array.from(read('hairW'), v => v / 8000), 2));
   g.setIndex(new T.BufferAttribute(Uint16Array.from(read(k + 'F')), 1)); g.computeVertexNormals(); shapes.set(k, g); return g;
 }
-const pictures = {} as Record<'face' | 'hair', HTMLCanvasElement>;
-/** Opens the two paintings. Wait for it before the first fighter is built. */
-export const unroll = () => Promise.all(([['face', FACE], ['hair', HAIR]] as const).map(async ([k, src]) => { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d')!.drawImage(i, 0, 0); pictures[k] = c; })).then(() => {});
-export const picture = (k: 'face' | 'hair') => tex(pictures[k]);
+let cuts: Uint8Array | null = null; const sewn = new Map<string, T.BufferGeometry>();
+/** One piece of his clothes, or Excalibur (`tools/king`), where it is on him as he stands straight. Limbs are kept for his left side; `right` turns them over. */
+export function piece(k: string, right = false): T.BufferGeometry {
+  const old = sewn.get(k + right); if (old) return old; cuts ??= unzlibSync(Uint8Array.from(atob(SEWN), c => c.charCodeAt(0))); const of = (n: string) => { const [at, len, kind] = PIECES[n]!, b = cuts!; return kind === '<u2' ? new Uint16Array(b.buffer, b.byteOffset + at, len) : new Int16Array(b.buffer, b.byteOffset + at, len); }, g = new T.BufferGeometry(), at = Float32Array.from(of(k + 'V'), v => v / 300), ix = Uint16Array.from(of(k + 'F'));
+  if (right) { for (let i = 2; i < at.length; i += 3) at[i]! *= -1; for (let i = 0; i < ix.length; i += 3) { const a = ix[i]!; ix[i] = ix[i + 1]!; ix[i + 1] = a; } } g.setAttribute('position', new T.BufferAttribute(at, 3)); g.setAttribute('uv', new T.BufferAttribute(Float32Array.from(of(k + 'U'), v => v / 30000), 2)); g.setIndex(new T.BufferAttribute(ix, 1)); g.computeVertexNormals();
+  /* Where the paint has a seam the cloth has none. */ const n = g.attributes.normal!, sum = new Map<string, T.Vector3>(), key = (i: number) => `${Math.round(at[i * 3]! * 50)},${Math.round(at[i * 3 + 1]! * 50)},${Math.round(at[i * 3 + 2]! * 50)}`; for (let i = 0; i < n.count; i++) { const v = new T.Vector3().fromBufferAttribute(n, i), s = sum.get(key(i)); if (s) s.add(v); else sum.set(key(i), v); } for (let i = 0; i < n.count; i++) { const v = sum.get(key(i))!.clone().normalize(); if (v.lengthSq() > 0.5) n.setXYZ(i, v.x, v.y, v.z); }
+  sewn.set(k + right, g); return g;
+}
+const pictures = {} as Record<'face' | 'hair' | 'cloth' | 'sword', HTMLCanvasElement>;
+/** Opens the paintings. Wait for it before the first fighter is built. */
+export const unroll = () => Promise.all(([['face', FACE], ['hair', HAIR], ['cloth', CLOTH], ['sword', SWORD]] as const).map(async ([k, src]) => { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d')!.drawImage(i, 0, 0); pictures[k] = c; })).then(() => {});
+export const picture = (k: 'face' | 'hair' | 'cloth' | 'sword') => tex(pictures[k]);

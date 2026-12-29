@@ -223,7 +223,7 @@ export const LEDGE = 26;
 export const SAFE = 3;
 /** How big everyone is next to the stones: people of about 1.75 meters by uprights of 4, as at the real Stonehenge. A full jump and a grab does not reach the big stones; a second jump or a wall jump does. */
 export const BODY = 0.7;
-export const SIZE: Record<Cls, number> = { orc: BODY, elf: 0.935 * BODY, human: 0.87 * BODY };
+export const SIZE: Record<Cls, number> = { orc: 0.9 * BODY, elf: 0.935 * BODY, human: 0.87 * BODY };
 export const tall = (u: Unit) => SIZE[u.cls] * (u.slide > 0 ? 50 : u.low ? 68 : 100);
 /** The shield shrinks as its charge runs down, and covers less for teammates. */
 export const guard = (u: Unit) => u.ward > 0 ? 0.8 : 0.6 + 0.4 * u.stam;
@@ -304,7 +304,7 @@ export function strikes(x: number, y: number, z: number, dx: number, dy: number,
 /** Gun hits to the head do `times` the damage. The head is an upright drum `r` wide from this share of a class's height up, which matches how they are drawn. */
 /** Where Arthur's slashes leave from: over his sword arm, close to the line from the camera through the crosshair, so that they fly at what it rests on instead of coming in from the side. The camera moves in beside a wall and when looking down, and so does this. */
 export const hilt = (u: Unit, aim: number, slope: number) => { const p = Math.atan(slope), k = Math.min(1, Math.max(0, (Math.abs(p) - 0.5) / 0.6)), e = k * k * (3 - 2 * k), c = Math.cos(aim), n = Math.sin(aim), clear = Math.max(0, ray(u.x, u.y, -n, c, 54, 0, u.z + 50) - 14), side = 34 * Math.min(1, clear / 40) * (1 - (p < 0 ? 1 : 0.35) * e); return { x: u.x - n * side, y: u.y + c * side, z: muzzle(u) + (u.slide > 0 || u.low ? 12 : 22) }; };
-export const HEAD = { times: 1.5, r: 15, from: { orc: 0.9, elf: 0.81, human: 0.77 } };
+export const HEAD = { times: 1.5, r: 15, from: { orc: 0.89, elf: 0.81, human: 0.77 } };
 /** Whether that same ray goes through a fighter's head. */
 export const heads = (x: number, y: number, z: number, dx: number, dy: number, sl: number, max: number, o: Unit) => through(x, y, z, dx, dy, sl, max, o, HEAD.r * SIZE[o.cls], o.z + tall(o) * HEAD.from[o.cls], o.z + tall(o) + 6) >= 0;
 function through(x: number, y: number, z: number, dx: number, dy: number, sl: number, max: number, o: Unit, r: number, lo: number, hi: number): number {
