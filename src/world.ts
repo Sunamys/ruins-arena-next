@@ -2,6 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { INKS, M, cloth, paintGround, rock, mailed, braid, vine, sky, tree, tuft, turf, zenith } from './art';
 import { hoop } from './easel';
+import { buildKing } from './king';
 import { grow, stretch, hug, FRAME, HIP, LEG, LINK, LINKS, skeleton, type Bones } from './body';
 import { H, RIM, STONES, W, edgeOf, type Cls, type Stone } from './sim';
 export const tex = (c: HTMLCanvasElement, wrap = true) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; if (wrap) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
@@ -88,16 +89,16 @@ export function hull(rings: Ring[], z = 0, seg = 14, fine = 3, folds = 0): T.Buf
 /** `reach` gives a point `d` along the grip of Arthur's sword and `x` toward its edge. */
 const lean = -0.36, reach = (d: number, x = 0): [number, number, number] => [Math.sin(-lean) * d + Math.cos(lean) * x, Math.cos(lean) * d + Math.sin(lean) * x, 0];
 type Add = (to: T.Object3D, g: T.BufferGeometry, m: T.Material, x?: number, y?: number, z?: number, r?: [number, number, number], s?: [number, number, number]) => unknown;
-/** Excalibur, his one weapon, held in the right hand, with room on the grip for the left: a broad fullered blade, a gold guard whose arms end in dragons' heads, a wired grip and a wheel for a pommel. */
+/** Excalibur, his one weapon, held in the right hand, with room on the grip for the left: a broad plain blade, a gold sleeve at its foot, a gold guard with round ends and a round pommel, after the owner's picture. */
 export function forgeSword(to: T.Object3D, add: Add, m: { steel: T.Material; bright: T.Material; gold: T.Material; grip: T.Material; gem: T.Material }) {
   const put = (g: T.BufferGeometry, k: T.Material, d: number, x = 0, z = 0, r: [number, number, number] = [0, 0, 0], s: [number, number, number] = [1, 1, 1]) => { const [a, b] = reach(d, x); add(to, g, k, a, b, z, [r[0], r[1], r[2] + lean], s); };
-  /** A blade with a true edge: a flat diamond in section, hollowed down the middle, drawn to a point. */
-  const at: number[] = [], uv: number[] = [], ix: number[] = [], rows: [number, number, number][] = [[0, 4.3, 0.95], [6, 4.1, 0.95], [34, 3.5, 0.85], [50, 2.9, 0.7], [57, 1.7, 0.5], [62, 0.05, 0.05]]; rows.forEach(([y, w, t], r) => [[-w, 0], [-w * 0.36, t], [0, t * 0.45], [w * 0.36, t], [w, 0], [w * 0.36, -t], [0, -t * 0.45], [-w * 0.36, -t], [-w, 0]].forEach(([x, z], i) => { at.push(x!, y, z!); uv.push(i / 8, y / 34); if (r && i < 8) { const a = (r - 1) * 9 + i, b = a + 9; ix.push(a, a + 1, b, a + 1, b + 1, b); } }));
+  /** A blade with a true edge: broad and plain, hollowed down the middle, nearly as wide at the shoulder of the point as at the guard. */
+  const at: number[] = [], uv: number[] = [], ix: number[] = [], rows: [number, number, number][] = [[-1, 4.7, 1.1], [6, 4.7, 1.1], [34, 4.4, 1], [51, 4.1, 0.95], [58, 0.1, 0.1]]; rows.forEach(([y, w, t], r) => [[-w, 0], [-w * 0.4, t], [0, t * 0.5], [w * 0.4, t], [w, 0], [w * 0.4, -t], [0, -t * 0.5], [-w * 0.4, -t], [-w, 0]].forEach(([x, z], i) => { at.push(x!, y, z!); uv.push(i / 8, y / 34); if (r && i < 8) { const a = (r - 1) * 9 + i, b = a + 9; ix.push(a, a + 1, b, a + 1, b + 1, b); } }));
   { let g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g = g.toNonIndexed(); g.computeVertexNormals(); put(g, m.steel, 7); }
-  for (const z of [-0.62, 0.62]) put(new T.BoxGeometry(0.9, 30, 0.12), m.gold, 26, 0, z); // letters of gold down the hollow
-  put(hull([[-10, 1.45, 1.3], [-5, 1.75, 1.55], [2, 1.5, 1.35], [5.6, 1.7, 1.5]], 0, 12, 3), m.grip, 0); for (let k = 0; k < 8; k++) put(new T.TorusGeometry(1.68, 0.2, 5, 14), m.gold, -9 + k * 2, 0, 0, [Math.PI / 2 + 0.2, 0, 0], [1, 0.9, 1]);
-  put(hull([[-1.6, 1.7, 1.9], [0, 3, 2.1], [1.4, 1.6, 1.4]], 0, 14, 3), m.gold, 6.4); for (const d of [-1, 1]) { const c = new T.CatmullRomCurve3([[0, 0], [5, -0.5], [9.4, 0.8], [11.6, 3.4]].map(([x, y]) => new T.Vector3(x! * d, y!, 0))), g = new T.TubeGeometry(c, 16, 1, 8), p = g.attributes.position!, v = new T.Vector3(); for (let i = 0; i < p.count; i++) { const t = Math.floor(i / 9) / 16, o = c.getPointAt(t), w = 1.5 - 0.55 * t + 0.75 * Math.exp(-(((t - 0.84) / 0.1) ** 2)) - (t > 0.94 ? 0.6 : 0); v.fromBufferAttribute(p, i).sub(o).multiplyScalar(w); p.setXYZ(i, o.x + v.x, o.y + v.y, o.z + v.z * 0.85); } g.computeVertexNormals(); put(g, m.gold, 6.6); }
-  put(new T.CylinderGeometry(3, 3, 1.7, 22), m.gold, -12.4, 0, 0, [Math.PI / 2, 0, 0]); for (const z of [-0.9, 0.9]) put(new T.SphereGeometry(1.5, 12, 8), m.gem, -12.4, 0, z, [0, 0, 0], [1, 1, 0.45]);
+  put(new T.BoxGeometry(10.6, 9, 2.8), m.gold, 12); put(new T.BoxGeometry(8.6, 1.3, 3.3), m.gold, 16);
+  put(hull([[5.6, 1.9, 1.7], [2, 1.7, 1.5], [-4, 1.85, 1.7], [-10, 1.6, 1.45]], 0, 12, 3), m.grip, 0);
+  { const c = new T.CatmullRomCurve3([[-12, 2.2], [-6, -0.2], [0, -0.6], [6, -0.2], [12, 2.2]].map(([x, y]) => new T.Vector3(x!, y!, 0))), g = new T.TubeGeometry(c, 28, 1, 10), p = g.attributes.position!, v = new T.Vector3(); for (let i = 0; i < p.count; i++) { const t = Math.floor(i / 11) / 28, o = c.getPointAt(t), e = Math.abs(t - 0.5) * 2, w = e > 0.995 ? 0.1 : 1.5 + 1.05 * Math.exp(-(((e - 0.9) / 0.09) ** 2)); v.fromBufferAttribute(p, i).sub(o).multiplyScalar(w); p.setXYZ(i, o.x + v.x, o.y + v.y, o.z + v.z * 0.9); } g.computeVertexNormals(); put(g, m.gold, 6.6); }
+  put(hull([[2.6, 0.2, 0.2], [2.2, 1.9, 1.5], [0, 3.4, 2.4], [-2.2, 1.9, 1.5], [-2.6, 0.2, 0.2]], 0, 16, 3), m.gold, -12.2); put(new T.SphereGeometry(1.2, 12, 8), m.gem, -12.2, 0, 2.2, [0, 0, 0], [1, 1, 0.5]);
 }
 export const ARC = 3.35;
 /** Cuts a cloak and hangs it on the three strings of cloth joints. Every cloak in the game is made here, after the Elf's: whole cloth, narrow between the shoulder blades, soft folds that open towards the hem, a gold edge (`edging`), and the same weight (`drape` in `src/body.ts`). Only Arthur's (`lord`) is heavier. */
@@ -112,6 +113,7 @@ export function tailor(bones: Bones, o: { top: number; len: number; wd: number; 
 }
 /** A fighter about 100 units tall, facing +X with its own materials so it can flash or fade alone. Everything is painted onto the bones of `src/body.ts`: cloth and limbs bend with several of them, and hard things follow one. */
 export function buildFigure(cls: Cls, team: 0 | 1): Figure {
+  if (cls === 'orc') return buildKing(team);
   const mats: T.MeshToonMaterial[] = [], paint = (t: (typeof INKS)['hide'], sd: number, rep = 1, along?: number) => { const x = tex(cloth(t, sd, along)); x.repeat.set(rep, rep); const m = toon(x); mats.push(m); return m; };
   /** The Human goes in a clean white robe with a few fine gold chains. */ const robed = cls === 'human', coat = robed ? INKS.silk : cls === 'orc' ? INKS.navy : cls === 'elf' ? INKS.silk : INKS.dye[team], dye = paint(coat, 11 + team, 2), hide = paint(INKS.hide, 21, 1), steel = paint(INKS.steel, 31, 1, 0.5), straw = paint(INKS.straw, 41, 2, 0.2), dark = toon(null, { color: '#2a2030' }); mats.push(dark); const glow = new T.MeshBasicMaterial({ color: cls === 'human' ? '#fff0b0' : cls === 'elf' ? '#c9f2e4' : '#ffc64a' });
   // Arthur's sword is silver edged with gold.
@@ -330,13 +332,20 @@ export function buildFigure(cls: Cls, team: 0 | 1): Figure {
   const ring = new T.Mesh(new T.PlaneGeometry(68, 68), new T.MeshBasicMaterial({ map: painted(), color: team ? '#2f7396' : '#c8552e', transparent: true, opacity: 0.85, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 1.6; root.add(ring);
   return weld(bones, ring, mats, false, fair);
 }
-/** Twelve fighters are on screen at once, so everything painted with one material becomes one mesh, moved by the bones on the graphics card. `long` stretches Lilith's legs. */
-export function weld(bones: Bones, ring: T.Mesh, mats: T.MeshToonMaterial[], foe: boolean, long = false): Figure {
+/** The line of ink: a brush pen's, thicker here and thinner there, and no thinner on the page when he is far off. */
+const inked = (w: number) => { const m = new T.MeshToonMaterial({ color: '#2b1a17', side: T.BackSide }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+  { float far = length((modelViewMatrix * vec4(transformed, 1.0)).xyz), pen = 0.72 + 0.3 * sin(position.y * 0.31 + position.x * 0.17) + 0.22 * sin(position.z * 0.43 + position.y * 0.13 + 2.0); transformed += normalize(objectNormal) * ${w.toFixed(3)} * pen * clamp(far / 190.0, 0.75, 4.0); }`); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (opacity < 0.99) discard;'); }; m.customProgramCacheKey = () => `ink${w}`; return m; };
+/** Twelve fighters are on screen at once, so everything painted with one material becomes one mesh, moved by the bones on the graphics card. `long` stretches Lilith's legs, and `ink` draws a line that wide round everything. */
+export function weld(bones: Bones, ring: T.Mesh, mats: T.MeshToonMaterial[], foe: boolean, long = false, ink = 0): Figure {
   const { root } = bones;
   const list: T.Bone[] = []; root.traverse(o => { if (o instanceof T.Bone) list.push(o); }); root.updateMatrixWorld(true); const index = new Map(list.map((o, i) => [o, i])), by2 = new Map<T.Material, T.Mesh[]>(), seen: T.Mesh[] = [], rest = new Map<T.Object3D, T.Matrix4>(); root.traverse(o => { if (o instanceof T.Mesh && o !== ring) { seen.push(o); rest.set(o, o.matrixWorld.clone()); by2.set(o.material as T.Material, [...(by2.get(o.material as T.Material) ?? []), o]); } });
   if (long) { grow(bones); root.updateMatrixWorld(true); } const frame = new T.Skeleton(list), legs = new Set<T.Object3D>([...bones.thigh, ...bones.shin, ...bones.foot]);
   for (const [m, all] of by2) { const one = mergeGeometries(all.map(o => { const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(rest.get(o)!); for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k); q.clearGroups(); const p = q.attributes.position!, n = p.count, at = new Uint16Array(n * 4), w = new Float32Array(n * 4), hold = o.userData.hold as ((x: number, y: number, z: number) => Hold) | undefined; let own: T.Object3D | null = o; while (own && !(own instanceof T.Bone)) own = own.parent;
       for (let i = 0; i < n; i++) { const h: Hold = hold ? hold(p.getX(i), p.getY(i), p.getZ(i)) : [[own as T.Bone, 1]], sum = h.reduce((a, b) => a + b[1], 0); h.slice(0, 4).forEach(([b, v], j) => { at[i * 4 + j] = index.get(b)!; w[i * 4 + j] = v / sum; }); if (long) p.setY(i, stretch(p.getY(i), h.reduce((a, [b, v]) => a + (legs.has(b) ? v / sum : 0), 0))); } q.setAttribute('skinIndex', new T.BufferAttribute(at, 4)); q.setAttribute('skinWeight', new T.BufferAttribute(w, 4)); return q; }));
     if (!one) throw new Error('A fighter has parts that do not fit together'); const o = new T.SkinnedMesh(one, m); o.castShadow = true; o.boundingSphere = new T.Sphere(new T.Vector3(0, 60, 0), foe ? 190 : 125); root.add(o); o.bind(frame, new T.Matrix4()); }
+  if (ink) { // A second skin just outside the first, dark and seen only from within, so that it shows as a line round every shape.
+    const all: T.BufferGeometry[] = []; for (const o of root.children) if (o instanceof T.SkinnedMesh && !(o.material as T.Material).userData.bare) all.push(o.geometry); const g = mergeGeometries(all)!, p = g.attributes.position!, n = g.attributes.normal!, sum = new Map<string, T.Vector3>(), key = (i: number) => `${p.getX(i).toFixed(2)},${p.getY(i).toFixed(2)},${p.getZ(i).toFixed(2)}`;
+    for (let i = 0; i < p.count; i++) { const a = new T.Vector3().fromBufferAttribute(n, i), e = sum.get(key(i)); if (e) e.add(a); else sum.set(key(i), a); } for (let i = 0; i < p.count; i++) { const a = sum.get(key(i))!.clone().normalize(); n.setXYZ(i, a.x, a.y, a.z); }
+    const m = inked(ink), o = new T.SkinnedMesh(g, m); mats.push(m); o.boundingSphere = new T.Sphere(new T.Vector3(0, 60, 0), 125); root.add(o); o.bind(frame, new T.Matrix4()); }
   for (const o of seen) { o.removeFromParent(); o.geometry.dispose(); } return { root, bones, ring, mats, skin: frame };
 }

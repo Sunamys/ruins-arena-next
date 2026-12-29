@@ -10,7 +10,7 @@ export interface Frame { /** Half the width of the shoulders and of the hips, ho
 /** How deep the cloak stands behind the back, `t` of the way down. Arthur's armor fits close, so his cloak does too. */
 export const hug = (t: number, lord: boolean) => 0.88 - (lord ? 0.3 : 0.12) * t;
 export const FRAME: Record<Cls, Frame> = {
-  orc: { sh: 15.9, hw: 7.5, sy: 71.5, ua: 17.5, fa: 17.5, wd: 0.98, head: 93 }, elf: { sh: 15, hw: 7.4, sy: 71.5, ua: 16.5, fa: 17, wd: 0.95, head: 91.6 }, human: { sh: 14, hw: 7.4, sy: 69, ua: 15.5, fa: 16, wd: 0.86, head: 88 },
+  orc: { sh: 15.9, hw: 7.5, sy: 71.5, ua: 19, fa: 19, wd: 0.98, head: 87 }, elf: { sh: 15, hw: 7.4, sy: 71.5, ua: 16.5, fa: 17, wd: 0.95, head: 91.6 }, human: { sh: 14, hw: 7.4, sy: 69, ua: 15.5, fa: 16, wd: 0.86, head: 88 },
 };
 
 /** How long one link of the cloak is: longer on those who stand taller, so it reaches as far down as the Elf's. */
