@@ -68,11 +68,13 @@ let score: Promise<AudioBuffer> | null = null, playing: { s: AudioBufferSourceNo
 /** Mixed once, a bar at a time between frames, then looped. */
 async function compose(c: BaseAudioContext) { let last = performance.now(), turn = 9; /* Works in short turns between frames, longer ones where a frame takes long anyway, or a slow computer would wait minutes for its music. */ const [l, r] = await anthem(async () => { const now = performance.now(); if (now - last < turn) return; await new Promise(f => setTimeout(f)); last = performance.now(); turn = Math.max(9, Math.min(80, (last - now) * 0.4)); }), b = c.createBuffer(2, l.length, RATE); b.copyToChannel(l as Float32Array<ArrayBuffer>, 0); b.copyToChannel(r as Float32Array<ArrayBuffer>, 1); return b; }
 const level = () => { if (ctx && playing) playing.g.gain.setTargetAtTime(gain() * 2 * loud * (near ? 1 : 0.45), ctx.currentTime, 0.25); };
+/** The owner had the match music taken out for now. True brings it back, and its slider in the pause menu with it. */
+export const TUNE = false;
 /** How loud the music is next to everything else, 0 to 1. The main volume applies on top. */
 export function setMusic(v: number) { loud = v * v; level(); }
 /** Called every frame: whether there is a match to play over, and whether the player is in it or in the menu, where the tune drops back. */
 export function music(on: boolean, close: boolean) {
-  plainly(on, close); gusts(on, close); if (!ctx) return; if (close !== near) { near = close; level(); } if (on === wanted) return; wanted = on; const c = ctx;
+  plainly(on, close); gusts(on, close); if (!TUNE || !ctx) return; if (close !== near) { near = close; level(); } if (on === wanted) return; wanted = on; const c = ctx;
   if (!on) { if (playing) { playing.g.gain.setTargetAtTime(0, c.currentTime, 0.3); playing.s.stop(c.currentTime + 1.6); playing = null; } return; }
   (score ??= compose(c)).then(b => { if (!wanted || playing) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(c.destination); s.start(c.currentTime + 0.05); playing = { s, g }; level(); }).catch(() => { /* no music is better than no game */ });
 }
