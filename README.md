@@ -69,6 +69,8 @@ These are the usual keys. **Key bindings**, on the start screen and in the Esc m
 - `src/view.ts`: effects, aiming and radar.
 - `src/camera.ts`: the follow camera.
 - `src/pad.ts`: gamepads.
+- `src/steel.ts`: what Arthur's sword does to cloth, mail, ivory, glass, stone and grass.
+- `src/motes.ts`, `src/dawn.ts`: painted particles for anything grand, and Final Dawn, which is made of them
 - `src/splat.ts`, `src/pierce.ts`, `src/tally.ts`: the paint thrown on whoever is hit, Magdalene's light going through people, and the painted numbers.
 - `src/sounds`: every sound, made with ElevenLabs, cut and tuned by `tools/sounds/cut.py`. `src/audio.ts` mixes them. `src/foley.ts` makes older ones by code (in a worker, `src/bake.ts`), which play until the recorded ones are ready.
 - `src/music.ts`: the match tune, mixed in code (switched off for now: `TUNE` in `src/audio.ts`).

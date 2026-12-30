@@ -17,7 +17,6 @@ export function unlock() {
       const c = ctx = new AudioContext(), stop = c.createDynamicsCompressor(), glue = c.createDynamicsCompressor(); out = c.createGain(); out.gain.value = gain(); world = c.createGain(); mine = c.createGain();
       glue.threshold.value = -20; glue.ratio.value = 3; glue.attack.value = 0.006; glue.release.value = 0.18; world.connect(glue).connect(out); mine.connect(out); stop.threshold.value = -4; stop.knee.value = 3; stop.ratio.value = 20; stop.attack.value = 0.001; stop.release.value = 0.09; out.connect(stop).connect(c.destination);
       henge = place(c, 1.1, 3.4, [0.021, 0.034, 0.058, 0.083, 0.127], 0.5); nave = place(c, 3.4, 2.6, [0.03, 0.05], 0.42); henge.connect(world); nave.connect(world);
-      void record(c).catch(() => { /* the ones made by code will do */ });
     }
     if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
   } catch { ctx = undefined; }
@@ -31,17 +30,18 @@ export function setVolume(v: number) { volume = v * v; if (ctx) out.gain.value =
 const /** The recorded ones, once unpacked. */ real = new Map<string, AudioBuffer[]>(), shelf = new Map<string, { raw: Take | null; buf: AudioBuffer | null }>(), total = Object.values(BOOK).reduce((n, b) => n + b[0], 1); let alone = true;
 const store = (name: string, n: number, raw: Take) => shelf.set(name + n, { raw: real.has(name) ? null : raw, buf: null });
 async function byHand() { alone = true; const rest = () => new Promise<void>(f => setTimeout(f, 12)); for (const k in BOOK) for (let n = 0; n < BOOK[k]![0]; n++) { if (!shelf.has(k + n)) { store(k, n, take(k, n)); await rest(); } } if (!shelf.has('plain0')) store('plain', 0, await plain(rest)); }
-try { const w = new Bake(); alone = false; w.onmessage = (e: MessageEvent<{ name: string; n: number; t: Take }>) => { store(e.data.name, e.data.n, e.data.t); if (shelf.size >= total) w.terminate(); }; setTimeout(() => { if (!shelf.size && !alone) { w.terminate(); void byHand(); } }, 9000); w.onerror = e => { e.preventDefault?.(); if (!alone) void byHand(); }; } catch { void byHand(); }
-/** How much of the shelf is filled, 0 to 1, for the opening page. */ export const tuned = () => Math.min(1, shelf.size / total);
+/** Only where a browser cannot read the recordings. Otherwise nobody ever hears a sound made by code, the owner's wish. */ let lost = false;
+function bake() { lost = true; try { const w = new Bake(); alone = false; w.onmessage = (e: MessageEvent<{ name: string; n: number; t: Take }>) => { store(e.data.name, e.data.n, e.data.t); if (shelf.size >= total) w.terminate(); }; setTimeout(() => { if (!shelf.size && !alone) { w.terminate(); void byHand(); } }, 9000); w.onerror = e => { e.preventDefault?.(); if (!alone) void byHand(); }; } catch { void byHand(); } }
+/** How much of the shelf is filled, 0 to 1, for the opening page. */ export const tuned = () => real.size ? 1 : lost ? Math.min(1, shelf.size / total) : 0.3;
 function shelved(name: string, n: number): AudioBuffer | null { let s = shelf.get(name + n); if (!s) { if (!alone && !(ctx instanceof OfflineAudioContext)) return null; store(name, n, take(name, n)); s = shelf.get(name + n)!; } if (!s.buf) { const b = ctx!.createBuffer(s.raw!.length, s.raw![0]!.length, SR); s.raw!.forEach((c, i) => b.copyToChannel(c as Float32Array<ArrayBuffer>, i)); s.buf = b; s.raw = null; } return s.buf; }
 
-/** The game's sounds, made with ElevenLabs as the owner asked, in place of the ones of the same name made by code, which still play until these are ready or where a browser cannot read them. Take a name out of `CUTS` (`tools/sounds/cut.py`) to have the old one back. */
+/** The game's sounds, made with ElevenLabs as the owner asked, in place of the ones of the same name made by code, which play only where a browser cannot read these. */
 const unpack = (url: string) => Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), q => q.charCodeAt(0)).buffer;
-async function record(c: AudioContext) {
-  const b = await c.decodeAudioData(unpack(recorded)), all = [...Array(b.numberOfChannels).keys()].map(i => b.getChannelData(i)); let on = 0; while (on < b.sampleRate * 0.25 && Math.abs(all[0]![on]!) < 0.3) on++; const shift = on / b.sampleRate - 0.1; if (Math.abs(shift) > 0.12) return;
+async function record(c: BaseAudioContext) {
+  const b = await c.decodeAudioData(unpack(recorded)), all = [...Array(b.numberOfChannels).keys()].map(i => b.getChannelData(i)); let on = 0; while (on < b.sampleRate * 0.25 && Math.abs(all[0]![on]!) < 0.3) on++; const shift = on / b.sampleRate - 0.1; if (Math.abs(shift) > 0.12) throw new Error('shifted');
   for (const [name, takes] of Object.entries(CUTS)) { const ears = MONO.includes(name) ? all.slice(0, 1) : all; real.set(name, takes.map(([at, long]) => { const from = Math.round((at + shift) * b.sampleRate), t = c.createBuffer(ears.length, Math.round(long * b.sampleRate), b.sampleRate); ears.forEach((x, i) => t.copyToChannel(x.slice(from, from + t.length), i)); return t; })); }
-  for (const name in BOOK) if (real.has(name)) for (let n = 0; n < BOOK[name]![0]; n++) { const s = shelf.get(name + n); if (s) s.raw = s.buf = null; } // Nobody will ask for these again, so they need not fill the memory.
 }
+/* Unpacked as the page opens, so the very first click has its sound. */ if (typeof OfflineAudioContext !== 'undefined') void record(new OfflineAudioContext(1, 1, 48000)).catch(bake); else bake();
 
 /** Where the next sounds come from: left to right (-1 to 1), and how far (0 near to 1 at the edge of hearing). `view.ts` sets it before each event. */
 let pan = 0, far = 0, voices = 0; export function hear(p: number, f: number) { pan = p; far = f; }
@@ -49,7 +49,7 @@ const last: Record<string, number> = {};
 type Say = { /** Speed, and so pitch. */ rate?: number; /** Random change of speed, so no two are alike. */ loose?: number; wait?: number; /** Echo off the stones, and in the nave. */ wet?: number; holy?: number; /** Plays on your own channel, in the middle, never held down. */ own?: boolean; n?: number };
 /** Plays one take of a sound, never the same one twice in a row. */
 function say(name: string, vol: number, { rate = 1, loose = 0.03, wait = 0, wet = 0.16, holy = 0, own = false, n }: Say = {}) {
-  if (!ctx || vol < 0.012 || (voices > 56 && !own && vol < 0.25)) return; const c = ctx, heard = real.get(name), many = heard?.length ?? BOOK[name]?.[0] ?? 0; if (!many) return; let k = n ?? Math.floor(Math.random() * many); if (n === undefined && many > 1 && k === last[name]) k = (k + 1) % many; last[name] = k; const b = heard ? heard[k % many]! : shelved(name, k % many) ?? shelved(name, 0); if (!b) return;
+  if (!ctx || vol < 0.012 || (voices > 56 && !own && vol < 0.25)) return; const c = ctx, heard = real.get(name), many = heard?.length ?? (lost ? BOOK[name]?.[0] ?? 0 : 0); if (!many) return; let k = n ?? Math.floor(Math.random() * many); if (n === undefined && many > 1 && k === last[name]) k = (k + 1) % many; last[name] = k; const b = heard ? heard[k % many]! : shelved(name, k % many) ?? shelved(name, 0); if (!b) return;
   const t = c.currentTime + wait, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * loose); g.gain.value = vol; s.connect(g); let end: AudioNode = g;
   if (!own) { // Air takes the brightness out of what is far away.
     if (far > 0.12) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.value = 15000 * (1 - far) ** 1.7 + 700; end.connect(f); end = f; } if (Math.abs(pan) > 0.04) { const p = c.createStereoPanner(); p.pan.value = Math.max(-0.85, Math.min(0.85, pan)); end.connect(p); end = p; } }
@@ -58,7 +58,7 @@ function say(name: string, vol: number, { rate = 1, loose = 0.03, wait = 0, wet 
 }
 /** The fight steps back, so that what you just did is all you hear. */
 function hush(to: number, hold: number) { if (!ctx) return; const g = world.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, 0.012); g.setTargetAtTime(1, t + hold, 0.22); }
-let tinged = -9, tings = 0, struck = -9, headed = -9;
+let healed = -9, tinged = -9, tings = 0, struck = -9, headed = -9;
 /** The game's theme: the six notes that open its own song (`music.ts`), E G B, F sharp A D. It is only ever hinted at. Magdalene's shots breathe it, a note each; the harp says its first half when your side gains on the Grail, and all of it when you win. Nothing else plays it, or it would stop being subtle. */
 const THEME = [659.3, 784, 987.8, 740, 880, 1174.7]; let said = 0, spoke = -9;
 /** What a hit of yours sounds like: the weapon that made it, carried through to whoever it struck, as the owner asked in place of notes that climbed a scale with every hit. Arthur's bites like a blade, with a low hum of its steel; Lilith's arrow thumps home, wood and all, with a glint of silver; Magdalene's light touches them and rings the note her shot just breathed, an octave up. `w` is how hard it was. The steel and silver keep to one note each, both in the theme. */
@@ -135,6 +135,7 @@ export const sfx = {
   /** Your light going through someone, the `k`th in line. Enemies ring by `touch` already, so only those behind the first add a splinter of light; a friend gets the note of the shot with no knock to it. */
   through(k: number, friend: boolean, wait: number) { if (!ctx) return; const n = ctx.currentTime - spoke < 0.4 ? said + 5 : ctx.currentTime - spoke > 2.5 ? 0 : said, f = THEME[n % 6]! / 880; if (friend) { say('lumen', 0.75, { rate: f * 2, loose: 0, wait: wait + 0.03, wet: 0.4, holy: 0.15, own: true }); return; } say('on-light', k ? 0.3 : 0.16, { rate: 1.25 + 0.08 * Math.min(3, k), wait, wet: 0.3, own: true }); if (k) say('glass', 0.11, { rate: f * 880 / 523.3 * 1.5, loose: 0, wait, wet: 0.35, own: true }); },
   sample() { say('glass', 0.4, { own: true, loose: 0 }); },
+  /** A sword's point meets the ground. */ earth(hard: boolean, v: number) { say('earth', (hard ? 0.95 : 0.6) * v, { rate: hard ? 0.92 : 1.05 }); },
   hit(v: number) { say('flesh', 0.3 * v, { rate: 1.25 }); },
   mark() { say('thock', 0.45, { rate: 1.2, own: true }); },
   /** A kill: a drop in the chest, and a chord on harp, glass and voices that lands home. Kills in a row add notes on the end. */
@@ -144,6 +145,7 @@ export const sfx = {
   dead() { hush(0.2, 0.9); say('dead', 0.85, { own: true, loose: 0, holy: 0.35 }); },
   /** A full charge biting into a block. */ crush(v: number) { say('crush', 0.8 * v); },
   /** Double-edged Faith. */ edge(v: number) { say('faith', 0.8 * v, { loose: 0.005, holy: 0.3 }); }, /** Dark Night. */ night(v: number) { say('night', 0.85 * v, { loose: 0, holy: 0.4 }); },
+  /** Her lesser heals. They come in a run, so only the first of a run is heard. */ mercy(v: number) { if (!ctx || ctx.currentTime - healed < 1.2) return; healed = ctx.currentTime; say('grace', 0.22 * v, { loose: 0, rate: 1.26, holy: 0.35 }); },
   /** Pray, and Final Dawn's healing: holy, but quiet. */ grace(v: number) { say('grace', 0.5 * v, { loose: 0, holy: 0.35 }); }, dawn(v: number) { say('dawn', 0.95 * v, { loose: 0, holy: 0.4 }); },
   crash(v: number) { say('crash', 0.9 * v, { wet: 0.35 }); }, cast(v: number) { say('breath', 0.55 * v); }, big(v: number) { say('thud', 0.7 * v); say('volley', 0.7 * v, { holy: 0.15 }); },
   /** Hengroen comes: he neighs over a horn, bells on the bridle, and hooves, da-da-dum. */

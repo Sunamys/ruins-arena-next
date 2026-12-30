@@ -6,7 +6,7 @@ import { COLS, Cloth, ROWS, net } from './cloth.ts';
 import { BLADE, GUARD, SHORT } from './saber.ts';
 import { BOW, FPS, GRIP, LIMBS, Player, SHEATH, unpack } from './acts.ts';
 import lilithAway from './acts/lilith_away.ts'; import lilithFall from './acts/lilith_fall.ts'; import lilithRise from './acts/lilith_rise.ts'; import lilithSmite from './acts/lilith_smite.ts'; import lilithThrust from './acts/lilith_thrust.ts'; import lilithDraw from './acts/lilith_draw.ts';
-import { blowOf, veer, type Way, CLAIM, BODY as SCALE, CLASSES, MELEE, WHIRL, WHEEL, VAULT, WAYS, climbTime, recovery, turn, type Cls, type Unit } from './sim.ts';
+import { blowOf, veer, type Way, CLAIM, BODY as SCALE, CLASSES, floorAt, MELEE, WHIRL, WHEEL, VAULT, WAYS, climbTime, recovery, turn, type Cls, type Unit } from './sim.ts';
 /** How a fighter's body moves. No graphics in here, so the tests can measure it: `src/world.ts` hangs the painted skin on these bones and `src/view.ts` calls `step` once a frame.
  *  Every pose is a set of targets for the whole body (`Pose`), and springs carry the body between them, so weight runs on through a move and settles. The walk is laid over the top. Hands and feet are given places, and the elbows and knees are worked out from them.
  *  Bones face +X with Y up and +Z on their right. Angles: yaw turns left, pitch bends forward, roll leans right, all measured from the way the fighter faces. */
@@ -303,11 +303,17 @@ export class Motion {
     this.play(m.lit ? LIGHT[this.form % 2]! : CHAIN[this.form]!, q); this.to(still, { fk: 1 });
   }
   /** Her arms, and what is in her hands, where a movement from Blender has them. `Mc` and `Mp` are the chest and pelvis as they are now. */
-  private clips(b: Bones, aw: number, act: Player) {
+  /** How deep the point of the sword would have gone into the ground, had it not been stopped. */ dug = 0;
+  /** The ground is solid to a blade, as the owner asked: one that would go into it is turned up about the grip until its point lies on the earth, so the hands stay where they are. `long` is from grip to point, `lean` how the blade lies on its bone. */
+  private solid(o: T.Bone, u: Unit, long: number, lean: number, k = 1) {
+    const way = v1.set(Math.sin(lean), Math.cos(lean), 0).applyQuaternion(o.quaternion), floor = (floorAt(u.x, u.y, u.z) - u.z) / drawn(this.cls) + 0.8, tip = o.position.y + way.y * long; if (tip >= floor || k <= 0) return; this.dug = Math.max(this.dug, (floor - tip) * k);
+    const to = v2.copy(way), y = clamp((floor - o.position.y) / long, -0.98, 0.98), flat = Math.hypot(way.x, way.z); if (flat < 0.02) { to.x = 1; to.z = 0; } else { to.x /= flat; to.z /= flat; } const l = Math.sqrt(1 - y * y); to.x *= l; to.z *= l; to.y = y; qa.setFromUnitVectors(way, to); if (k < 1) qa.slerp(Cq.identity(), 1 - k); o.quaternion.premultiply(qa);
+  }
+  private clips(b: Bones, aw: number, act: Player, u: Unit) {
     if (aw > 0) for (const i of [0, 1] as const) { const s = i ? 'R' : 'L'; b.upper[i].quaternion.slerp(act.q[LIMB[`upper.${s}`]]!, aw); b.fore[i].quaternion.slerp(act.q[LIMB[`fore.${s}`]]!, aw); b.hand[i].quaternion.slerp(act.q[LIMB[`hand.${s}`]]!, aw); b.clav[i].quaternion.identity().slerp(b.upper[i].quaternion, 0.24); }
     { // The sword hangs in its sheath until her hand has it, and the bow stays in the other.
       const hand = (i: 0 | 1) => { Mj.copy(Mc); for (const o of [b.upper[i], b.fore[i], b.hand[i]]) Mj.multiply(basis.compose(o.position, o.quaternion, ONE)); return Mj; }, put = (o: T.Bone, m: T.Matrix4, k: number) => { m.decompose(v1, Cq, v2); o.position.lerp(v1, k); o.quaternion.slerp(Cq, k); };
-      put(b.axe, Hh.copy(Mp).multiply(basis.compose(b.sheath!.position, b.sheath!.quaternion, ONE)).multiply(SWORD), 1); const out = aw * act.out; if (out > 0) put(b.axe, hand(1).multiply(GRIP), out); if (aw > 0) put(b.gun, hand(0).multiply(BOW), aw);
+      put(b.axe, Hh.copy(Mp).multiply(basis.compose(b.sheath!.position, b.sheath!.quaternion, ONE)).multiply(SWORD), 1); const out = aw * act.out; if (out > 0) { put(b.axe, hand(1).multiply(GRIP), out); this.solid(b.axe, u, GUARD + BLADE, 0, out); } if (aw > 0) put(b.gun, hand(0).multiply(BOW), aw);
       // While any of the blade is in the sheath, the sheath tilts with it, and what does not fit in stays hidden.
       let inside = 0, d = 0; if (out > 0) { basis.compose(b.axe.position, b.axe.quaternion, ONE); v1.setFromMatrixPosition(Hh).sub(v2.setFromMatrixPosition(basis)); const way = v2.setFromMatrixColumn(basis, 1); d = v1.dot(way); const lean = way.angleTo(v3.setFromMatrixColumn(Hh, 1)), side = Math.sqrt(Math.max(0, v1.lengthSq() - d * d)), fade = (x: number, a: number, z: number) => 1 - ease((x - a) / (z - a)); inside = fade(d, 30, 38) * fade(lean, 0.75, 1.1) * fade(side, 22, 30) * fade(-d, 2, 8);
         if (inside > 0) { d = Math.max(0, d); basis.multiply(SLID.makeTranslation(0, d, 0)).multiply(WORN).premultiply(Mj.copy(Mp).invert()); put(b.sheath!, basis, inside); } }
@@ -355,7 +361,8 @@ export class Motion {
       const wrist = v4.clone().applyMatrix4(Mc); b.hand[i].quaternion.copy(Qi.copy(Qc).multiply(qb).invert().multiply(turned)); b.clav[i].quaternion.identity().slerp(arm.quaternion, 0.24); return hole.applyQuaternion(turned).add(wrist); };
     if (orc) { // Excalibur, in the right hand, and the left on its pommel when he fights with both. It tips with his steps, and looks up and down with him when he strikes at something.
       b.axe.position.set(gx - 0.4 * sw * free, gy, gz).applyQuaternion(qa.setFromAxisAngle(RIGHT, up)).add(O); b.axe.quaternion.copy(this.held).premultiply(qa.setFromAxisAngle(RIGHT, up + (sw * 0.08 * one + bounce * 0.012) * (1 - fk * 0.5))).premultiply(qa.setFromAxisAngle(UP, -w.spun * 0.012)); free3(b.axe.position, b.axe.quaternion, AXE, this.shoveAxe, 12, undefined, KEPT);
-      Mi.copy(Mc).invert(); const line = LINE.clone().applyQuaternion(b.axe.quaternion), rod = line.clone().multiplyScalar(-HAND), hilt = b.axe.position, far = f.ua + f.fa + 1; within(hilt, v1.copy(b.upper[1].position).applyMatrix4(Mc).clone(), v1.copy(b.upper[0].position).applyMatrix4(Mc).clone(), rod, two, far, 9); const on = clamp(p.on, 0, 1); hilt.lerp(v1.set(PLANT.x, PLANT.y, 0), on); b.gun.position.copy(hilt); b.gun.quaternion.copy(b.axe.quaternion);
+      /* But he may stick it in the ground when he rests. */ const free4 = f === FRAME.orc ? 1 - ease((this.rest - 0.45) / 0.3) : 0; if (free4 > 0) this.solid(b.axe, u, 62, 0.36, free4);
+      Mi.copy(Mc).invert(); const line = LINE.clone().applyQuaternion(b.axe.quaternion), rod = line.clone().multiplyScalar(-HAND), hilt = b.axe.position, far = f.ua + f.fa + 1; within(hilt, v1.copy(b.upper[1].position).applyMatrix4(Mc).clone(), v1.copy(b.upper[0].position).applyMatrix4(Mc).clone(), rod, two, far, 9); const on = clamp(p.on, 0, 1); hilt.lerp(v1.set(PLANT.x, PLANT.y, 0), on); if (free4 > 0) this.solid(b.axe, u, 62, 0.36, free4); b.gun.position.copy(hilt); b.gun.quaternion.copy(b.axe.quaternion);
       const swing2 = free * idleArm * (1 - two), left = new T.Vector3(p.lx - sw * 19 * swing2, p.ly + Math.max(0, -sw) * 11 * swing2 + Math.max(0, sw) * 2 * swing2, p.lz + Math.max(0, -sw) * 7 * swing2).add(O); left.lerp(rod.add(hilt), two);
       // Each arm first reaches for the hilt itself. That tells how the forearm lies, then the fist closes, and the wrist goes to where the fist needs it.
       for (const i of [1, 0] as const) { const d = i ? 1 : -1, arm = b.upper[i], grips = i ? 1 : two, goal = i ? hilt : left, up2 = new T.Vector3(), turned = new T.Quaternion(), n = v1; at.copy(arm.position); to.copy(goal).applyMatrix4(Mi); elbow(n.subVectors(to, at).normalize(), d, pole); bend(arm, b.fore[i], at, to, pole, f.ua, f.fa, -1);
@@ -371,7 +378,7 @@ export class Motion {
       // The free hand, and the one that draws, and what lies between them on the way.
       const arm = b.upper[1], place = draw.clone(); let bent: T.Quaternion[] | null = null; if (two < 0.99) { reach(1, place, null); const lies = Hq.copy(Qc).multiply(qb).clone(); free3(place, lies, PALMS, this.touch, 14, this.scabbard); reach(1, place, null); b.hand[1].quaternion.identity(); bent = [arm.quaternion.clone(), b.fore[1].quaternion.clone(), b.hand[1].quaternion.clone()]; }
       if (two > 0.01) { grab(1, d3(0, -2, 1).applyQuaternion(q).add(b.gun.position), line); if (bent) [arm, b.fore[1], b.hand[1]].forEach((o, k) => o.quaternion.copy(bent![k]!.slerp(o.quaternion, two))); } b.clav[1].quaternion.identity().slerp(arm.quaternion, 0.24);
-      this.clips(b, aw, act); const shut = two > 0.5 || aw > 0.3 || u.melee?.kind === 'heavy'; b.grip?.shut.forEach((o, i) => { const on = !i || shut; o.scale.setScalar(on ? 1 : 0.001); b.grip!.open[i]!.scale.setScalar(on ? 0.001 : 1); });
+      this.clips(b, aw, act, u); const shut = two > 0.5 || aw > 0.3 || u.melee?.kind === 'heavy'; b.grip?.shut.forEach((o, i) => { const on = !i || shut; o.scale.setScalar(on ? 1 : 0.001); b.grip!.open[i]!.scale.setScalar(on ? 0.001 : 1); });
     } else {
     b.gun.position.set(gx, gy, gz).applyQuaternion(qa.setFromAxisAngle(RIGHT, up)).add(O); point(b.gun.quaternion, p.gw + sw * (0.2 * two + 0.1) * free * idleArm - w.spun * 0.012, p.ge + up + this.kick * 0.1 + sw * 0.3 * one, p.gr, FORE); free3(b.gun.position, b.gun.quaternion, GUN[this.cls], this.shove);
     /* Shepherd's Light stands in her right fist, thumb toward the crook. The left hand comes to it when she casts, and hangs beside her robe when she does not. */
