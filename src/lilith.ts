@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { BRACE, LIMB_AT, NOCK, skeleton, type Bones } from './body';
 import { INKS, cloth } from './art';
-import { hex } from './paint';
+import { LONG, SILVER, shaft } from './arrow';
 import { saber } from './saber';
 import { SHEATH } from './acts';
 import { picture } from './head';
@@ -27,7 +27,7 @@ export function buildLilith(team: 0 | 1): Figure {
   const ring = new T.Mesh(new T.PlaneGeometry(68, 68), new T.MeshBasicMaterial({ map: painted(), color: team ? '#2f7396' : '#c8552e', transparent: true, opacity: 0.85, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 1.6; root.add(ring);
   const her = own(toon(picture('lady'))), glove = own(toon(picture('glove'))), bow = own(toon(picture('bow'))), wood = paint(INKS.wood, 92, 1, 0.1), hide = paint(INKS.hide, 21, 1), gold = paint(INKS.gold, 44, 2, 0.3), white = own(toon(null, { color: '#f7f3e2' }));
   const parts: T.Material[] = [her, glove, wood, hide, gold, white];
-  parts.push(paint(['#7e8f9c', '#a9bac2', '#cfdadc', '#e9eeeb', '#fdfbf3'].map(hex) as (typeof INKS)['hide'], 98, 1, 0.5), own(toon(null, { color: '#3b3f4a' })), bow);
+  parts.push(paint(SILVER, 98, 1, 0.5), own(toon(null, { color: '#3b3f4a' })), bow);
   if (made) return weld(bones, ring, mats, 0.26, undefined, { made, parts });
   const add = (to: T.Object3D, g: T.BufferGeometry, m: T.Material, x = 0, y = 0, z = 0, r: [number, number, number] = [0, 0, 0], s: [number, number, number] = [1, 1, 1]) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(...r); o.scale.set(...s); to.add(o); return o; };
   add(root, piece('body').clone(), her).userData.each = holds(bones); add(root, piece('sheath').clone(), her).userData.hold = (): Hold => [[bones.sheath!, 1]];
@@ -39,7 +39,7 @@ export function buildLilith(team: 0 | 1): Figure {
   // Each half of the string goes straight from the tip of a limb to her fingers.
   for (const d of [1, -1]) { const o = new T.Vector3(BRACE, NOCK * d, -1.5), n0 = o.length(), s0 = new T.CylinderGeometry(0.32, 0.32, n0, 5, 1); s0.translate(0, n0 / 2, 0); s0.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), o.normalize())); add(gun, s0, white).userData.hold = (_: number, v: number): Hold => Math.abs(v - home) > NOCK / 2 ? [[limb(home + d), 1]] : [[barrels, 1]]; }
   { const hip = new T.Group(); hip.applyMatrix4(SHEATH); hip.position.sub(bones.sheath!.position); bones.sheath!.add(hip); saber(add, bones.axe, bones.steel!, hip, { steel: parts[6]!, gold, hide, dark: parts[7]! }); }
-  /** An arrow from its nock, along X. */ const arrow = (to: T.Object3D, long = 40, y = 0, z = 0) => { add(to, new T.CylinderGeometry(0.42, 0.42, long, 6), wood, long / 2, y, z, X); add(to, new T.OctahedronGeometry(1.5), gold, long + 1.5, y, z, [0, 0, 0], [2.4, 0.5, 1]); for (const q of [0, 2.09, 4.19]) add(to, new T.BoxGeometry(5.5, 1.1, 0.24), parts[6]!, 5, y + Math.cos(q) * 0.8, z + Math.sin(q) * 0.8, [q, 0, 0]); };
-  arrow(barrels, 46); /* And the one in her hand on its way there. */ { const g = new T.Group(); g.rotation.set(0, 0, -Math.PI / 2); bones.spare!.add(g); arrow(g, 46); }
+  const arrow = (to: T.Object3D) => { const o = shaft(LONG); add(to, o.wood, wood); add(to, o.point, gold); for (const v of o.vanes) add(to, v, parts[6]!); };
+  arrow(barrels); /* And the one in her hand on its way there. */ { const g = new T.Group(); g.rotation.set(0, 0, -Math.PI / 2); bones.spare!.add(g); arrow(g); }
   const f = weld(bones, ring, mats, 0.26, undefined, { parts, keep: q => { made = q; for (const o of q) if (o.m < 0) nape(o.g); } }); return f;
 }
