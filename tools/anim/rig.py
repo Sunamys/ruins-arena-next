@@ -131,6 +131,10 @@ class Rig:
         self.sc.frame_set(math.floor(f), subframe=f % 1); g = Quaternion(RIGHT, -math.pi / 2).to_matrix().to_4x4(); self.held_by(f, 'L', at, stave, belly, (Matrix.Translation(V((0.2, -6.6, 1.3))) @ g).inverted(), elbow)
     def drawn(self, f, out): self.held.influence = 1 - out; self.held.keyframe_insert('influence', frame=f)
 
+    def string(self, f, held):
+        """Whether her thumb has the string of the bow."""
+        self.ob['string'] = float(held); self.ob.keyframe_insert('["string"]', frame=f)
+
     def curves(self):
         a = self.ob.animation_data; return anim_utils.action_get_channelbag_for_slot(a.action, a.action_slot).fcurves
     def ease(self, *who, handle='AUTO_CLAMPED'):
@@ -155,10 +159,11 @@ class Rig:
         for d in (-1, 1): rod('bow', b @ V((20, 0, -1.5)), b @ V((14, 33 * d, -1.5)), 1.3); rod('bow', b @ V((14, 33 * d, -1.5)), b @ V((8, 53 * d, -1.5)), 1)
 
     # ---- Out to the game.
-    def save(self, out, blend, strike, rec, tail):
+    def save(self, out, blend, strike, rec, tail, every=1, what='sword'):
+        """`every`: only each so many frames go to the game, which fills in the rest. `what` the hand held: with the bow, the fourth number of a row is whether she has the string."""
         names = [b['name'] for b in self.d['bones']]; rows = []; worst = {}; tip = None; fast = []; keen = []
-        for f in range(self.len + 1):
-            self.sc.frame_set(f); w = {n: self.turn(n) for n in names}; p = self.at('pelvis') * 256; o = 1 - self.held.influence; row = [round(p.x), round(p.y), round(p.z), round(max(0, min(1, o)) * 32767)]
+        for f in range(0, self.len + 1, every):
+            self.sc.frame_set(f); w = {n: self.turn(n) for n in names}; p = self.at('pelvis') * 256; o = 1 - self.held.influence if what == 'sword' else next(c for c in self.curves() if 'string' in c.data_path).evaluate(f); row = [round(p.x), round(p.y), round(p.z), round(max(0, min(1, o)) * 32767)]
             for n in names:
                 q = ((w[self.up[n]].transposed() if self.up[n] else Matrix.Identity(3)) @ w[n]).to_quaternion(); q = -q if rows and sum(a * b for a, b in zip((q.x, q.y, q.z, q.w), rows[-1][len(row):len(row) + 4])) < 0 else q; row += [round(c * 32767) for c in (q.x, q.y, q.z, q.w)]
             rows.append(row)
@@ -166,14 +171,14 @@ class Rig:
                 fore = -(w[f'fore.{s}'].col[1]); wrist = math.degrees(fore.angle(-(w[f'hand.{s}'].col[1]))); miss = (self.at(f'hand.{s}') - self.at(f'hand_ik.{s}')).length; foot = (self.at(f'foot.{s}') - self.at(f'foot_ik.{s}')).length
                 for k, v in ((f'wrist {s}', wrist), (f'hand {s} off', miss), (f'foot {s} off', foot)):
                     if v > worst.get(k, (0, 0))[0]: worst[k] = (v, f)
-            t = self.at('sword') + self.turn('sword').col[1] * 50
+            t = self.at('sword') + self.turn('sword').col[1] * 50 if what == 'sword' else self.at('hand.R')
             if tip is not None:
-                fast.append((t - tip).length * 60 / 40)
-                if strike <= f <= rec + 1: g = t - tip; y = self.turn('sword').col[1]; g = g - y * g.dot(y); keen.append(round(math.degrees(g.angle(self.turn('sword').col[0])))) if g.length > 0.5 else None
+                fast.append((t - tip).length * 60 / 40 / every)
+                if what == 'sword' and strike <= f <= rec + 1: g = t - tip; y = self.turn('sword').col[1]; g = g - y * g.dot(y); keen.append(round(math.degrees(g.angle(self.turn('sword').col[0])))) if g.length > 0.5 else None
             tip = t
-        print('worst:', '  '.join(f'{k} {v:.1f} at {f}' for k, (v, f) in worst.items())); print('edge off its way:', keen); print('tip, m/s:', ' '.join(f'{v:.0f}' for v in fast))
+        rows and what == 'bow' and print('seam:', max(abs(a - b) for a, b in zip(rows[0][4:], rows[-1][4:])) / 32767); print('worst:', '  '.join(f'{k} {v:.1f} at {f}' for k, (v, f) in worst.items())); print('edge off its way:', keen) if keen else None; print('tip or hand, m/s:', ' '.join(f'{v:.0f}' for v in fast))
         import struct
         data = base64.b64encode(struct.pack(f'<{len(rows) * len(rows[0])}h', *[max(-32768, min(32767, v)) for r in rows for v in r])).decode()
-        open(out, 'w').write(f'// Made in Blender by tools/anim/make.sh {self.name}. Do not edit it by hand.\nexport default {{ frames: {len(rows)}, strike: {strike}, rec: {rec}, tail: {tail}, data: \'{data}\' }};\n')
+        open(out, 'w').write(f'// Made in Blender by tools/anim/make.sh {self.name}. Do not edit it by hand.\nexport default {{ frames: {len(rows)}, strike: {strike}, rec: {rec}, tail: {tail},{f" every: {every}," if every > 1 else ""} data: \'{data}\' }};\n')
         if blend: self.sc.frame_set(0); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(blend), compress=True)
         print(out, os.path.getsize(out), 'bytes')

@@ -1,5 +1,5 @@
 // How much of each fighter's cloak, hair and weapons passes through their body, move by move: node tools/clip.cjs [orc elf human]   (build first)
-const { open } = require('./page.cjs'); const moves = ['walk', 'run', 'back', 'strafe', 'idle', 'jab', 'heavy', 'sky', 'charge', 'thrown', 'jump', 'block', 'cast', 'throw', 'reload', 'slide', 'climb'];
+const { open } = require('./page.cjs'); const moves = ['walk', 'run', 'back', 'strafe', 'idle', 'jab', 'heavy', 'sky', 'charge', 'thrown', 'jump', 'block', 'cast', 'throw', 'reload', 'slide', 'climb', 'bow', 'bowrun', 'fetch', 'star'];
 (async () => { const { b, p } = await open({ width: 700, height: 500 }); await p.evaluate(() => { game().view.draw = () => {}; }); const who = process.argv.slice(2);
   for (const c of who.length ? who : ['orc', 'elf', 'human']) { const all = {}; for (const m of moves) { if (m === 'charge' && c !== 'orc') continue; const r = await p.evaluate(([c, m]) => { const o = {}; game().view.strip(document.createElement('canvas'), c, m, 8, o); return o; }, [c, m]); console.log(c.padEnd(6), m.padEnd(7), Object.entries(r).map(([k, q]) => `${k} ${(100 * q.bad / q.n).toFixed(1)}% (${q.deep.toFixed(0)})`).join('  ')); } }
   await b.close(); })().catch(e => { console.error(String(e.stack ?? e).slice(0, 700)); process.exit(1); });
