@@ -3,7 +3,7 @@ import { BRACE, LIMB_AT, NOCK, skeleton, type Bones } from './body';
 import { INKS, cloth } from './art';
 import { LONG, SILVER, shaft } from './arrow';
 import { saber } from './saber';
-import { SHEATH } from './acts';
+import { MODEL, SHEATH } from './acts';
 import { picture } from './head';
 import { CUT as BOWCUT, SEWN as BOWSEWN } from './bow';
 import { BONES, CUT, SEWN } from './lady';
@@ -30,7 +30,7 @@ export function buildLilith(team: 0 | 1): Figure {
   parts.push(paint(SILVER, 98, 1, 0.5), own(toon(null, { color: '#3b3f4a' })), bow);
   if (made) return weld(bones, ring, mats, 0.26, undefined, { made, parts });
   const add = (to: T.Object3D, g: T.BufferGeometry, m: T.Material, x = 0, y = 0, z = 0, r: [number, number, number] = [0, 0, 0], s: [number, number, number] = [1, 1, 1]) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(...r); o.scale.set(...s); to.add(o); return o; };
-  add(root, piece('body').clone(), her).userData.each = holds(bones); add(root, piece('sheath').clone(), her).userData.hold = (): Hold => [[bones.sheath!, 1]];
+  add(root, piece('body').clone(), her).userData.each = holds(bones); /* The sheath, taken from where the model wears it to where she does. */ const hangs = new T.Matrix4().makeTranslation(bones.pelvis.getWorldPosition(new T.Vector3())); hangs.multiply(SHEATH).multiply(MODEL.clone().invert()).multiply(new T.Matrix4().makeTranslation(bones.pelvis.getWorldPosition(new T.Vector3()).negate())); add(root, piece('sheath').clone().applyMatrix4(hangs), her).userData.hold = (): Hold => [[bones.sheath!, 1]];
   // Each hand is there twice, closed and open, and one of the two shows: closed on what it holds, or open.
   for (const i of [0, 1] as const) { add(bones.grip.open[i], piece('hand', 'V', !i).clone(), glove); add(bones.grip.shut[i], piece('hand', 'S', !i).clone(), glove); }
 
