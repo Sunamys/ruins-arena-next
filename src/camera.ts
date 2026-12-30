@@ -1,4 +1,4 @@
-import { RIM, W, H, ray, roofAt, type Unit } from './sim.ts';
+import { SIZE, RIM, W, H, ray, roofAt, type Unit } from './sim.ts';
 
 type At = { x: number; y: number; z: number };
 /** How far behind the camera sits (as in Deadlock, measured on one of Valve's own pictures of it: the hero 37% across the picture, the head just under the middle, the feet close to its lower edge), and how near a wall may push it. With your back to a stone it sits at `BACK`, inside the stone, which cannot be seen from within. */
@@ -11,7 +11,7 @@ const ease = (from: number, to: number, rate: number, dt: number) => from + (to 
 export class Rig {
   /** Where it pivots, trailing the player a little. */ x = 0; y = 0; z = 0; dist = FAR; /** Offsets of the pivot from the player, right and forward. */ side = SIDE; fore = 0;
   /** Where the camera itself is. */ cx = 0; cy = 200; cz = 0;
-  private eye = 58; /** How far the camera has fallen back at speed. */ private back = 0; private duck = 0; /** How far the pivot stood from the player's head. */ private out = 0; private fresh = true;
+  private eye = 58; /* that much for Lilith, and higher or lower for the others */ /** How far the camera has fallen back at speed. */ private back = 0; private grown = 1; private duck = 0; /** How far the pivot stood from the player's head. */ private out = 0; private fresh = true;
 
   /** Slides in when a wall is beside the player. Looking down it moves in front instead, so the ground at your feet is in view and you never turn sideways to hit it. */
   private shoulder(p: At, yaw: number, pitch: number): [number, number] {
@@ -19,11 +19,11 @@ export class Rig {
     const want = down ? 34 * e * (1 - 0.6 * Math.max(0, (-pitch - 1.35) / 0.2)) : 0; return [side * (1 - (down ? 1 : 0.35) * e), want ? Math.max(0, Math.min(want, ray(p.x, p.y, Math.cos(yaw), Math.sin(yaw), want + 8, 0, p.z + 60) - 8)) : 0];
   }
 
-  step(p: At, me: Pick<Unit, 'slide' | 'low' | 'climb' | 'alive'>, yaw: number, pitch: number, dt: number, speed = 0) {
+  step(p: At, me: Pick<Unit, 'slide' | 'low' | 'climb' | 'alive' | 'cls'>, yaw: number, pitch: number, dt: number, speed = 0) {
     const dx = Math.cos(yaw), dy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     if (me.alive) {
       const [s, f] = this.shoulder(p, yaw, pitch), jump = this.fresh || Math.hypot(this.x - p.x, this.z - p.y, this.y - p.z) > 420; this.fresh = false;
-      this.eye = ease(this.eye, me.slide > 0 ? 38 : me.low ? 46 : 58, 11, dt);
+      this.eye = ease(this.eye, (me.slide > 0 ? 38 : me.low ? 46 : 58) * SIZE[me.cls] / SIZE.elf, 11, dt); /* It stands back for someone tall, so that everybody fills as much of the picture. */ this.grown = SIZE[me.cls] / SIZE.elf;
       // Quick to give way to a wall, slow to come back, so gaps between stones don't swing it about.
       this.side = jump ? s : ease(this.side, s, s < this.side ? 16 : 5, dt); this.fore = jump ? f : ease(this.fore, f, 14, dt);
       const x = p.x - dy * this.side + dx * this.fore, z = p.y + dx * this.side + dy * this.fore, y = p.z + this.eye, k = jump ? 1 : 1 - Math.exp(-22 * dt); this.x += (x - this.x) * k; /* Up and down it follows more softly, so steps, landings and little hops do not shake the picture. */ this.y += (y - this.y) * (jump ? 1 : 1 - Math.exp(-(Math.abs(y - this.y) > 26 ? 24 : 15) * dt)); this.z += (z - this.z) * k;
@@ -31,7 +31,7 @@ export class Rig {
       const ox = this.x - p.x, oz = this.z - p.y, d = Math.hypot(ox, oz); if (d > 0.5) { const free = ray(p.x, p.y, ox / d, oz / d, d + 6, 0, y, (this.y - y) / d) - 6; /* Past a corner it gives way over a few frames, not in one. */ const to = Math.max(0, free, Math.min(d, this.out) - 1000 * dt); if (to < d) { const q = to / d; this.x = p.x + ox * q; this.z = p.y + oz * q; this.y = y + (this.y - y) * q; } this.out = Math.min(d, to); }
     }
     // A dash or a charge pulls away from it for a moment, and it catches up.
-    this.back = ease(this.back, Math.min(20, Math.max(0, speed - 330) * 0.045), speed > 330 ? 7 : 3.2, dt); const far = FAR + this.back;
+    this.back = ease(this.back, Math.min(20, Math.max(0, speed - 330) * 0.045), speed > 330 ? 7 : 3.2, dt); const far = FAR * this.grown + this.back;
     const rim = Math.hypot(this.x - dx * cp * far - W / 2, this.z - dy * cp * far - H / 2) > RIM - 14 && this.y - sp * far + 6 > OVER ? 1e5 : RIM; let clear = 0;
     // Keep a little off the stones, but less when already close to one: being near a wall is not being inside it.
     for (const pad of [12, 5, 0.5]) { clear = ray(this.x, this.z, -dx, -dy, far * cp, pad, this.y, (6 / far - sp) / cp, rim) / cp; if (clear > NEAR) break; }
