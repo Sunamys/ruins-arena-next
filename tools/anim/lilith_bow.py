@@ -109,12 +109,12 @@ if MOVE in ('walk', 'run'):
     hips = {f: dict(x=2 if go else 0, y=(-1.7 if go else -1) - (1.5 if go else -2) * c(f, mid + (.03 if go else 0), 2), z=-(.8 if go else 1.5) * c(f, mid), yaw=-.2 * c(f, -.02), pitch=lean * .6 + (.025 if go else .012) * c(f, .12, 2), roll=-(.05 if go else .06) * c(f, mid)) for f in T}
     chest = {f: ((.24 if go else .15) * c(f, .03), lean + (.02 if go else .012) * c(f, .16, 2), (.04 if go else .035) * c(f, mid + .04)) for f in T}
     head = {f: (.02 * c(f, .1), (-.07 if go else -.05) + .01 * c(f, .2, 2), .012 * c(f, mid)) for f in T}
-    # The arms go against the legs, hanging long and close: hands beside the hips, elbows pointing back and never out, each arm all but straight the whole way (`LONG`), as the owner asked. The bow goes with the left one and rocks, front tip down behind her and well up ahead.
-    A, rock, up, LONG = (14, .36, .2, .975) if go else (16, .47, .175, .985); bow, hand = {}, {}
+    # The arms go against the legs, hanging long and close: hands beside the hips, elbows pointing back, each arm all but straight the whole way (`LONG`), as the owner asked. The right arm hangs just wide enough to pass outside her sword. The bow goes with the left one and rocks, front tip down behind her and well up ahead.
+    A, rock, up, LONG = (14, .36, .2, .965) if go else (16, .47, .175, .985); bow, hand = {}, {}
     for f in T:
         w = c(f, .04); p = up - rock * c(f, .07)
         bow[f] = ((2.5 - A * w, 58, -14.6), (math.cos(p), math.sin(p), -.05), (-1, 0, -.12), (math.sin(p), -math.cos(p), -.02))
-        hand[f] = ('hang', (2 + A * w, 60, 13.4 - 1 * w), (-1, 0, .12), (.12, 0))
+        hand[f] = ('hang', (2 + A * w, 60, 19 + 1.5 * w), (-1, 0, .7), (.12, 0))
     play(N, hips, chest, head, {f: foot(f, 'L') for f in range(0, N + 1)}, {f: foot(f, 'R') for f in range(0, N + 1)}, bow, hand, every=2, long=LONG, handle='AUTO')
 
 # ---- Shooting. The arrow flies straight ahead; the game turns both arms up and down with her aim, about her neck.

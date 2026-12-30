@@ -5,7 +5,7 @@ import { picture } from './head';
 import { parcel } from './parcel';
 import { BONES, CUT, SEWN } from './pendragon';
 import { painted, toon, washes, weld, type Figure } from './world';
-/** King Arthur, whole, as the owner made him on Meshy: a young king in a blue tunic with gold hems, a torn red cloak held by a brooch and thrown over his right arm, a high collar, long boots and a crown. His face is the one from the owner's first picture, set into this head, as they asked. Blender stood him on his bones and Python painted him (`tools/arthur`); here he is only hung on them, and given Excalibur. Both his hands are one hand, turned over for the left. */
+/** King Arthur, whole, as the owner made him on Meshy: a young king in a blue tunic with gold hems, a torn red cloak held by a brooch and thrown over his right arm, a high collar, long boots and a crown. All of him is that one model, as they asked: his face, his hands and Excalibur too. Blender stood him on his bones and Python painted him (`tools/arthur`); here he is only hung on them. The hand that holds is his right one and the hand at rest his left one, each turned over for the other side. */
 const kept = parcel(SEWN, CUT, BONES, ['open', 'shut']);
 /** Excalibur, as he holds it: the middle of his right hand is where it starts. The one in the stone is the same (`avalon.ts`). */
 const LEAN = -0.36; /** Its shape by itself. */ export const blade = () => kept.piece('sword');
@@ -24,12 +24,12 @@ export function buildKing(team: 0 | 1): Figure {
   const mats: T.MeshToonMaterial[] = [], own = (m: T.MeshToonMaterial) => { m.gradientMap = washes(); mats.push(m); return m; };
   const bones = skeleton('orc'), { root, head, axe } = bones, bone = (to: T.Object3D) => { const b = new T.Bone(); to.add(b); return b; }; bones.grip = { shut: [bone(bones.hand[0]), bone(bones.hand[1])], open: [bone(bones.hand[0]), bone(bones.hand[1])] }; root.updateMatrixWorld(true);
   const ring = new T.Mesh(new T.PlaneGeometry(68, 68), new T.MeshBasicMaterial({ map: painted(), color: team ? '#2f7396' : '#c8552e', transparent: true, opacity: 0.85, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 1.6; root.add(ring);
-  const parts = [own(toon(picture('king'))), own(toon(picture('king'))), own(toon(picture('face'))), own(toon(picture('gloves'))), own(toon(picture('sword')))]; /* His cloak and tunic have an inside, seen where they open. */ parts[0]!.side = T.DoubleSide; parts[0]!.userData.lined = true; glimmer(parts[4]!);
+  const parts = [own(toon(picture('king'))), own(toon(picture('king'))), own(toon(picture('gloves'))), own(toon(picture('sword')))]; /* His cloak and tunic have an inside, seen where they open. */ parts[0]!.side = T.DoubleSide; parts[0]!.userData.lined = true; glimmer(parts[3]!);
   /* The tips of his hair stir a little in the wind. The crown holds the rest. */ const air = stiff.hair ? undefined : loose(); if (air) { hangs(parts[1]!, air); bones.air = air; air.at.value.copy(head.getWorldPosition(new T.Vector3())).add(new T.Vector3(-1.2, 4, 0)); air.rim.value = 99.4; }
   if (made) return weld(bones, ring, mats, 0.26, air, { made, parts });
   const add = (to: T.Object3D, g: T.BufferGeometry, m: T.Material) => { const o = new T.Mesh(g.clone(), m); to.add(o); return o; }, of = bonesOf(bones);
-  for (const [i, k] of (['body', 'head', 'face'] as const).entries()) add(root, kept.piece(k), parts[i]!).userData.each = kept.holds(of, k); add(axe, kept.piece('sword'), parts[4]!).rotation.z = LEAN;
-  // Each hand is there twice, closed and open, and one of the two shows.
-  for (const i of [0, 1] as const) { add(bones.grip.open[i], kept.piece('open', 'V', !i), parts[3]!); add(bones.grip.shut[i], kept.piece('shut', 'V', !i), parts[3]!); }
+  for (const [i, k] of (['body', 'head'] as const).entries()) add(root, kept.piece(k), parts[i]!).userData.each = kept.holds(of, k); add(axe, kept.piece('sword'), parts[3]!).rotation.z = LEAN;
+  // Each hand is there twice, closed on the hilt and at rest, and one of the two shows.
+  for (const i of [0, 1] as const) { add(bones.grip.open[i], kept.piece('open', 'V', !i), parts[2]!); add(bones.grip.shut[i], kept.piece('shut', 'V', !i), parts[2]!); }
   return weld(bones, ring, mats, 0.26, air, { parts, keep: q => { made = q; } });
 }
