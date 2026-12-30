@@ -35,6 +35,24 @@ def soft(x, k):
 ringing = lambda k, long: soft(end(tune(hit('shield', .25, .003, 2.6, fall=.3), k), long, .9), .35) # a great pane struck, and how long it goes on
 def rattle(n, a, b, amp, at=.05): return lambda x: lay(x, bit(n, a, b, .03, .6), at, amp)
 scrape = [bit('climb', 4.9, 5.55, .08), bit('climb', 5.7, 6.3, .08), bit('climb', 4.95, 5.45, .08)]
+def without(x, *hz):
+    """Without these notes and what rings above them."""
+    f = np.fft.rfft(x, axis=0); w = np.fft.rfftfreq(len(x), 1 / SR); k = np.ones(len(w))
+    for h, wide, many in hz:
+        for i in range(1, many + 1): k *= 1 - np.exp(-((w - h * i) / wide) ** 4)
+    return np.fft.irfft(f * k[:, None], len(x), axis=0)
+def voice(x, k, long):
+    """Sung k times as high for `long` seconds, by the same singers: the shape of the mouth stays."""
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-i', '-', '-af', f'rubberband=pitch={k:.5f}:tempo={len(x) / SR / long:.5f}:formant=preserved:transients=smooth', '-f', 'f32le', '-ac', '2', '-'], input=x.astype(np.float32).tobytes(), capture_output=True, check=True); return np.frombuffer(r.stdout, np.float32).reshape(-1, 2).astype(float)
+# Magdalene's heal shots: chords of one hummed note, and a harp whose strum was C minor, so that its C goes and the third left over is moved to where it belongs.
+one = without(bit('hum', .75, 2.3, .08, .15), (276, 13, 4)); third = without(bit('string', .16, 1.7, .003, .7), (261.8, 9, 5), (196, 7, 1)); HZ = lambda n: 261.63 * 2 ** (n / 12)
+def choir(notes, long, rise=.14, fall=.6):
+    y = np.zeros((1, 2))
+    for i, n in enumerate(notes): v = voice(one, HZ(n) / 210.6, long + .1); y = lay(y, v / level(v), .0001 + i * .013, (1, .85, .75)[i % 3])
+    y = y[:int(long * SR)]; r = int(rise * SR); f = int(fall * len(y)); y[:r] *= (np.sin(np.linspace(0, np.pi / 2, r)) ** 2)[:, None]; y[-f:] *= (np.cos(np.linspace(0, np.pi, f)) * .5 + .5)[:, None]; return y
+pluck = lambda n, long=1.2: end(tune(third, HZ(n) / 311.1), long, .75)
+CHORDS = ((-5, 0, 4), (-3, 0, 4), (-3, 0, 5), (-5, -1, 2)); STRUMS = (0, 0, 5, 7) # C, A minor, F and G; the harp has C E, C E, F A and G B
+AMEN = lay(choir((-3, 0, 5), 1.25, .1, .5), choir((-5, 0, 4, 7), 2.3, .22, .65), .8, 1.15)
 # name: loudest 50 ms of the sound made by code (measured with take() of src/foley.ts), and the takes.
 TAKES = {
   'grass': (.16, [hit('grass', t, .004, .28, fall=.7) for t in (.7, 1.28, 2.37, 2.9, 3.5, 4.6, 5.12, 5.72)]),
@@ -96,7 +114,7 @@ TAKES = {
   'plunge': (.5, [bit('plunge', .02, 2.8, .005, .4)]), 'draw': (.23, [bit('draw', .15, 1.6, .02, .5)]), 'legend': (.49, [bit('legend', 0, 3.6, .002, .4)]), 'storm': (.48, [bit('storm', .5, 2.7, .12, .5)]),
   'shield': (.35, [hit('shield', .25, .003, 1, fall=.8)]), 'knights': (.27, [bit('knights', .08, 3.7, .1, .4)]), 'breath': (.21, [bit('breath', .1, .95, .03, .7)]),
   'faith': (.46, [bit('faith', .02, 2.7, .003, .4)]), 'night': (.5, [lay(bit('hush', 3.2, 3.95, .6, .03) * 1.6, toll, .72, 1)]), 'grace': (.31, [tune(bit('prayer', .15, 4.9, .1, .35), 1.019)]),
-  'mend': (.16, [tune(bit('mend', .12, 1.75, .04, .85), .985)]), 'mercy': (.2, [bit('mercy', .86, 2.9, .05, .5)]), 'sunrise': (.54, [tune(bit('sunrise', 0, 4.4, .005, .5), 1.006)]),
+  'balm': (.15, [choir(c, 1.45) for c in CHORDS]), 'string': (.16, [pluck(n) for n in STRUMS]), 'amen': (.17, [lay(AMEN, pluck(0, 1.5) * level(AMEN) / level(pluck(0, 1.5)), .86, .5)]), 'mercy': (.2, [bit('mercy', .86, 2.9, .05, .5)]), 'sunrise': (.54, [tune(bit('sunrise', 0, 4.4, .005, .5), 1.006)]),
   # The wall of light going by: the first is heard coming, the second is for whoever stands near. `PASS` in audio.ts says when each is loudest.
   'sunpass': (.4, [bit('sunpass', 1.3, 5.5, .3, .4), bit('sunpass', 2.3, 5.5, .12, .5)]),
   'dawn': (.54, [bit('dawn', .12, 4.8, .01, .4)]), 'volley': (.45, [bit('volley', .2, 1.9, .06, .5)]), 'wings': (.32, [bit('wings', .25, 1.8, .05, .5)]),

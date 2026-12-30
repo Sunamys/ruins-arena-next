@@ -1,10 +1,10 @@
-/** The numbers over people in a fight, written the way a king's book would: in the book's own hand, laid in gold leaf or red ink with a dark line round them, and pressed on like a seal. Each kind says at a glance what happened. */
-export type Tally = /** A shot. */ 'shot' | /** To the head: a crown on it. */ 'crown' | /** A blow, in the red ink of old manuscripts. */ 'blow' | /** A charged one: a sword lies under it. */ 'great' | /** Health given: pearl, under a halo. */ 'heal';
+/** The numbers over people in a fight, written the way a king's book would: in the book's own hand, in red ink, yellow gold leaf for headshots and green for healing, as the owner asked, with a dark line round them, and pressed on like a seal. Each kind says at a glance what happened. */
+export type Tally = /** A shot. */ 'shot' | /** To the head: yellow, the only damage that is not red, with a crown on it. */ 'crown' | /** A blow, in the red ink of old manuscripts. */ 'blow' | /** A charged one: a sword lies under it. */ 'great' | /** Health given: always green, as the owner asked, under a halo. */ 'heal';
 interface Look { size: number; ink: [string, string, string]; line: string; edge: string }
 const LOOK: Record<Tally, Look> = {
-  shot: { size: 25, ink: ['#fff4c2', '#f2c04c', '#a8650f'], line: '#3a2110', edge: '#fff8e0' }, crown: { size: 36, ink: ['#fffbe0', '#ffcf45', '#b8660a'], line: '#4a1608', edge: '#fff8e0' },
+  shot: { size: 25, ink: ['#f58a60', '#d23420', '#8a1610'], line: '#2c0c0a', edge: '#f7dc98' }, crown: { size: 36, ink: ['#fffde0', '#ffe03a', '#e0a010'], line: '#3f2606', edge: '#fff8e0' },
   blow: { size: 32, ink: ['#f07a52', '#c9301c', '#7d140f'], line: '#2c0c0a', edge: '#f7dc98' }, great: { size: 43, ink: ['#ff8c5a', '#d2301a', '#7a100d'], line: '#2c0c0a', edge: '#ffdf8c' },
-  heal: { size: 25, ink: ['#ffffff', '#fff4d6', '#e3bd6c'], line: '#6b4714', edge: '#fffdf2' } };
+  heal: { size: 25, ink: ['#d9f7c4', '#5fc26b', '#22804a'], line: '#0f4427', edge: '#f6ffe9' } };
 const X = 3, kept = new Map<string, HTMLCanvasElement>();
 let hand = '';
 

@@ -48,14 +48,17 @@ let pan = 0, far = 0, voices = 0; export function hear(p: number, f: number) { p
 const last: Record<string, number> = {};
 type Say = { /** Speed, and so pitch. */ rate?: number; /** Random change of speed, so no two are alike. */ loose?: number; wait?: number; /** Echo off the stones, and in the nave. */ wet?: number; holy?: number; /** Plays on your own channel, in the middle, never held down. */ own?: boolean; n?: number };
 /** Plays one take of a sound, never the same one twice in a row. */
-function say(name: string, vol: number, { rate = 1, loose = 0.03, wait = 0, wet = 0.16, holy = 0, own = false, n }: Say = {}) {
-  if (!ctx || vol < 0.012 || (voices > 56 && !own && vol < 0.25)) return; const c = ctx, heard = real.get(name), many = heard?.length ?? (lost ? BOOK[name]?.[0] ?? 0 : 0); if (!many) return; let k = n ?? Math.floor(Math.random() * many); if (n === undefined && many > 1 && k === last[name]) k = (k + 1) % many; last[name] = k; const b = heard ? heard[k % many]! : shelved(name, k % many) ?? shelved(name, 0); if (!b) return;
+function say(name: string, vol: number, { rate = 1, loose = 0.03, wait = 0, wet = 0.16, holy = 0, own = false, n }: Say = {}): AudioParam | undefined {
+  if (!ctx || vol < 0.012 || (voices > 56 && !own && vol < 0.25)) return undefined; const c = ctx, heard = real.get(name), many = heard?.length ?? (lost ? BOOK[name]?.[0] ?? 0 : 0); if (!many) return undefined; let k = n ?? Math.floor(Math.random() * many); if (n === undefined && many > 1 && k === last[name]) k = (k + 1) % many; last[name] = k; const b = heard ? heard[k % many]! : shelved(name, k % many) ?? shelved(name, 0); if (!b) return undefined;
   const t = c.currentTime + wait, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * loose); g.gain.value = vol; s.connect(g); let end: AudioNode = g;
   if (!own) { // Air takes the brightness out of what is far away.
     if (far > 0.12) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.value = 15000 * (1 - far) ** 1.7 + 700; end.connect(f); end = f; } if (Math.abs(pan) > 0.04) { const p = c.createStereoPanner(); p.pan.value = Math.max(-0.85, Math.min(0.85, pan)); end.connect(p); end = p; } }
   end.connect(own ? mine : world); const w = wet + (own ? 0 : far * 0.3); if (w > 0.02) { const e = c.createGain(); e.gain.value = w; end.connect(e).connect(henge); } if (holy) { const e = c.createGain(); e.gain.value = holy; end.connect(e).connect(nave); }
-  voices++; s.onended = () => { voices--; s.disconnect(); g.disconnect(); }; s.start(t);
+  voices++; s.onended = () => { voices--; s.disconnect(); g.disconnect(); }; s.start(t); return g.gain;
 }
+/** Her heal shots: how many in a row, when the last one healed, the chord it was on, when one last met a friend, and the loudness of the voices still humming. */
+let mended = 0, soothed = -9, chord = 0, mercied = -9, hummed: AudioParam | undefined;
+/** The chord before gives way to the next. */ const yieldTo = () => { if (hummed && ctx) hummed.setTargetAtTime(0, ctx.currentTime, 0.15); };
 /** The fight steps back, so that what you just did is all you hear. */
 function hush(to: number, hold: number) { if (!ctx) return; const g = world.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, 0.012); g.setTargetAtTime(1, t + hold, 0.22); }
 /** Seconds until the wall of Final Dawn is loudest in each recording of it going by. */ export const PASS = [1.5, 0.6] as const;
@@ -109,7 +112,7 @@ export const sfx = {
   head(c = 'human') { if (!ctx) return; const t = ctx.currentTime; if (t - headed < 0.06) return; headed = t; say('pop', 0.85, { wet: 0.14, own: true }); const [name, low, vol] = c === 'orc' ? ['iron', 0.63, 0.2] as const : c === 'elf' ? ['silver', 0.944, 0.2] as const : ['glass', 0.944, 0.16] as const; [1, 1.5].forEach((k, i) => say(name, vol, { rate: low * k, loose: 0.001, wait: 0.012 + i * 0.045, own: true, wet: 0.35 })); hush(0.65, 0.07); },
   shot(c: string, v: number, cut = 0, mine = false) {
     if (c === 'orc') say('slash', (cut > 3 ? 1 : cut === 3 ? 0.7 : 0.55) * v, { rate: [1.1, 1.15, 1.05, 0.95, 0.78, 0.8][cut]!, wet: 0.24 }); else if (c === 'elf') say('bow', 1.1 * v, { wet: 0.12 }); else if (!real.has('lumen')) say('beam', 0.2 * v, { holy: 0.1 });
-    else { /* Yours carries the theme, and begins it again after a rest. Everyone else's is only the breath. */ say('beam', 0.62 * v, { wet: 0.3 }); if (mine) { const t = ctx!.currentTime; if (t - spoke > 2.5) said = 0; spoke = t; say('lumen', 0.5, { rate: THEME[said++ % 6]! / 880, loose: 0, wet: 0.35, holy: 0.12, own: true }); } }
+    else { /* Yours carries the theme, and begins it again after a rest. Everyone else's is only the breath, and so is one that heals, which has its own notes. */ say('beam', 0.62 * v, { wet: 0.3 }); if (mine && ctx!.currentTime - mercied > 0.05) { const t = ctx!.currentTime; if (t - spoke > 2.5) said = 0; spoke = t; say('lumen', 0.5, { rate: THEME[said++ % 6]! / 880, loose: 0, wet: 0.35, holy: 0.12, own: true }); } }
   },
   /** A blow on a raised block, which is painted glass: whatever struck it is heard striking it, and then the glass answers. `n` is how hard it was, and `worn`, 0 to 1, how near the glass is to breaking: the ring goes out of it, it sags, and the cracks take over. `light` is for shots and storms, which come many at a time. */
   pane(what: string, n: number, worn: number, v: number, light = false) {
@@ -134,8 +137,16 @@ export const sfx = {
     if (h) { say('smack', (steel ? 0.6 : 0.95) * v, { own, wet: 0.35 }); if (steel) say(on === 'mail' ? 'mailsmash' : 'plate', 1.05 * v, { own, rate: on === 'mail' ? 1 : 0.8, wet: 0.25 }); else if (c === 'orc') say('cut', 0.6 * v, { own, rate: 0.85 }); if (own) { hush(0.35, 0.16); } return; }
     say('flesh', (0.62 + 0.09 * n) * (steel ? 0.55 : 1) * v, { own, rate: 1.1 - n * 0.07 }); if (steel) say(on === 'mail' ? 'mail' : 'plate', 0.85 * v, { own, rate: 1.06 - n * 0.05 }); else if (c === 'orc') say('cut', 0.5 * v, { own });
   },
-  /** Your light going through someone, the `k`th in line. Enemies ring by `touch` already, so only those behind the first add a splinter of light; a friend gets a bloom of glass of their own. */
-  through(k: number, friend: boolean, wait: number) { if (!ctx) return; const n = ctx.currentTime - spoke < 0.4 ? said + 5 : ctx.currentTime - spoke > 2.5 ? 0 : said, f = THEME[n % 6]! / 880; if (friend) { say('mend', 0.75, { rate: [1, 9 / 8, 5 / 4, 3 / 2][Math.min(3, k)]!, loose: 0, wait: wait + 0.03, wet: 0.35, holy: 0.2, own: true }); return; } say('on-light', k ? 0.3 : 0.16, { rate: 1.25 + 0.08 * Math.min(3, k), wait, wet: 0.3, own: true }); if (k) say('glass', 0.11, { rate: f * 880 / 523.3 * 1.5, loose: 0, wait, wet: 0.35, own: true }); },
+  /** Your light healing a friend, which has a progression of its own, as the owner asked: a hummed chord over a harp, two shots to a chord, C, A minor, F and G and round again, until they are whole (`well` 2), when it comes home with an Amen. Those with nothing to heal (0) only stir the harp. It starts over after a rest. */
+  balm(wait: number, well: number) {
+    const t = ctx!.currentTime, more = t === soothed; mercied = t; if (t - soothed > 3.2) mended = 0;
+    if (!well || more) { say('string', well ? 0.2 : 0.16, { n: chord, rate: 2, loose: 0, wait, wet: 0.35, own: true }); return; }
+    soothed = t; const home = well === 2 && mended > 1, first = mended % 2 === 0; chord = home ? 0 : (mended >> 1) % 4;
+    if (home || first) { yieldTo(); hummed = say(home ? 'amen' : 'balm', home ? 0.8 : 0.7, { n: chord, loose: 0, wait: wait + 0.02, wet: 0.3, holy: home ? 0.3 : 0.22, own: true }); }
+    if (!home) say('string', first ? 0.5 : 0.42, { n: chord, rate: first ? 1 : 2, loose: 0, wait, wet: 0.35, holy: 0.1, own: true }); mended = home ? 0 : mended + 1;
+  },
+  /** Your light going through someone, the `k`th in line. Enemies ring by `touch` already, so only those behind the first add a splinter of light; a friend hears her heal shot (`balm`). */
+  through(k: number, friend: boolean, wait: number, well = 1) { if (!ctx) return; const n = ctx.currentTime - spoke < 0.4 ? said + 5 : ctx.currentTime - spoke > 2.5 ? 0 : said, f = THEME[n % 6]! / 880; if (friend) { this.balm(wait, well); return; } say('on-light', k ? 0.3 : 0.16, { rate: 1.25 + 0.08 * Math.min(3, k), wait, wet: 0.3, own: true }); if (k) say('glass', 0.11, { rate: f * 880 / 523.3 * 1.5, loose: 0, wait, wet: 0.35, own: true }); },
   sample() { say('glass', 0.4, { own: true, loose: 0 }); },
   /** A sword's point meets the ground. */ earth(hard: boolean, v: number) { say('earth', (hard ? 0.95 : 0.6) * v, { rate: hard ? 0.92 : 1.05 }); },
   /** His sword on a stone, its edge drawn along one, and through the grass. */ rock(hard: boolean, v: number) { say('rock', (hard ? 1 : 0.7) * v, { rate: hard ? 0.9 : 1.04, wet: 0.25 }); }, rasp(v: number) { if (!ctx || ctx.currentTime - rasped < 0.2) return; rasped = ctx.currentTime; say('rasp', 0.6 * v, { loose: 0.08 }); }, mow(v: number) { say('mow', 0.9 * v, { loose: 0.08 }); },
