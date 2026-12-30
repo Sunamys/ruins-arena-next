@@ -25,6 +25,9 @@ function marks() {
 }
 
 export interface Fly { /** Speed (up is the second). */ v?: [number, number, number]; /** Half its length, in the game's units. */ size: number; /** Seconds. */ life: number; ink: T.Color; /** How fast it falls (below 0 it rises). */ fall?: number; /** How soon the air stops it. */ drag?: number; /** How far it drifts from side to side. */ sway?: number; /** Lies along the way it flies, this many times as long as wide. Otherwise it tumbles. */ long?: number; /** Seconds before it starts. */ wait?: number }
+const PALE = ['#fffdf6', '#fffdf6', '#fff6d8', '#ffe9a6'].map(h => new T.Color(h));
+/** One white flake off the edge of a ring of holy light. They are sparks of the white that burns inside the gold, so give them a white ring to come from: the owner likes them, and wants none out of nowhere, and many of them only for the grandest effects. (`ox`, `oy`) is the way out from the ring, `push` how hard they are thrown (1 for Final Dawn's). */
+export function flake(to: Motes, x: number, up: number, y: number, ox: number, oy: number, push = 1, big = 1) { const v = (40 + any() * 130) * push; to.add(any() < 0.7 ? 'leaf' : 'petal', x, up, y, { v: [ox * v, (60 + any() * 150) * push, oy * v], drag: 1.5, fall: 34 * Math.sqrt(push), sway: 7 * push, size: (2 + any() * 2.4) * big, life: 0.9 + any() * 1.1, ink: PALE[Math.floor(any() * PALE.length)]! }); }
 const W = 5, N = 7000;
 export class Motes {
   readonly mesh: T.Mesh; private at: Float32Array; private buf: T.InstancedInterleavedBuffer; private next = 0; private fresh = 0; private busy = 0; private k: Record<string, T.IUniform>;
