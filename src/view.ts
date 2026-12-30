@@ -8,11 +8,11 @@ import { drawn, spin, stand, Motion, SWEEPING, bystander } from './body';
 import { compass } from './easel';
 import { bar, hang, HUE, jewel, medal, slant } from './plate';
 import { Trail } from './trail';
-import { pierce, type Pierce } from './pierce';
+import { pierce, ringAt, type Pierce } from './pierce';
 import { wet } from './wet';
 import { Arrow } from './arrow';
 import { Seven, Tear } from './signs';
-import { Motes } from './motes';
+import { Motes, flake } from './motes';
 import { Dawn } from './dawn';
 import { tally, type Tally } from './tally';
 import { Steel, WEARS, ROCK, nearest, bites, type Stuff } from './steel';
@@ -178,7 +178,7 @@ export const FLIGHT = 5;
 const SPIN = SWEEPING;
 /** A bullet is one stroke of a loaded brush: a round wet head that thins into a dry tail. The iron ball is a ball. */
 const gust = (n: number) => (Math.random() * 2 - 1) * n;
-const GOLD = new T.Color('#ffc545');
+const GOLD = new T.Color('#ffc545'), SLIVER = ['#ffffff', '#e4ebfb', '#b4c4f4'].map(h => new T.Color(h)), SCRAP = ['#ffd65a', '#f0b83a', '#fff0b0'].map(h => new T.Color(h));
 
 
 const WAKE = 26, /** Seconds the light of a heal lasts. */ GRACE = 1.15;
@@ -373,7 +373,7 @@ export class View {
   /** People her light is going through: each bursts as it reaches them, one after another down the line. */ private pierced: { p: Pierce; u: Unit; x: number; y: number; z: number; t: number; friend: boolean; dx: number; dy: number; sl: number; on: boolean }[] = [];
   private drawPierced(dt: number) {
     this.pierced = this.pierced.filter(q => { q.t += dt; q.p.g.position.set(q.u.x + q.x, q.u.z + q.z, q.u.y + q.y); if (!q.p.draw(q.t)) { q.p.drop(); return false; }
-      if (q.t >= 0 && !q.on) { q.on = true; if (!this.calm) { const lift = this.lift, x = q.u.x + q.x, y = q.u.y + q.y; this.lift = q.u.z; if (q.friend) for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; this.puff(x + Math.cos(a) * 11, y + Math.sin(a) * 11, q.z - 8 + Math.random() * 16, i % 3 ? '#ffe9a0' : '#fffbe2', 2.4, { vx: -Math.sin(a) * 20, vz: Math.cos(a) * 20, vy: 30 + Math.random() * 26, life: 0.7, a: 0.8, grow: 2 }); }
+      if (q.t >= 0 && !q.on) { q.on = true; if (!this.calm) { const lift = this.lift, x = q.u.x + q.x, y = q.u.y + q.y; this.lift = q.u.z; if (q.friend) for (let i = 0; i < 3; i++) { /* A flake or two off its ring, which stands across the light. */ const a = i / 3 * 6.283 + Math.random() * 1.8, r = ringAt(0.12), c = Math.cos(a) * r; flake(this.motes, x - q.dy * c, q.u.z + q.z + Math.sin(a) * r, y + q.dx * c, -q.dy * Math.cos(a), q.dx * Math.cos(a), 0.3, 0.7); }
         else for (let i = 0; i < 12; i++) { const v = 130 + Math.random() * 190, w = () => (Math.random() - 0.5) * v * 0.75; this.puff(x + q.dx * 18, y + q.dy * 18, q.z, ['#fffbe2', '#f6cf6a', '#e8622a'][i % 3]!, 1.5 + Math.random() * 1.3, { vx: q.dx * v + w(), vz: q.dy * v + w(), vy: q.sl * v + w() * 0.8, life: 0.28 + Math.random() * 0.25, a: 0.95, grow: -2 }); } this.lift = lift; } } return true; }); }
   private palm = new T.Vector3(); 
   
@@ -593,9 +593,16 @@ export class View {
   private cutLight(u: Unit) {
     const m = u.melee!, heavy = m.kind === 'heavy', sky = !!m.sky, side = this.poses[u.id]?.side ?? 1, chop = heavy && !!m.lit, way = sky || chop ? 1 : heavy ? u.flank ? -1 : 1 : side, arc = sky ? 2.6 : chop ? 1.2 : meleeArc(u, m.kind), o = slash(arc, way, chop ? 1 : heavy ? 0.8 : sky ? 1.1 : 0.85, m.lit ? undefined : [0.93, 0.95, 0.98]); o.scale.setScalar(sky ? LIT.sky : meleeReach(u, m.kind)); o.rotation.order = 'YXZ'; o.rotation.x = chop ? 0.18 - Math.PI / 2 : heavy || sky ? 0 : -0.32 * way; this.scene.add(o); this.slashes.push({ o, u, t: heavy ? -0.03 : -0.01, time: sky ? 0.24 : heavy ? 0.17 : 0.13, up: chop ? 48 : heavy ? 40 : sky ? 56 : 52, dir: m.dir ?? u.aim, spin: sky });
   }
+  /** What comes off the edge of a blow as it goes, for each their own, as white flakes come off Magdalene's rings: slivers of moonlight from Lilith's crescents, scraps of gold leaf from Excalibur's edge, more of them when its light is drawn. Always off the edge, never out of nowhere. */
+  private shed(o: Slash, u: Unit, to: number, dt: number) {
+    if (u.cls === 'human') return; const moon = u.cls === 'elf', lit = !!u.melee?.lit, { arc, way } = o.userData as { arc: number; way: number }, R = Math.random; o.updateMatrixWorld();
+    for (let n = dt * (moon ? 170 : lit ? 260 : 130); n > 0; n--) { if (R() > n) break; const a = way * arc * (1 - 2 * Math.max(0, to - R() * 0.12)), p = o.localToWorld(new T.Vector3(Math.cos(a), 0.2, Math.sin(a))), v = o.localToWorld(new T.Vector3(Math.cos(a) + way * Math.sin(a) + 0.5 * Math.cos(a), 0.2, Math.sin(a) - way * Math.cos(a) + 0.5 * Math.sin(a))).sub(p).normalize();
+      if (moon) { const s = 90 + R() * 130; this.motes.add('ray', p.x, p.y, p.z, { v: [v.x * s, v.y * s + 10 + R() * 30, v.z * s], drag: 3.2, fall: 20, size: 7 + R() * 6, long: 4.5, life: 0.4 + R() * 0.4, ink: SLIVER[Math.floor(R() * SLIVER.length)]! }); }
+      else { const s = 60 + R() * 120; this.motes.add('leaf', p.x, p.y, p.z, { v: [v.x * s, v.y * s + 30 + R() * 60, v.z * s], drag: 2, fall: 130, sway: 3, size: 2.2 + R() * 2, life: 0.55 + R() * 0.55, ink: SCRAP[Math.floor(R() * SCRAP.length)]! }); } }
+  }
   private drawSlashes(dt: number) {
     this.slashes = this.slashes.filter(s => { s.t += dt; const on = s.spin && s.u.alive && !!s.u.melee?.sky && s.u.melee.phase === 'strike'; if (on) s.t = Math.min(s.t, s.time); const go = Math.max(0, Math.min(1, s.t / s.time)), fade = 1 - Math.max(0, s.t - s.time) / 0.24; if (fade <= 0 || !s.u.alive) { this.scene.remove(s.o); s.o.geometry.dispose(); (s.o.material as T.Material).dispose(); return false; }
-      const at = this.poses[s.u.id]?.fig.root.position; if (at) s.o.position.set(at.x - Math.sin(s.dir) * (s.out ?? 0), at.y + s.up, at.z + Math.cos(s.dir) * (s.out ?? 0)); if (on) s.dir -= dt * 26; s.o.rotation.y = -s.dir; s.o.sweep(1 - (1 - go) ** 1.5, Math.min(1, fade * 1.3)); return true; }); }
+      const at = this.poses[s.u.id]?.fig.root.position; if (at) s.o.position.set(at.x - Math.sin(s.dir) * (s.out ?? 0), at.y + s.up, at.z + Math.cos(s.dir) * (s.out ?? 0)); if (on) s.dir -= dt * 26; s.o.rotation.y = -s.dir; s.o.sweep(1 - (1 - go) ** 1.5, Math.min(1, fade * 1.3)); if ((go < 1 || on) && !this.calm) this.shed(s.o, s.u, 1 - (1 - go) ** 1.5, dt); return true; }); }
   private drawStorms(dt: number) {
     this.storms = this.storms.filter(s => { s.t += dt; s.o.visible = s.t > 0; if (s.t <= 0) return true; const go = Math.min(1, s.t / 0.42), a = s.from - 6.6 * (1 - (1 - go) ** 1.7), fade = 1 - Math.max(0, s.t - 0.42) / 0.3; if (fade <= 0) { this.scene.remove(s.o); s.o.traverse(o => { if (o instanceof T.Mesh) { o.geometry.dispose(); (o.material as T.Material).dispose(); } }); return false; }
       const k = s.o.scale.x; s.o.position.set(s.x, s.z + 14 * (1 - fade), s.y); s.o.rotation.y = -a; s.o.children.forEach((c, i) => { const m = (c as T.Mesh).material as T.MeshBasicMaterial; m.opacity = i < 2 ? Math.max(0, fade * 2 - 1) : fade; }); this.lift = 0;
@@ -615,14 +622,16 @@ export class View {
   /** The Human's heals: a soft, slender light falls on whoever is mended, a halo comes down over their head and a few motes of gold rise. The owner found a wider one with a sunburst too much. */ private graces: { g: T.Group; id: number; t: number; soft: boolean }[] = [];
   private bless(id: number, /** Only the halo. */ soft = false) {
     const old = this.graces.find(o => o.id === id); if (old) { old.t = Math.min(old.t, 0.2); old.soft &&= soft; return; } const g = new T.Group(), sheet = (pts: number[][], ix: number[]) => { const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(pts.flatMap(p => p.slice(0, 3)), 3)); q.setAttribute('color', new T.Float32BufferAttribute(pts.flatMap(p => p.slice(3)), 4)); q.setIndex(ix); const o = new T.Mesh(q, wet({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, fog: false })); o.frustumCulled = false; g.add(o); return o; };
-    const gold = [1, 0.72, 0.22], pale = [1, 0.93, 0.62];
-    /* The soft body of the light, always turned to the camera. */ { const p: number[][] = [], ix: number[] = []; [[0, 34, 0.12], [30, 32, 0.4], [150, 25, 0.26], [330, 16, 0]].forEach(([y, w, o], i) => { for (const [x, a] of [[-1, 0], [-0.45, 0.7], [0, 1], [0.45, 0.7], [1, 0]] as const) p.push([x * w!, y!, 0, ...(x ? gold : pale), a * o!]); if (i) for (let j = 0; j < 4; j++) { const q = i * 5 + j; ix.push(q - 5, q, q - 4, q - 4, q, q + 1); } }); sheet(p, ix); }
+    const gold = [1, 0.72, 0.22], pale = [1, 0.93, 0.62], white = [1.05, 1, 0.84];
+    /* The soft body of the light, always turned to the camera. */ { const p: number[][] = [], ix: number[] = []; [[0, 34, 0.12], [30, 32, 0.4], [150, 25, 0.26], [330, 16, 0]].forEach(([y, w, o], i) => { /* White burns inside the gold, as blue does inside a red flame. */ for (const [x, a] of [[-1, 0], [-0.42, 0.75], [-0.1 + 0.02 * i, 1.1], [0.1 - 0.02 * i, 1.1], [0.42, 0.75], [1, 0]] as const) p.push([x * w!, y!, 0, ...(Math.abs(x) < 0.2 ? white : gold), Math.min(1, a * o!)]); if (i) for (let j = 0; j < 5; j++) { const q = i * 6 + j; ix.push(q - 6, q, q - 5, q - 5, q, q + 1); } }); sheet(p, ix); }
     { const p: number[][] = [], ix: number[] = [], N = 40; for (let n = 0; n <= N; n++) { const a = n / N * 6.283, w = 1 + 0.25 * Math.sin(a * 3); for (const [r, o] of [[14 - w, 0], [17, 1], [23 + w, 1], [30, 0]] as const) p.push([Math.cos(a) * r, 0, Math.sin(a) * r, ...(r < 20 ? pale : gold), o]); if (n < N) for (let j = 0; j < 3; j++) { const q = n * 4 + j; ix.push(q, q + 4, q + 1, q + 1, q + 4, q + 5); } } sheet(p, ix); }
+    /* A white ring in a sheath of gold runs out over the ground, and white flakes come off it. */ if (!soft) { const p: number[][] = [], ix: number[] = [], N = 64; for (let n = 0; n <= N; n++) { const a = n / N * 6.283, w = 1 + 0.02 * Math.sin(a * 7) + 0.012 * Math.sin(a * 17); for (const [r, c, o] of [[0.78, gold, 0], [0.93, gold, 0.75], [0.965, white, 1], [1, white, 1], [1.03, gold, 0.8], [1.1, gold, 0]] as const) p.push([Math.cos(a) * r * w, 0, Math.sin(a) * r * w, ...c, o]); if (n < N) for (let j = 0; j < 5; j++) { const q = n * 6 + j; ix.push(q, q + 6, q + 1, q + 1, q + 6, q + 7); } } sheet(p, ix).position.y = 2; }
     this.scene.add(g); this.graces.push({ g, id, t: 0, soft });
   }
   private drawGrace(m: Match, dt: number, pos: (u: Unit) => At) {
     for (const e of this.graces) { e.t += dt; const u = m.units[e.id], q = u && pos(u); if (!u || !q || !u.alive || e.t > GRACE) { this.scene.remove(e.g); for (const o of e.g.children as T.Mesh[]) { o.geometry.dispose(); (o.material as T.Material).dispose(); } e.t = 9; continue; }
-      const [beam, halo] = e.g.children as [T.Mesh, T.Mesh], open = 1 - (1 - Math.min(1, e.t / 0.28)) ** 3, last = Math.min(1, (GRACE - e.t) / 0.6), dim = (o: T.Mesh, a: number) => { (o.material as T.MeshBasicMaterial).opacity = a; }; e.g.position.set(q.x, q.z, q.y); beam.rotation.y = Math.atan2(this.cam.position.x - q.x, this.cam.position.z - q.y); beam.scale.set(0.3 + 0.7 * open, 1, 1); beam.position.y = 220 * (1 - open); dim(beam, e.soft ? 0 : open * last); halo.position.y = tall(u) + 12 + 40 * (1 - Math.min(1, e.t / 0.4)) ** 2; halo.scale.setScalar(0.72); halo.rotation.set(0.3, 0, 0); dim(halo, open * last * 0.9);
+      const [beam, halo, ring] = e.g.children as [T.Mesh, T.Mesh, T.Mesh | undefined], open = 1 - (1 - Math.min(1, e.t / 0.28)) ** 3, last = Math.min(1, (GRACE - e.t) / 0.6), dim = (o: T.Mesh, a: number) => { (o.material as T.MeshBasicMaterial).opacity = a; }; e.g.position.set(q.x, q.z, q.y); beam.rotation.y = Math.atan2(this.cam.position.x - q.x, this.cam.position.z - q.y); beam.scale.set(0.3 + 0.7 * open, 1, 1); beam.position.y = 220 * (1 - open); dim(beam, e.soft ? 0 : open * last); halo.position.y = tall(u) + 12 + 40 * (1 - Math.min(1, e.t / 0.4)) ** 2; halo.scale.setScalar(0.72); halo.rotation.set(0.3, 0, 0); dim(halo, open * last * 0.9);
+      if (ring) { const go = Math.min(1, e.t / 0.6), wide = 12 + 50 * (1 - (1 - go) ** 2); ring.scale.set(wide, 1, wide); ring.visible = e.t < 0.95; dim(ring, 0.65 * Math.min(1, (0.95 - e.t) / 0.4)); if (go < 1 && !this.calm) for (let k = dt * 26; k > 0; k--) if (Math.random() < k) { const a = Math.random() * 6.283, c = Math.cos(a), n = Math.sin(a); flake(this.motes, q.x + c * wide, q.z + 4, q.y + n * wide, c, n, 0.5, 0.85); } }
       if (e.t < 0.7 && Math.random() < dt * 9) { const a = Math.random() * 6.283, r = 14 + Math.random() * 16; this.lift = q.z; this.puff(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r, Math.random() * 40, '#ffe9a0', 2.8, { vy: 80, life: 0.8, grow: -2, a: 0.8 }); this.lift = 0; } }
     this.graces = this.graces.filter(e => e.t < 9);
   }
