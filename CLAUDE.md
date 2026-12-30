@@ -15,6 +15,16 @@ Everything asked for so far is done, pushed and live; nothing is half built. Rea
 - Work may be asked for while other work is running. Finish both, and answer for all of it at the end.
 - They/them for the owner, who prefers short, plain answers.
 
+## The Godot test (30 December 2026)
+
+The owner is thinking of moving to a game engine and said yes to a small test in Godot, made without installing it on their computer: Arthur, one stone, his quick cuts straight ahead and the brush effect, with Lilith standing still as the target. It is all in `godot/`, apart from the game, which it does not change. **Nothing is decided: wait for their verdict before building more of it.** What to compare is how it feels next to the same chain in the browser game.
+
+- Private link: https://claude.ai/artifact/TJTm4ZQeJw3qiQ9XATgLdn (slug `d4fdbd90-9834-4b4c-a52b-be190f5634d9`, the six files of `dist/godot-page`, by `publish_files`). It is a page of its own: never put it on the game's play link.
+- `bash godot/make.sh` makes it from nothing (needs `npm ci` and ffmpeg; fetches Godot 4.7.1). `SKIP=1` leaves out carrying the art over. `node godot/check.cjs` plays the built page in a browser.
+- `godot/export/carry.ts` plays the real rules and the real body and writes down every step as clips, so the movements are the game's own. The models, sounds and clips it makes are not in git. `godot/game/knight.gd` has the rules, with the same numbers as `src/sim.ts`: change both if one changes.
+- Left out: the wind of the cuts, every other blow and ability, the second jump, other people, walls for the camera, live cloth (the cloak is in the clips, with a little swing laid over it), touch.
+- Godot's browser graphics cut off what is brighter than white, so everything is drawn at 0.7 and `brush.gdshader` brings it back.
+
 ## What the owner wants
 
 - **The idea of the game, in the owner's words:** "combining deadlock and smash bro mechanics make two great parts to draw from". Deadlock gives the camera, the shooting, the momentum and the height to fight over; Smash Bros. gives the melee: charged smashes, the block that shrinks and cracks, blows by direction, launching people and following them. Look to those two first when something new is needed.
