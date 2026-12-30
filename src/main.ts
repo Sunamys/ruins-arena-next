@@ -7,7 +7,7 @@ import '@fontsource/alegreya/latin-800.css';
 import './style.css';
 import './book.css';
 
-import { VAULTS, WAYS, nearness, AERIAL, AIRDASH, STEEP, CLASSES, DT, FLOW, LIMIT, clock, Match, BLOCK, FORSAKEN, TEAM_SIZE, idle, room as holds, type Cls, type Ev, type Input, type Slot, type Unit } from './sim';
+import { VAULTS, WAYS, nearness, AERIAL, AIRDASH, STEEP, CLASSES, DT, FLOW, LIMIT, clock, Match, BLOCK, DAWN, FORSAKEN, TEAM_SIZE, idle, room as holds, type Cls, type Ev, type Input, type Slot, type Unit } from './sim';
 import { Brain } from './bots';
 import { EVERY, GuestGame, HostGame, NAMES, PROTO, cleanName, fill, isCls, lean, PLAIN, type Bots, type Rules, type Player, type Seat } from './net';
 import { canPlay, host, inviteCode, inviteLink, join, newCode, type Wire } from './link';
@@ -151,7 +151,7 @@ function life(max: number) {
 const shown = new Map<Mark, { el: HTMLElement; num: HTMLElement }>();
 function marks() {
   const u = me, on = u.alive, all: [Mark, string, number, boolean][] = [['safe', 'Nothing can hurt you', u.safe, true], ['veil', 'Unseen', u.stealth, true], ['wall', CLASSES.orc.kit.c.name, u.cls === 'orc' ? u.ultT : 0, true], ['blade', 'Excalibur: all your melee is changed and throws light', u.blade, true], ['pure', 'Perfect block', u.perf, true],
-    ['crack', 'Block broken', u.broken, false], ['stun', 'Stunned', u.broken > 0 ? 0 : u.stun, false], ['trip', 'Knocked down', u.trip, false], ['sleep', 'Asleep', u.sleep, false], ['hex', 'Forsaken', u.hex, false], ['bare', 'You cannot block', u.hex <= 0 && u.cd.block > 0 ? u.cd.block : 0, false], ['root', 'Rooted', u.root, false], ['slow', 'Slowed', u.slow, false], ['venom', 'Poisoned: healing cut by a quarter', u.venom, false], ['deep', 'Deep wound: healing halved', u.deep ? u.bleed : 0, false], ['bleed', 'Bleeding', u.deep ? 0 : u.bleed, false]];
+    ['sear', 'Final Dawn is burning your block: jump', u.searBy >= 0 ? u.stam * holds(u) / DAWN.burn : 0, false], ['crack', 'Block broken', u.broken, false], ['stun', 'Stunned', u.broken > 0 ? 0 : u.stun, false], ['trip', 'Knocked down', u.trip, false], ['sleep', 'Asleep', u.sleep, false], ['hex', 'Forsaken', u.hex, false], ['bare', 'You cannot block', u.hex <= 0 && u.cd.block > 0 ? u.cd.block : 0, false], ['root', 'Rooted', u.root, false], ['slow', 'Slowed', u.slow, false], ['venom', 'Poisoned: healing cut by a quarter', u.venom, false], ['deep', 'Deep wound: healing halved', u.deep ? u.bleed : 0, false], ['bleed', 'Bleeding', u.deep ? 0 : u.bleed, false]];
   for (const [k, name, left, good] of all) {
     let e = shown.get(k); if (!on || left <= 0) { if (e) { e.el.remove(); shown.delete(k); } continue; }
     if (!e) { const el = document.createElement('div'), num = document.createElement('b'); el.className = good ? 'good' : 'bad'; el.dataset.m = k; el.title = name; el.setAttribute('role', 'img'); el.setAttribute('aria-label', name); el.append(mark(k), num); shown.set(k, e = { el, num }); $('marks').append(el); }
