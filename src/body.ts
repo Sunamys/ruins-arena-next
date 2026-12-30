@@ -92,6 +92,8 @@ const SLASH = 0.05, RISE = 0.42;
 export const spin = (p: { sweep: number; turn: number; turned: number }) => { const q = 1 - p.sweep / SWEEPING; return p.sweep > 0 ? Math.PI * 4 * (0.5 * q + 0.5 * q * q * (3 - 2 * q)) : p.turn + p.turned; };
 const ARMS = [new T.Matrix4(), new T.Matrix4()];
 /** Things the owner is trying out, off unless the address asks for them. `sword`: Lilith's quick blow on the ground is a cut with her sword, made in Blender. */
+/** Lilith's melee on the ground has no movement to see for now, as the owner asked on 30 December 2026: it hits as ever, but she only stands or runs on, sword in its sheath. Set `blows` to false to have the sword back. */ export const quiet = { blows: true };
+/** Whether what this fighter strikes with now is not to be seen. */ export const unseen = (u: Pick<Unit, 'cls' | 'melee' | 'climb'>) => quiet.blows && u.cls === 'elf' && !!u.melee && !u.melee.sky && !u.climb;
 /** On phones and tablets nobody's hair swings or blows about, as the owner asked: it only goes with the head, and still stays out of the back. */ export const stiff = { hair: false };
 /** Arthur's quick cuts straight ahead, one for each of the three in a row (`jab`), made in Blender too. */ const QUICK = [arthurWheel, arthurGiant, arthurCleave].map(unpack);
 /** His charged blow, from his right and from his left, his stance and the blows out of it (`Art` in sim.ts); and Magdalene's with the staff. */ const BROADS = [arthurBroadr, arthurBroadl].map(unpack), FOOL = unpack(arthurFool), HIS = { counter: unpack(arthurCounter), crit: unpack(arthurCrit), under: unpack(arthurUnder), rise: unpack(arthurLunge) }, POLE = [magdaleneRound, magdaleneBack, magdaleneThrust].map(unpack), HERS = { counter: unpack(magdaleneCounter), crit: unpack(magdaleneCrit) }, SWEEP = unpack(lilithSweep), RIPOSTES = { counter: unpack(lilithCounter), crit: unpack(lilithCrit) };
@@ -169,6 +171,7 @@ export class Motion {
   }
 
   step(u: Unit, dt: number) {
+    if (unseen(u) && this.vault <= 0) u = { ...u, melee: null };
     if (dt <= 0) return; const first = Number.isNaN(this.was), f = this.frame, orc = this.cls === 'orc', elf = this.cls === 'elf', gob = this.cls === 'human', soft = (r: number) => 1 - Math.exp(-r * dt), /* Turned off his look by a side cut, his legs still go where he goes. */ leans = this.slants ? this.turned : 0, c = Math.cos(u.aim + leans), s = Math.sin(u.aim + leans), fwd = u.vx * c + u.vy * s, side = -u.vx * s + u.vy * c, sp = Math.hypot(u.vx, u.vy), m = u.melee, sky = m?.sky ? this.cls : null, armed = true; this.dir -= leans - this.leant; this.leant = leans; this.time += dt; const t = this.time;
     this.kick *= Math.exp(-13 * dt); this.hurt *= Math.exp(-9 * dt); this.sweep = Math.max(0, this.sweep - dt); this.vault = Math.max(0, this.vault - dt); this.thud = Math.max(0, this.thud - dt); this.kick0 = Math.max(u.ride > 0 ? 0.12 : 0, this.kick0 - dt); this.tuck = Math.max(0, this.tuck - dt); this.flick = Math.max(0, this.flick - dt); this.ram = Math.max(0, this.ram - dt);
     const way = blowOf(u), kicks = sky === 'elf' && m!.phase !== 'rec', coils = orc && !!sky && !way && !!m!.lit && m!.phase === 'strike', whirls = !!m?.top && (m!.phase === 'strike' || (m!.phase === 'wind' && (m!.power ?? 0) > 0)), sway = (v: number, on: number, up: number, off: number) => v + (on - v) * soft(on ? up : off);
