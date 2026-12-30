@@ -1,4 +1,4 @@
-"""Lilith's sword, drawn with the right hand from her right hip, as Roman soldiers drew theirs: the elbow goes up and back, the thumb points down, and the blade rises out past the shoulder, which is already the high guard for a cut.
+"""Lilith's sword, drawn with the right hand from the front of her right hip, where the hilt leans forward to meet it, as Roman soldiers drew theirs: the elbow goes up and back, the thumb points down, and the blade rises out past the shoulder, which is already the high guard for a cut.
 
 draw    out of the sheath and down in one movement, from her right shoulder to her left hip (Liechtenauer's Zornhau, in one hand)
 fall    the same cut when the sword is already out
@@ -45,7 +45,7 @@ def play(hips, chest, head, left, right, sword, bow, strike, rec, tail, end, she
 DOWN, SIDE = (-.3, -.85, .4), (-.45, -.7, .55)
 ASIDE = ((-7, 66, -28), (.85, .5, .05), (-.7, .3, -.6)); OPEN = ((-10, 72, -27), (.75, .65, 0), (-.5, .2, -.8)); READY = ((8, 62, -25), (.75, .62, -.1), (-.6, -.5, -.6))
 # out of the sheath: the hilt goes ahead and up, and the sheath tilts after it (src/body.ts), so that the hand never has to pass through the shoulder
-OUT = (((6, 82, 19), (-.5, -.8, -.25), (-.5, 0, .85)), ((17, 90, 24), (-.66, -.68, -.3), (-.2, .1, 1)), ((20, 99, 28), (-.72, -.62, -.1), (0, .1, 1)), ((12, 108, 27), (-.8, -.05, .55), (-.1, 0, 1)))
+OUT = (((15, 81, 10), (-.54, -.82, .2), (-.6, .1, .8)), ((21, 90, 17), (-.64, -.76, .06), (-.3, .1, 1)), ((22, 99, 25), (-.72, -.66, 0), (0, .1, 1)), ((12, 108, 27), (-.8, -.05, .55), (-.1, 0, 1)))
 OVER = (.5, .25, .8); low = {16: ((29, 70, -13), (.62, -.45, -.64), OVER, (-.35, -.85, -.3)), 18: ((22, 61, -20), (.15, -.55, -.82), OVER), 25: ((20, 60, -21), (.05, -.55, -.84), OVER), 34: ((21, 63, -18), (.2, -.45, -.87), OVER)}
 fall = {9: ((0, 110, 21), (-.6, .7, .35), (-.2, -.3, .9)), 11: ((13, 111, 18), (-.05, .97, .2), (.1, -.5, .85), (.95, .05, -.3)), 12.5: ((28, 101, 10), (.72, .68, .02), (0, -.8, .6), (.55, -.6, -.55)), 14: ((36, 86, 0), (.96, .0, -.26), (.1, -.4, .9), (-.1, -.8, -.58)), **low}
 step = dict(hips={0: dict(y=-2), 5: dict(x=-3, y=-6, z=1, yaw=-.24, pitch=.04), 9: dict(x=2, y=-9, z=1, yaw=-.14, pitch=.04), 13: dict(x=9, y=-13, yaw=.3, pitch=.12), 17: dict(x=12, y=-14, yaw=.5, pitch=.14), 25: dict(x=11, y=-13, yaw=.52, pitch=.13), 34: dict(x=9, y=-10, yaw=.4, pitch=.1)},
@@ -78,5 +78,5 @@ if MOVE == 'away': play(
     hips={0: dict(x=8, y=-9, yaw=.15, pitch=.07), 14: dict(x=5, y=-7, yaw=.05, pitch=.05), 30: dict(x=1, y=-4, z=1, yaw=-.12, pitch=.03), 48: dict(y=-3, z=1, yaw=-.12, pitch=.03), 70: dict(y=-2)},
     chest={0: (.28, .12, 0), 14: (.1, .08, 0), 30: (-.26, .05, .05), 48: (-.22, .1, .06), 70: (0, .03, 0)}, head={0: (0, .04, 0), 16: (0, .03, 0), 30: (-.2, .16, .04), 44: (-.18, .2, .04), 56: (0, .04, 0), 70: (0, .03, 0)},
     left={0: (-12, -11, dict(yaw=.38, y=2.5, toe=-.3)), 16: (-12, -11, dict(yaw=.38, y=2.5, toe=-.3)), 23: (-3, -10, dict(yaw=.25, y=5, toe=-.3)), 30: (5, -9.5, dict(yaw=.15)), 70: (4, -9.5)}, right={0: (22, 8.5), 30: (14, 9), 36: (4, 9.5, dict(y=4, toe=-.2)), 43: (-3, 9.5), 70: (-3, 9.5)},
-    sword={0: ((25, 80, 13), (.82, .55, -.15), SIDE), 12: ((22, 82, 15), (.7, .7, 0), SIDE), 20: ((17, 95, 23), (.75, .1, .65), (-.3, -.4, .85)), 25: ((17, 103, 27), (-.2, -.75, .6), (-.2, .1, 1)), 31: ((21, 98, 26), (-.68, -.7, -.15), (-.1, .1, 1)), 37: ((17, 90, 23), (-.66, -.7, -.28), (-.2, .1, 1)), 41: ((7, 82, 19), (-.5, -.82, -.26), (-.5, 0, .85)), 70: ((13, 72, 17), (.8, .4, -.2), SIDE)}, sheathed={45: 0, 51: 0}, out=((0, 1), (46, 1), (47, 0), (72, 0)),
+    sword={0: ((25, 80, 13), (.82, .55, -.15), SIDE), 12: ((22, 82, 15), (.7, .7, 0), SIDE), 20: ((17, 95, 23), (.75, .1, .65), (-.3, -.4, .85)), 25: ((17, 103, 27), (-.2, -.75, .6), (-.2, .1, 1)), 31: ((21, 98, 26), (-.68, -.7, -.15), (-.1, .1, 1)), 37: ((20, 91, 18), (-.64, -.76, .04), (-.3, .1, 1)), 41: ((14, 81, 11), (-.54, -.82, .2), (-.6, .1, .8)), 70: ((13, 72, 17), (.8, .4, -.2), SIDE)}, sheathed={45: 0, 51: 0}, out=((0, 1), (46, 1), (47, 0), (72, 0)),
     bow={0: ASIDE, 16: ASIDE, 34: ((4, 64, -27), (.8, .58, 0), (-.7, -.2, -.7)), 70: READY}, strike=1, rec=2, tail=60, end=72)
