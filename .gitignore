@@ -1,3 +1,8 @@
 node_modules
 dist
 __pycache__
+godot/game/.godot
+godot/game/art
+godot/game/sound
+*.gd.uid
+*.gdshader.uid
