@@ -9,28 +9,8 @@ He sinks and coils before each one, and holds it for a moment. Then the hips go,
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from knight import Knight
+from knight import play
 NAME = os.path.basename(sys.argv[2]).removesuffix('.ts'); MOVE = NAME.split('_')[1]
-
-
-def play(hips, chest, head, right, left, sword, end=46):
-    """hips: ahead, up, to the right, yaw, pitch, roll. chest and head: yaw, pitch, roll. Feet: ahead, to its own side, up, toes lifted, toes turned out. sword: see Knight.sword."""
-    R = Knight(sys.argv[1], NAME, end)
-    for f, (x, y, z, *turn) in hips.items(): R.hips(f, x, y, z, *turn)
-    R.ease('pelvis'); keys = sorted(hips)
-    def yaw(f): a = max(k for k in keys if k <= f); b = min(k for k in keys if k >= f); return hips[a][3] if a == b else hips[a][3] + (hips[b][3] - hips[a][3]) * (f - a) / (b - a)
-    for f, (y, p, r) in chest.items(): R.bend(f, 'spine', (y + yaw(f)) / 2, p * .6, r * .6)
-    R.ease('spine')
-    for n, line in (('chest', chest), ('head', head)):
-        for f, k in line.items(): R.bend(f, n, *k)
-        R.ease(n)
-    for s, d, feet in (('R', 1, right), ('L', -1, left)):
-        for f, (x, z, y, toe, out) in feet.items(): R.foot(f, s, x, z * d, y, -out * d, toe)
-    R.ease('foot_ik.L', 'foot_ik.R', 'shin_pole.L', 'shin_pole.R')
-    for f, k in sword.items(): R.sword(f, *k)
-    R.ease('sword', 'hand_ik.L', 'hand_ik.R', 'fore_pole.L', 'fore_pole.R', handle='AUTO')
-    R.save(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None, 12, 18, 36)
-
 
 if MOVE == 'wrath': play(
     hips={0: (0, -5, 0, -.34, 0, 0), 5: (-4, -8, .5, -.56, 0, 0), 9: (-4, -8, .5, -.56, .02, 0), 12: (4, -5, 0, .02, .04, 0), 14.5: (12, -10, 0, .36, .08, 0), 18: (15, -14, 0, .5, .12, 0), 21: (15.5, -16, 0, .52, .13, 0), 26: (14, -14, 0, .5, .12, 0), 36: (4, -8, 0, .36, .03, 0), 46: (2, -7, 0, .34, .02, 0)},

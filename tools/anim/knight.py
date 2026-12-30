@@ -10,7 +10,9 @@ BONE = Matrix.Rotation(.36, 3, 'Z')         # the game's bone for his sword lies
 
 
 class Knight(Rig):
-    def __init__(self, bones_json, name, length):
+    def __init__(self, bones_json, name, length, staff=False):
+        # Magdalene's staff: her left fist is a forearm's length further along it, toward the crook, and the game's own bone for it points along it
+        self.apart = lambda f: -14 if staff else APART; self.bone = Matrix.Rotation(math.pi / 2, 3, 'Z') if staff else BONE
         d = json.load(open(bones_json)); turned = Matrix(((0, 1, 0, 0), (-1, 0, 0, -PALM), (0, 0, 1, 0), (0, 0, 0, 1)))      # the blade runs along the hole of the fist
         d['grip'] = [v for r in turned for v in r]; own = bones_json + '.orc'; json.dump(d, open(own, 'w')); super().__init__(own, name, length); os.remove(own)
         self.pb['sword'].constraints.remove(self.held)
@@ -27,10 +29,13 @@ class Knight(Rig):
         self.sc.frame_set(math.floor(f), subframe=f % 1)
         q = Quaternion(UP, out) @ Quaternion(RIGHT, up) @ Quaternion(AHEAD, edge)
         m3 = Matrix((q @ V((0, -1, 0)), q @ AHEAD, q @ V((0, 0, 1)))).transposed(); at = self.shoulders() + V((x, y, z))
+        if self.apart(f) < 0:                # a hand far along the weapon: what it cannot reach comes nearer to it
+            l = self.at('upper.L'); most = (self.rest['fore.R'] - self.rest['upper.R']).length + (self.rest['hand.R'] - self.rest['fore.R']).length + PALM * .55
+            for _ in range(3): d = at - m3.col[1] * self.apart(f) - l; at = at - d.normalized() * max(0, d.length - most)
         m = (B @ m3).to_4x4(); m.translation = B @ at; self.pb['sword'].matrix = m; bpy.context.view_layer.update(); self.pin('sword', f, 'location', 'rotation_quaternion')
         blade = m3.col[1]; C = self.turn('chest')
         for s, d in (('R', 1), ('L', -1)):
-            goal = at - blade * (0 if s == 'R' else APART); sh = self.at(f'upper.{s}'); wrist = goal.copy(); most = (self.rest['fore.R'] - self.rest['upper.R']).length + (self.rest['hand.R'] - self.rest['fore.R']).length
+            goal = at - blade * (0 if s == 'R' else self.apart(f)); sh = self.at(f'upper.{s}'); wrist = goal.copy(); most = (self.rest['fore.R'] - self.rest['upper.R']).length + (self.rest['hand.R'] - self.rest['fore.R']).length
             for _ in range(4):
                 n = (C.transposed() @ (wrist - sh)).normalized(); e = C @ (V((.9, -.4, -.15 * d)).normalized().rotation_difference(n) @ V((-.25, -.85, .5 * d)))
                 l = min(most - .15, (wrist - sh).length); a = most / 2; w = (wrist - sh).normalized(); e = (e - w * e.dot(w)).normalized(); elbow = sh + w * l / 2 + e * math.sqrt(max(0, a * a - l * l / 4)); fore = (wrist - elbow).normalized()
@@ -45,7 +50,7 @@ class Knight(Rig):
             def whole(q, last): q = -q if last and sum(a * b for a, b in zip((q.x, q.y, q.z, q.w), last)) < 0 else q; return [round(c * 32767) for c in (q.x, q.y, q.z, q.w)]
             for n in names: row += whole(((w[self.up[n]].transposed() if self.up[n] else Matrix.Identity(3)) @ w[n]).to_quaternion(), rows and rows[-1][len(row):len(row) + 4])
             C, S, at = w['chest'], self.turn('sword'), self.at('sword'); rows.append(row); h = C.transposed() @ (at - self.at('chest')) * 256
-            hilts.append([round(h.x), round(h.y), round(h.z)] + whole((C.transposed() @ S @ BONE).to_quaternion(), hilts and hilts[-1][3:]))
+            hilts.append([round(h.x), round(h.y), round(h.z)] + whole((C.transposed() @ S @ self.bone).to_quaternion(), hilts and hilts[-1][3:]))
             for s in 'LR':
                 for k, v in ((f'wrist {s}', self.wrist(s)), (f'hand {s} off', (self.at(f'hand.{s}') - self.at(f'hand_ik.{s}')).length), (f'foot {s} off', (self.at(f'foot.{s}') - self.at(f'foot_ik.{s}')).length)):
                     if v > worst.get(k, (0, 0))[0]: worst[k] = (v, f)
@@ -59,3 +64,22 @@ class Knight(Rig):
         open(out, 'w').write(f"// Made in Blender by tools/anim/make.sh {self.name}. Do not edit it by hand.\nexport default {{ frames: {len(rows)}, strike: {strike}, rec: {rec}, tail: {tail}, data: '{pack(rows)}', hilt: '{pack(hilts)}' }};\n")
         if blend: self.sc.frame_set(0); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(blend), compress=True)
         print(out, os.path.getsize(out), 'bytes')
+
+
+def play(hips, chest, head, right, left, sword, end=46, strike=12, rec=18, tail=36, apart=None, staff=False):
+    """hips: ahead, up, to the right, yaw, pitch, roll. chest and head: yaw, pitch, roll. Feet: ahead, to its own side, up, toes lifted, toes turned out. sword: see Knight.sword."""
+    name = os.path.basename(sys.argv[2]).removesuffix('.ts'); R = Knight(sys.argv[1], name, end, staff); R.apart = apart or R.apart
+    for f, (x, y, z, *turn) in hips.items(): R.hips(f, x, y, z, *turn)
+    R.ease('pelvis'); keys = sorted(hips)
+    def yaw(f): a = max(k for k in keys if k <= f); b = min(k for k in keys if k >= f); return hips[a][3] if a == b else hips[a][3] + (hips[b][3] - hips[a][3]) * (f - a) / (b - a)
+    for f, (y, p, r) in chest.items(): R.bend(f, 'spine', (y + yaw(f)) / 2, p * .6, r * .6)
+    R.ease('spine')
+    for n, line in (('chest', chest), ('head', head)):
+        for f, k in line.items(): R.bend(f, n, *k)
+        R.ease(n)
+    for s, d, feet in (('R', 1, right), ('L', -1, left)):
+        for f, (x, z, y, toe, out) in feet.items(): R.foot(f, s, x, z * d, y, -out * d, toe)
+    R.ease('foot_ik.L', 'foot_ik.R', 'shin_pole.L', 'shin_pole.R')
+    for f, k in sword.items(): R.sword(f, *k)
+    R.ease('sword', 'hand_ik.L', 'hand_ik.R', 'fore_pole.L', 'fore_pole.R', handle='AUTO')
+    R.save(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None, strike, rec, tail)
