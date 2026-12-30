@@ -68,7 +68,7 @@ def play(end, hips, chest, head, left, right, bow, hand, held=None, every=1, loo
     for s, feet in (('L', left), ('R', right)):
         for f, (x, z, *k) in feet.items(): R.foot(f, s, x, z, **(k[0] if k else {}))
     for f, (at, *k) in bow.items():
-        R.bow(f, at, *k, raked=MOVE in ('shoot', 'star'))
+        R.bow(f, at, *k, raked=MOVE in ('shoot', 'star', 'ready'))
         for _ in range(3 if long else 0):  # hold the fist where the arm is as straight as it should be
             R.sc.frame_set(math.floor(f), subframe=f % 1); w = R.at('hand_ik.L'); at = V(at) + V((0, R.level(f, 'L', w.x, w.z, long).y - w.y, 0)); R.bow(f, at, *k, raked=False)
     R.ease('hand_ik.L', 'fore_pole.L', handle=handle)
@@ -143,3 +143,9 @@ if MOVE == 'star':
          {0: (12, -5, dict(yaw=-.7)), 12: (12, -5, dict(yaw=-.7))}, {0: (-12.5, 6, dict(yaw=-1.15)), 12: (-12.5, 6, dict(yaw=-1.15))},
          {0: arm(45, H), 1.5: arm(45.4, H - .3), 3: arm(44.9, H - .4), 6: arm(45, H), 7.5: arm(45.4, H - .3), 9: arm(44.9, H - .4), 12: arm(45, H)},
          {0: short(12), 1: short(9), 2.8: short(28), 6: short(12), 7: short(9), 8.8: short(28), 12: short(12)}, held={0: 0, 3: 1, 6: 0, 9: 1, 12: 0}, handle='AUTO')
+# ---- The bow kept ready between fights, after Legolas (the owner, 30 December 2026): the next arrow is on the string and undrawn, the bow half raised and tipped toward the ground before her, her eyes level on whoever she shot at. Her feet stay as they were when she shot. It only breathes: once in four seconds, the bow a little behind her chest.
+if MOVE == 'ready':
+    M = 240; T = range(0, M + 1, 30); br = lambda f, late=0: math.sin(TAU * (f - late) / M)
+    play(M, {f: dict(x=0, y=-1.9 + .12 * br(f), yaw=-.8, pitch=.015) for f in T}, {f: (-.82, .03 + .014 * br(f), 0) for f in T}, {f: (-.03, -.01, 0) for f in T}, {0: FL, M: FL}, {0: FR, M: FR},
+         {f: ((37.5, 79.5 + .5 * br(f, 14), -1.5), (.5, 1, .1), EL, (1, -.5, -.03)) for f in T},
+         {f: ('pull', None, (.93, -.3, -.3), (.2, 1, .05), (-.7, -.45, .6)) for f in T}, held={0: 1, M: 1}, every=6)
