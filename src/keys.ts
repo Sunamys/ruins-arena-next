@@ -1,7 +1,7 @@
 /** Which keys do what. Each action has two slots, and a key belongs to one action at a time. */
 export const ACTIONS = {
   up: ['Move forward', 'KeyW', 'ArrowUp'], down: ['Move back', 'KeyS', 'ArrowDown'], left: ['Move left', 'KeyA', 'ArrowLeft'], right: ['Move right', 'KeyD', 'ArrowRight'],
-  jump: ['Jump', 'Space', ''], dash: ['Dash', 'ShiftLeft', ''], crouch: ['Crouch', 'ControlLeft', 'KeyZ'], scores: ['Scores', 'Tab', ''], info: ['Read abilities', 'F1', ''],
+  jump: ['Jump', 'Space', ''], dash: ['Dash', 'ShiftLeft', ''], crouch: ['Crouch', 'ControlLeft', 'KeyZ'], scores: ['Scores', 'Tab', ''], info: ['Read abilities', 'F1', ''], dev: ['Developer camera', 'Backquote', ''],
   fire: ['Shoot', 'M0', ''], melee: ['Melee', 'M2', ''], block: ['Block', 'KeyF', ''], reload: ['Reload', 'KeyR', ''],
   q: ['Ability 1', 'Digit1', ''], e: ['Ability 2', 'Digit2', ''], r: ['Ability 3', 'Digit3', ''], c: ['Ultimate', 'Digit4', ''],
 } as const;

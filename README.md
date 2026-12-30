@@ -40,10 +40,11 @@ The web version is built from `main` by `.github/workflows/pages.yml`. It needs 
 | Ctrl or Z (hold) | Crouch: slower, steadier aim. During a dash: slide. While falling: drop fast |
 | 1, 2, 3 | Abilities. Using any ability or the ultimate restores 12 health and 24 block charge |
 | 4 | Ultimate |
-| R | Reload (Arthur never needs to) |
+| R | Reload (Magdalene only) |
 | F1 (hold) | Read your abilities |
 | Tab | Scores: kills, deaths, damage, healing, and Barrier, the damage your block took |
-| Esc | Pause and settings, with volume, mouse speed, game speed and key bindings |
+| Esc | Pause and settings, with volume, mouse speed, key bindings and developer mode |
+| ` (left of 1) | Developer camera, in solo matches: see your player from all sides. Mouse circles, wheel zooms, P freezes, O goes one step on, [ and ] change the speed, H hides the page |
 
 On a phone or tablet the page shows its own controls: a stick under the left thumb, look by dragging on the right, and a button for everything else. On a computer they never appear.
 

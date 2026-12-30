@@ -31,10 +31,11 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px;
 th { font: 400 16px/1.2 var(--hand); color: var(--lapis); } th, td { border-bottom-color: #b98f45; } .me td { background: var(--w-gold) center / 600px 100%; }
 
 /* In a fight: small leaves of the same book, kept to the edges and no bigger than they must be. */
-#score, #meter, #info , #feed div, #pops .assist { background: none; border: 1px solid transparent; border-radius: 0; border-image: var(--card) 124 fill / 26px / 8px stretch; }
+#score, #meter, #info , #devs, #feed div, #pops .assist { background: none; border: 1px solid transparent; border-radius: 0; border-image: var(--card) 124 fill / 26px / 8px stretch; }
 #score, #info { border-image-source: var(--plate); } #info { border-image-width: 40px; border-image-outset: 10px; padding: 14px 20px; }
 #score { top: 14px; gap: 9px; padding: 2px 14px; } #score b { font-size: 23px; font-weight: 800; } #clock { font-size: 15px; font-weight: 800; }
 #score::before, #score::after, #life::before, #life::after { content: ''; position: absolute; top: 50%; left: calc(100% + 5px); width: 46px; height: 40px; translate: 0 -50%; background: var(--finial) center / 100% 100% no-repeat; } #score::before, #life::before { left: auto; right: calc(100% + 5px); scale: -1 1; }
+/* Developer mode: its keys, small, in the corner nobody fights in. */ #devs { position: absolute; right: 18px; bottom: 18px; padding: 8px 12px; font-size: 13px; line-height: 1.45; color: var(--ink); } #devs p { margin: 0; } #devs b { display: inline-block; min-width: 20px; color: var(--rubric); } #devs[hidden] { display: none; } .bare #hud, .bare #over { visibility: hidden; }
 #feed { gap: 13px; right: 20px; top: 18px; font-size: 15px; } #feed div { border-image-width: 17px; border-image-outset: 5px; padding: 0 9px; }
 /* The Grail between the scores fills with gold as you come closer, and its rim takes the color of the side that gains. */
 #wisp { --n: 0%; width: 24px; height: 27px; filter: drop-shadow(0 0 .8px #5a4322) drop-shadow(0 0 .8px #5a4322) drop-shadow(0 0 .8px #5a4322); } #wisp.t0 { filter: drop-shadow(0 0 1px var(--us)) drop-shadow(0 0 1px var(--us)) drop-shadow(0 0 1px var(--us)); } #wisp.t1 { filter: drop-shadow(0 0 1px var(--them)) drop-shadow(0 0 1px var(--them)) drop-shadow(0 0 1px var(--them)); }
