@@ -54,7 +54,7 @@ export class Cloth {
   }
   /** Begin anew, hanging straight, for someone who has just come back or been moved. */
   drop() { this.hung = false; }
-  /** `chest` and `arms` are where the collar and the upper arms are, `solids` the body (torso, thighs, shins, feet and head) and `limbs` the arms: upper and lower left, upper and lower right. */
+  /** `chest` and `arms` are where the collar and the upper arms are, `solids` the body (torso, thighs, shins, feet and head) and `limbs` the arms (upper and lower left, upper and lower right) and whatever else pushes the cloak. */
   step(dt: number, w: Weather, chest: T.Matrix4, arms: [T.Matrix4, T.Matrix4], solids: Rod[], limbs: Rod[]) {
     const p = this.at, v = this.v, was = this.was, goal = this.goal, from = this.from, { at: rest, held, arm } = this.net, S = this.stuff, all = [...solids, ...limbs], V = [w.vx, w.vy, w.vz] as const, { near, long, give, a: ta, b: tb } = this, up = CHEST[this.cls], C = chest.elements;
     for (let i = 0; i < KNOTS; i++) { if (!held[i] && this.hung) continue; const o = i * 3, x = rest[o]!, y = rest[o + 1]! - up.y, z = rest[o + 2]!, side = z < 0 ? 0 : 1, k = arm[i]!, A = arms[side].elements, ay = rest[o + 1]! - up.arm, az = z - (side ? up.sh : -up.sh); for (let e = 0; e < 3; e++) goal[o + e] = (1 - k) * (C[e]! * x + C[4 + e]! * y + C[8 + e]! * z + C[12 + e]!) + k * (A[e]! * x + A[4 + e]! * ay + A[8 + e]! * az + A[12 + e]!); }
@@ -98,14 +98,16 @@ export class Cloth {
     // Between the legs it hangs from one to the other.
     for (const j of [2, 4]) { const A = R[j]!, B = R[j + 1]!, qa = (A.a.y - y) / (A.a.y - A.b.y || 1), qb = (B.a.y - y) / (B.a.y - B.b.y || 1); if (qa < 0 || qa > 1 || qb < 0 || qb > 1) continue; const az = A.a.z + (A.b.z - A.a.z) * qa, bz = B.a.z + (B.b.z - B.a.z) * qb; if (z <= Math.min(az, bz) || z >= Math.max(az, bz)) continue; const q = (z - az) / (bz - az), back = (A.a.x + (A.b.x - A.a.x) * qa) * (1 - q) + (B.a.x + (B.b.x - B.a.x) * qb) * q - A.r * 0.75 - thick; if (x > back) { x = Math.max(back, x - 1.4); hit = true; } }
     // It lies over an arm from behind or outside. What has slipped past in front is let go.
-    for (let j = 9; j < R.length; j++) { if (y < BOX[j * 4]! || y > BOX[j * 4 + 1]! || z < BOX[j * 4 + 2]! || z > BOX[j * 4 + 3]!) continue; const s = R[j]!, r = s.r + thick; nearest(s, x, y, z); const dx = x - K.x, dy = y - K.y, dz = z - K.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d >= r || d < 0.01) continue; if (dx > 0.35 * d && dz * (j < 11 ? -1 : 1) < 0.5 * d) continue; const f = r / d; x = K.x + dx * f; y = K.y + dy * f; z = K.z + dz * f; hit = true; }
+    /* The first row under Magdalene's collar goes with her shoulder already, and trembled when the arm pushed it as well. */ if (this.cls !== 'human' || this.net.held[i]! < 0.9) for (let j = 9; j < R.length; j++) { if (j === 13) continue; if (y < BOX[j * 4]! || y > BOX[j * 4 + 1]! || z < BOX[j * 4 + 2]! || z > BOX[j * 4 + 3]!) continue; const s = R[j]!, r = s.r + thick; nearest(s, x, y, z); const dx = x - K.x, dy = y - K.y, dz = z - K.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d >= r || d < 0.01) continue; if (dx > 0.35 * d && dz * (j < 11 ? -1 : 1) < 0.5 * d) continue; const f = r / d; x = K.x + dx * f; y = K.y + dy * f; z = K.z + dz * f; hit = true; }
+    // A staff held level at her side lies outside the cloak and presses it to her.
+    { const s = R[13]; if (s && Math.abs(s.a.y - s.b.y) < 0.5 * Math.abs(s.a.x - s.b.x)) { const q = (x - s.a.x) / (s.b.x - s.a.x || 1), at = s.a.z + (s.b.z - s.a.z) * q - s.r - thick, high = Math.abs(y - s.a.y - (s.b.y - s.a.y) * q); if (q > -0.25 && q < 1.05 && high < 5 && z > at && z < at + 22) { z = Math.max(at, z - 0.7); hit = true; } } }
     if (w.ground) { const d = 1.6 - (MIDDLE - x * w.gx - (y - MIDDLE) * w.gy); if (d > 0) { x -= w.gx * d; y -= w.gy * d; hit = true; } }
     if (!hit) return; const mx = x - x0, my = y - y0, mz = z - z0, m = Math.hypot(mx, my, mz), far = m > 1.2 ? 1 - 1.2 / m : 0; p[o] = x; p[o + 1] = y; p[o + 2] = z; /* Pushed out of something, it is not thrown; and it rubs along what it lies on. */ was[o]! += mx * far; was[o + 1]! += my * far; was[o + 2]! += mz * far; for (let k = 0; k < 3; k++) was[o + k]! += (p[o + k]! - was[o + k]!) * 0.08;
   }
   /** Turn the bones of the cloak with the cloth. */
   pose(bones: T.Bone[]) { const p = this.at, A = this.axes, B = AXES; for (let i = 0; i < KNOTS; i++) { const turned = this.frame(p, i, B, 0), m = bones[i]!.matrix.elements, o = i * 9; if (turned) for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) m[c * 4 + r] = B[r]! * A[o + c]! + B[3 + r]! * A[o + 3 + c]! + B[6 + r]! * A[o + 6 + c]!; m[12] = p[i * 3]!; m[13] = p[i * 3 + 1]!; m[14] = p[i * 3 + 2]!; bones[i]!.matrixWorldNeedsUpdate = true; } }
 }
-/** The room each rod takes up: lowest and highest y and z. */ const BOX = new Float64Array(13 * 4);
+/** The room each rod takes up: lowest and highest y and z. */ const BOX = new Float64Array(15 * 4);
 const AXES = new Float64Array(9), K = new T.Vector3();
 /** Half as high as someone upside down (`stand` in `src/body.ts` tips people over about it). */ const MIDDLE = 63.5;
 /** Where the chest and the arms are on someone who stands straight. */ const CHEST = { orc: { y: 71, arm: 80.5, sh: 15 }, elf: { y: 62, arm: 71.5, sh: 15 }, human: { y: 69, arm: 82.73, sh: 8.7 } };
