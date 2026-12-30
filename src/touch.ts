@@ -35,7 +35,7 @@ const NAMES: Partial<Record<Doing, string>> = { fire: 'Shoot', melee: 'Melee', j
 /** The buttons of a class: its abilities, block and dash come from the page, which keeps their cooldowns, and the rest are painted here. Arthur does all with his sword. */
 export function lay(cls: Cls, keys: [Action, HTMLElement][]) {
   release(); box.querySelectorAll('[data-a]').forEach(e => e.remove()); const make = (a: Doing, art: HTMLCanvasElement) => { const b = document.createElement('div'); b.setAttribute('role', 'button'); b.setAttribute('aria-label', NAMES[a] ?? a); b.append(art); return [a, b] as [Doing, HTMLElement]; }, plain = (a: Tool & Doing) => make(a, tool(a));
-  for (const [a, el] of [...keys, make('fire', icon(cls, 'shot')), ...(cls === 'orc' ? [] : [plain('melee'), plain('reload')]), plain('jump'), plain('crouch'), plain('pause'), plain('scores'), plain('info')] as [Doing, HTMLElement][]) { el.dataset.a = a; box.append(el); }
+  for (const [a, el] of [...keys, make('fire', icon(cls, 'shot')), ...(cls === 'orc' ? [] : cls === 'elf' ? [plain('melee')] : [plain('melee'), plain('reload')]), plain('jump'), plain('crouch'), plain('pause'), plain('scores'), plain('info')] as [Doing, HTMLElement][]) { el.dataset.a = a; box.append(el); }
 }
 /** How to play, in words for fingers. */
 export const LESSONS: [string, string[]][] = [

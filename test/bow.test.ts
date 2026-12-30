@@ -11,7 +11,7 @@ const her = (o: Partial<Unit> = {}) => { const u = bystander('elf', { ammo: 9, .
 test('nothing of her jumps from standing to walking, running, shooting and back', () => {
   const { b, run } = her(), watch = { pelvis: b.pelvis, chest: b.chest, head: b.head, kneeL: b.shin[0], kneeR: b.shin[1], elbowL: b.fore[0], elbowR: b.fore[1], handL: b.hand[0], handR: b.hand[1] }, was: Record<string, T.Vector3> = {}, most: Record<string, number> = {}; let on = false;
   const see = () => { for (const [k, o] of Object.entries(watch)) { const p = at(o); if (on && was[k]) most[k] = Math.max(most[k] ?? 0, p.distanceTo(was[k]!)); was[k] = p; } }; run(1, {}, see); on = true;
-  run(0.8, { vx: 115 }, see); run(0.8, { vx: 270 }, see); for (let i = 0; i < 3; i++) run(CD, { fireCd: CD }, see); run(0.8, { vx: 0 }, see); for (let i = 0; i < 2; i++) run(CD, { fireCd: CD }, see); run(1.7, { reload: 1.6 }, see); run(1.2, { volley: 1.08 }, see); run(0.6, { vx: -190 }, see); run(3, { vx: 0 }, see);
+  run(0.8, { vx: 115 }, see); run(0.8, { vx: 270 }, see); for (let i = 0; i < 3; i++) run(CD, { fireCd: CD }, see); run(0.8, { vx: 0 }, see); for (let i = 0; i < 2; i++) run(CD, { fireCd: CD }, see); run(1.2, { volley: 1.08 }, see); run(0.6, { vx: -190 }, see); run(3, { vx: 0 }, see);
   for (const [k, d] of Object.entries(most)) assert.ok(d < (k.startsWith('hand') || k.startsWith('elbow') ? 17 : k.startsWith('knee') ? 12 : 4), `${k} went ${d.toFixed(1)} in one frame: ${JSON.stringify(most)}`);
 });
 test('at full draw the arrow lies on the line it will fly, wherever she looks and however she goes', () => {

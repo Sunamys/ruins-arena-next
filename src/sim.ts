@@ -53,14 +53,14 @@ export const WISP = { reach: 340, touch: 60, gain: 0.8, /** The same for one per
 export const nearness = (u: Unit, w: { x: number; y: number }) => u.alive && !u.out ? Math.max(0, Math.min(1, 1 - (Math.hypot(dist(u, w), Math.max(0, Math.abs(u.z + 40 - WISP.high) - 60)) - WISP.touch) / (WISP.reach - WISP.touch))) ** 1.5 : 0;
 
 export interface Ability { name: string; text: string;  cd: number; cast: number }
-export interface ClassDef { name: string; role: string; hp: number; speed: number; gun: { name: string; dmg: number; cd: number; range: number; speed: number; spread: number; mag: number; reload: number; /** Full damage up to `near`, then down to the share `least` at the end of its range. */ fade?: { near: number; least: number }; /** It is a beam: it strikes everyone in line at once, right across the map, as thick as `size`, and heals friends for `heal`. */ beam?: { heal: number; size: number }; /** It is a sword, not a gun: shooting is melee, nothing is loaded, and the blows throw wind (`WIND`). */ cuts?: boolean; /** What the page of abilities says of it. */ about?: { name: string; text: string }}; kit: Record<Slot, Ability> }
+export interface ClassDef { name: string; role: string; hp: number; speed: number; gun: { name: string; dmg: number; cd: number; range: number; speed: number; spread: number; mag: number; reload: number; /** It never runs out, so there is nothing to reload. */ endless?: boolean; /** Full damage up to `near`, then down to the share `least` at the end of its range. */ fade?: { near: number; least: number }; /** It is a beam: it strikes everyone in line at once, right across the map, as thick as `size`, and heals friends for `heal`. */ beam?: { heal: number; size: number }; /** It is a sword, not a gun: shooting is melee, nothing is loaded, and the blows throw wind (`WIND`). */ cuts?: boolean; /** What the page of abilities says of it. */ about?: { name: string; text: string }}; kit: Record<Slot, Ability> }
 export const CLASSES: Record<Cls, ClassDef> = {
   orc: { name: 'Arthur', role: 'King who leads the charge and holds the line', hp: 510, speed: 252,
     gun: { name: 'Excalibur', dmg: 40 * HARM, cd: 0.5, range: 560, speed: 1150, spread: 0, mag: 8, reload: 1.6, fade: { near: 240, least: 0.6 }, cuts: true, about: { name: 'Cutting wind', text: 'Each cut also throws a blade of wind. Hit with the very tip of the sword to land both.' } },
     kit: { q: { name: 'Hengroen', text: 'Charge on your horse and throw enemies ahead of you. Look to steer, jump to leap.', cd: 13, cast: 0 }, e: { name: 'Lady of the Lake', text: 'A pool that pulls enemies to its middle and holds them.', cd: 12, cast: 0.25 }, r: { name: 'Sword in the Stone', text: 'Raise a stone that blocks shots and can be climbed. Press again to draw Excalibur: for 7 seconds your attacks are golden and stronger.', cd: 16, cast: 0.3 }, c: { name: 'Round Table', text: 'Ultimate. A large, strong shield round you for 8 seconds. Friends inside slowly heal.', cd: 0, cast: 0.5 } } },
   elf: { name: 'Lilith', role: 'Hunter who picks when to fight', hp: 380, speed: 289,
-    gun: { name: 'Moonwood bow', dmg: 78 * HARM, cd: 0.6, range: 980, speed: 2500, spread: 0.012, mag: 9, reload: 1.6 },
-    kit: { q: { name: 'Vanish', text: 'Go unseen for 4 seconds. Melee from hiding hits harder.', cd: 16, cast: 0 }, e: { name: 'Venom shot', text: 'Poisons an enemy, slows them and puts them to sleep. Damage wakes them.', cd: 9, cast: 0 }, r: { name: 'Moonwheel', text: 'A spinning kick that stuns everyone around you. Crouching avoids it.', cd: 14, cast: 0.3 }, c: { name: 'Starfall', text: 'Ultimate. A second of rapid bolts that pierce everyone in line.', cd: 0, cast: 0.4 } } },
+    gun: { name: 'Moonwood bow', dmg: 78 * HARM, cd: 0.6, range: 980, speed: 2500, spread: 0.012, mag: 9, reload: 0, endless: true },
+    kit: { q: { name: 'Vanish', text: 'Go unseen for 4 seconds. Melee from hiding hits harder.', cd: 16, cast: 0 }, e: { name: 'Venom shot', text: 'Shoot an arrow that poisons an enemy, slows them and puts them to sleep. Damage wakes them.', cd: 9, cast: 0 }, r: { name: 'Moonwheel', text: 'A spinning kick that stuns everyone around you. Crouching avoids it.', cd: 14, cast: 0.3 }, c: { name: 'Starfall', text: 'Ultimate. A second of rapid bolts that pierce everyone in line.', cd: 0, cast: 0.4 } } },
   human: { name: 'Magdalene', role: 'Healer who slows and disables enemies', hp: 380, speed: 272,
     gun: { name: 'Shepherd’s Light', dmg: 40 * HARM, cd: 0.55, range: 3200, speed: 6000, spread: 0, mag: 12, reload: 1.6, beam: { heal: 27, size: 5 }, about: { name: 'Lance of light', text: 'A beam across the whole map. Hurts enemies and heals friends, even through stones.' } },
     kit: { q: { name: 'Double-edged Faith', text: 'A blade of light across the whole map. It hurts friends too, and no block stops it.', cd: 5, cast: 1.1 }, e: { name: 'Pray', text: 'Heal a friend, or yourself, and remove bad effects.', cd: 5, cast: 1.4 }, r: { name: 'Dark Night', text: 'Leaves an enemy helpless for 3 seconds, even through a block. Damage frees them.', cd: 15, cast: 1.2 }, c: { name: 'Final Dawn', text: 'Ultimate. A slowly widening ring that fully heals friends and kills enemies. Jump over it, or block at the last moment.', cd: 0, cast: 0.9 } } },
@@ -97,7 +97,7 @@ export const windUp = (u: Unit) => heft(u)?.wind ?? MELEE[u.melee!.kind].wind;
 export const recovery = (m: { kind: 'light' | 'heavy'; power?: number }) => MELEE[m.kind].rec + SMASH.rec * (m.power ?? 0);
 /** The Elf's poison: for `time` seconds the target loses this share of their speed and the Elf gains it. Several targets at once do not add up. The bolt also puts them to sleep for `sleep` seconds, unless a block is up; any damage but the poison's wakes them. */
 /** `heal` is what healing is worth while poisoned. With a deep wound as well, only the stronger cut counts. */
-export const VENOM = { heal: 0.75, time: 8, steal: 0.15, bite: 7 * HARM, /** Long enough to fully charge a melee (1.7 s from the key press) and land it. */ sleep: 2.5 };
+export const VENOM = { /** What the arrow itself does. */ dmg: 18, heal: 0.75, time: 8, steal: 0.15, bite: 7 * HARM, /** Long enough to fully charge a melee (1.7 s from the key press) and land it. */ sleep: 2.5 };
 /** The Elf's ultimate: `n` bolts, one every `gap` seconds, wherever she aims. They go through people and blocks, and `size` is how much wider than a bullet each one hits. It has the highest burst damage in the game, so keep `n * dmg` above anything else that lands in a second. */
 export const STAR = { n: 12, gap: 0.09, dmg: 45 * HARM, speed: 2200, range: 1100, size: 11, walk: 0.7, /** Its bolts stop at a block, and wear it down by this share of their damage. */ block: 0.5 };
 /** Seconds an air attack that bounces off a raised block leaves its owner on the ground. Always the same: it neither wears off nor counts towards the wearing off of other crowd control. */
@@ -236,6 +236,8 @@ export const FOOT = 40 * 0.3048 / 100, SIZE: Record<Cls, number> = { orc: 6 * FO
 export const tall = (u: Unit) => SIZE[u.cls] * (u.slide > 0 ? 50 : u.low ? 68 : 100);
 /** The shield shrinks as its charge runs down, and covers less for teammates. */
 export const guard = (u: Unit) => u.ward > 0 ? 0.8 : 0.6 + 0.4 * u.stam;
+/** Lilith's Venom shot is an arrow like any other, so waiting for the string is no spell: she draws, runs and aims as always. */
+export const nocks = (u: Unit, s: Slot) => u.cls === 'elf' && s === 'e';
 export const muzzle = (u: Unit) => u.z + SIZE[u.cls] * (u.slide > 0 ? 32 : u.low ? 42 : 57);
 /** Held block, run like a Melee shield: it soaks up `hp` points of damage, one for one, and then breaks. Holding it also leaks slowly (`leak` seconds from full to empty). It recharges only while lowered (`refill` seconds from empty).
  *  Breaking means `stun` seconds helpless, taking `hurt` times the damage, and starting again from the `back` share of the charge. `stam` on a unit is the share left, 0 to 1.
@@ -480,11 +482,11 @@ export class Match {
     if (u.cast) { u.cast.t += DT;  u.cast.tx = i.tx; u.cast.ty = i.ty; if (u.cast.t >= u.cast.dur) { const k = u.cast; u.cast = null; this.resolve(u, k.slot, k.tx, k.ty); } }
     // Gun
     if (u.reload > 0) { u.reload -= DT; if (u.reload <= 0) { u.reload = 0; u.ammo = c.gun.mag; } }
-    else if ((edge('reload') && u.ammo < c.gun.mag) || u.ammo <= 0) u.reload = c.gun.reload;
+    else if (!c.gun.endless && ((edge('reload') && u.ammo < c.gun.mag) || u.ammo <= 0)) u.reload = c.gun.reload;
     if (i.fire && !busy && !u.cast && !u.melee && u.reload <= 0 && u.fireCd <= 0 && u.ammo > 0) {
-      const g = c.gun; u.ammo--; u.fireCd = g.cd; u.stealth = 0; u.safe = 0;
+      const g = c.gun; if (!g.endless) u.ammo--; u.fireCd = g.cd; u.stealth = 0; u.safe = 0;
       if (g.beam) this.lance(u, g.dmg, g.beam.heal, g.range, g.beam.size); else /* An arrow strays a little to every side. */ this.shoot(u, 'gun', (this.rnd() + this.rnd() - 1) * g.spread * bloom(u), g.speed * (0.96 + this.rnd() * 0.08), g.range, g.dmg, (this.rnd() + this.rnd() - 1) * g.spread * 0.6);
-      if (u.cls === 'elf') { u.vx -= Math.cos(u.aim) * 60; u.vy -= Math.sin(u.aim) * 60; } else { u.vx -= Math.cos(u.aim) * 30; u.vy -= Math.sin(u.aim) * 30; }
+      if (u.cls === 'elf') this.recoil(u); else { u.vx -= Math.cos(u.aim) * 30; u.vy -= Math.sin(u.aim) * 30; }
       this.events.push({ type: 'shot', id: u.id, x: u.x + Math.cos(u.aim) * 34, y: u.y + Math.sin(u.aim) * 34, aim: u.aim });
     }
   }
@@ -557,6 +559,8 @@ export class Match {
     const f = floorAt(u.x, u.y, u.z); if (!u.air) { if (u.z > f + 12) { u.air = true; u.vz = 0; } else { u.z = f; return; } }
     u.vz = Math.max(u.fast ? -JUMP.fast : -JUMP.fall, u.vz - (u.airT > 0 || hangs(u) ? 0 : JUMP.gravity * (u.ride > 0 ? WALLWAVE.gravity : 1)) * DT); const roof = roofAt(u.x, u.y, u.z) - tall(u); u.z += u.vz * DT; if (u.vz > 0 && u.z > roof) { u.z = Math.max(f, roof); u.vz = 0; } const g = floorAt(u.x, u.y, Math.max(u.z, u.z - u.vz * DT)); if (u.vz <= 0 && u.z <= g) { this.events.push({ type: 'land', id: u.id, v: -u.vz }); u.z = g; u.vz = 0; u.air = u.fast = false; u.jumps = 1; u.kicked = -1; u.rode = false; u.ride = 0; u.land = 0.12; if (u.flung > 0) this.crash(u, 0, 0); if (u.skim > 0 && this.free(u)) { u.skim = 0; u.wave = 1; u.dashT = 0; u.cd.dash = 0; this.events.push({ type: 'wave', id: u.id }); } }
   }
+  /** The bow pushes back as an arrow leaves it. */
+  private recoil(u: Unit) { u.vx -= Math.cos(u.aim) * 60; u.vy -= Math.sin(u.aim) * 60; }
   private deny(u: Unit, why: string) { if (!u.bot) this.events.push({ type: 'deny', id: u.id, why }); }
   /** Fire where the fighter aims, `side` radians off to one side and `up` radians above. Speed and range are along the shot, so they are the same at every angle. */
   private shoot(u: Unit, kind: Shot['kind'], side: number, speed: number, range: number, dmg: number, up = 0, alt = false) {
@@ -582,7 +586,8 @@ export class Match {
     if (s === 'q' && u.cls === 'orc' && u.root > 0) return this.deny(u, 'Rooted');
     if (s === 'r' && u.cls === 'human' && !this.pick(u, i.tx, i.ty)) return this.deny(u, 'Aim at an enemy');
     if (s === 'r' && u.cls === 'orc' && !this.plot(u, i.tx, i.ty)) return this.deny(u, 'No room here');
-    u.gcd = GCD; if (a.cast) { u.cast = { slot: s, t: 0, dur: s === 'r' && u.cls === 'elf' && u.air ? WHEEL.quick : a.cast, tx: i.tx, ty: i.ty }; u.stealth = 0; } else this.resolve(u, s, i.tx, i.ty);
+    /* The poisoned arrow is the next one off her string: at once if it is drawn, or as soon as it is. */ const wait = nocks(u, s) ? u.fireCd : s === 'r' && u.cls === 'elf' && u.air ? WHEEL.quick : a.cast;
+    u.gcd = GCD; if (wait) { u.cast = { slot: s, t: 0, dur: wait, tx: i.tx, ty: i.ty }; u.stealth = 0; } else this.resolve(u, s, i.tx, i.ty);
   }
   /** The stone Arthur has raised, once it is up and while he can still get to the sword. */
   waiting(u: Unit): Field | null { return u.cls !== 'orc' ? null : this.fields.find(f => f.kind === 'slab' && f.by === u.id && SLAB.time - f.t >= SLAB.rise && f.t > SLAB.sink + 0.1 && dist(f, u) <= CLAIM.range) ?? null; }
@@ -623,9 +628,9 @@ export class Match {
     if (u.cls === 'orc') {
       if (s === 'q') { u.rush = RIDE.time; u.rushDir = u.aim; u.squat = u.spun = 0; } else if (s === 'e') this.well(u, tx, ty); else if (s === 'c') { u.ultT = GREAT.time; u.stam = 1; } else this.raise(u, spot!);
     } else if (u.cls === 'elf') {
-      if (s === 'q') { u.stealth = 4; u.venom = u.bleed = 0; } else if (s === 'e') this.shoot(u, 'venom', 0, 1300, 800, 18);
+      if (s === 'q') { u.stealth = 4; u.venom = u.bleed = 0; } else if (s === 'e') { const g = def(u).gun; this.shoot(u, 'venom', 0, g.speed, g.range, VENOM.dmg); u.fireCd = g.cd; u.stealth = 0; this.recoil(u); this.events.push({ type: 'shot', id: u.id, x: u.x + Math.cos(u.aim) * 34, y: u.y + Math.sin(u.aim) * 34, aim: u.aim }); }
       else if (s === 'r') { u.spin = WHEEL.time; u.spun = 0; if (u.air) { u.vz = Math.max(u.vz, WHEEL.lift); u.fast = false; } this.events.push({ type: 'sweep', id: u.id }); }
-      else { u.volley = STAR.n * STAR.gap; u.reload = 0; }
+      else u.volley = STAR.n * STAR.gap;
     } else if (s === 'q') this.faith(u, u.x, u.y, u.aim);
     else if (s === 'e') { const o = this.units.filter(q => q.team === u.team && q.alive && q !== u && dist(q, { x: tx, y: ty }) < 130 && dist(q, u) < 620 && sees(u, q)).sort((p, q) => dist(p, { x: tx, y: ty }) - dist(q, { x: tx, y: ty }))[0] ?? u, c = def(o), clean = this.cleanse(o), h = Math.min(MEND, c.hp - o.hp); o.hp += h; u.healed += h; if (o !== u) (this.aid[o.id] ??= [])[u.id] = this.time; this.events.push({ type: 'heal', id: o.id, by: u.id, n: Math.round(h), holy: true, ...(clean ? { clean } : {}) }); }
     else if (s === 'r') { this.cc(hexed!, 'hex', 3); (this.harm[hexed!.id] ??= [])[u.id] = this.time; }
@@ -865,7 +870,7 @@ export class Match {
       let sp = free && u.root <= 0 && l > 0.1 ? c.speed : 0; const along = dx * Math.cos(u.aim) + dy * Math.sin(u.aim);
       sp *= 0.84 + 0.16 * along; // walking backwards is slower
       if (u.low) sp *= SLIDE.walk; const running = free && !u.low && sp > 0 && along > -0.3 && !u.cast && !u.melee && !u.pOn && u.slow <= 0; u.flow = running ? Math.min(1, u.flow + DT / FLOW.build) : Math.max(0, u.flow - DT * FLOW.fade); if (u.fireCd > 0) u.flow = Math.max(0, u.flow - DT * 0.9); sp *= 1 + FLOW.speed * u.flow;
-      if (u.slow > 0) sp *= 0.5; if (u.venom > 0) sp *= 1 - VENOM.steal; if (this.thief(u)) sp *= 1 + VENOM.steal; if (u.cast) sp *= 0.35; if (u.volley > 0) sp *= STAR.walk; if (u.spin > 0) sp *= WHEEL.walk; if (u.pOn) sp *= 0.5; if (u.melee) sp *= u.melee.kind === 'light' ? /* Arthur's quick blows are his shot too, so they hardly slow him. */ u.cls === 'orc' ? 0.9 : 0.7 : u.melee.phase === 'wind' || u.cls === 'elf' ? SMASH.walk : 0.35; if (u.stealth > 0) sp *= 1.2; if (u.ultT > 0) sp *= 1.25;
+      if (u.slow > 0) sp *= 0.5; if (u.venom > 0) sp *= 1 - VENOM.steal; if (this.thief(u)) sp *= 1 + VENOM.steal; if (u.cast && !nocks(u, u.cast.slot)) sp *= 0.35; if (u.volley > 0) sp *= STAR.walk; if (u.spin > 0) sp *= WHEEL.walk; if (u.pOn) sp *= 0.5; if (u.melee) sp *= u.melee.kind === 'light' ? /* Arthur's quick blows are his shot too, so they hardly slow him. */ u.cls === 'orc' ? 0.9 : 0.7 : u.melee.phase === 'wind' || u.cls === 'elf' ? SMASH.walk : 0.35; if (u.stealth > 0) sp *= 1.2; if (u.ultT > 0) sp *= 1.25;
       const v = Math.hypot(u.vx, u.vy), // A raised block plants the feet: the dash stops where it ends, or early if you pull back against it.
         rate = u.pOn && v > sp + 30 && (u.dashT <= 0 || dx * u.vx + dy * u.vy < -0.3 * v) ? BLOCK.brake : u.dashT > 0 ? 300 : v > sp + 30 && sp && free && !u.pOn && (u.squat > 0 || u.land > 0) ? 0 : v > sp + 30 ? (sp && u.flow > 0.3 ? FLOW.carry : FLOW.spill) : sp ? FLOW.start : FLOW.stop, tx = dx * sp, ty = dy * sp, ex = tx - u.vx, ey = ty - u.vy, e = Math.hypot(ex, ey), k = Math.min(1, rate * DT / (e || 1)); u.vx += ex * k; u.vy += ey * k;
     }

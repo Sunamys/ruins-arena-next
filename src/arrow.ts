@@ -39,11 +39,11 @@ export class Arrow {
     for (const [g, m] of made.solid) { const o = new T.Mesh(g, m); o.castShadow = true; this.body.add(o); }
     const mat = () => wet({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide }, 0.3); this.light = new T.Mesh(made.wash, mat()); this.wound = new T.Mesh(made.threads, mat()); this.g.add(this.body, this.light, this.wound);
   }
-  /** Lay it with its point at a place, flying along `yaw` and up by `rise`. `gone` is how far it has flown, `k` how big she is drawn, `star` an arrow of Starfall, and `foe` one that means harm to whoever is looking. */
-  fly(x: number, y: number, z: number, yaw: number, rise: number, gone: number, k: number, star: boolean, foe: boolean) {
-    const big = k * (star ? 1.2 : 1), fat = star ? 3.4 : 2, long = Math.min(star ? 190 : 130, Math.max(1, gone - 30)); this.g.visible = true; this.g.position.set(x, y, z); this.g.rotation.set(0, -yaw, Math.atan(rise));
+  /** Lay it with its point at a place, flying along `yaw` and up by `rise`. `gone` is how far it has flown, `k` how big she is drawn, `kind` which arrow it is, and `foe` one that means harm to whoever is looking. */
+  fly(x: number, y: number, z: number, yaw: number, rise: number, gone: number, k: number, kind: 'plain' | 'star' | 'venom', foe: boolean) {
+    const star = kind === 'star', ill = kind === 'venom', big = k * (star ? 1.2 : 1), fat = star ? 3.4 : 2, long = Math.min(star ? 190 : 130, Math.max(1, gone - 30)); this.g.visible = true; this.g.position.set(x, y, z); this.g.rotation.set(0, -yaw, Math.atan(rise));
     /* A little stouter than on the string, or it would be lost at this speed. */ this.body.scale.set(big, big * 2.3, big * 2.3); this.body.rotation.x = gone * 0.045; const nock = -(LONG - 2) * big;
     this.light.position.x = nock; this.light.scale.set(long, fat, fat); this.wound.position.x = nock; this.wound.scale.set(long, fat, fat); this.wound.rotation.x = gone * 0.045;
-    this.light.material.color.set(foe ? '#ff9468' : '#ffffff'); this.wound.material.color.set(foe ? '#ff7a4a' : '#ffffff');
+    this.light.material.color.set(ill ? '#c9f04e' : foe ? '#ff9468' : '#ffffff'); this.wound.material.color.set(ill ? '#8fd03a' : foe ? '#ff7a4a' : '#ffffff');
   }
 }

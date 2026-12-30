@@ -11,10 +11,9 @@ import lilithWalk from './acts/lilith_walk.ts';
 import lilithRun from './acts/lilith_run.ts';
 import lilithShoot from './acts/lilith_shoot.ts';
 import lilithStar from './acts/lilith_star.ts';
-import lilithFetch from './acts/lilith_fetch.ts';
 import lilithAway from './acts/lilith_away.ts'; import lilithFall from './acts/lilith_fall.ts'; import lilithRise from './acts/lilith_rise.ts'; import lilithSmite from './acts/lilith_smite.ts'; import lilithThrust from './acts/lilith_thrust.ts'; import lilithDraw from './acts/lilith_draw.ts';
 import arthurWrath from './acts/arthur_wrath.ts'; import arthurRise from './acts/arthur_rise.ts'; import arthurCross from './acts/arthur_cross.ts'; import arthurMiddle from './acts/arthur_middle.ts';
-import { blowOf, heft, windUp, veer, type Way, CLAIM, STAR, SIZE, CLASSES, floorAt, MELEE, WHIRL, WHEEL, VAULT, WAYS, climbTime, recovery, turn, type Cls, type Unit } from './sim.ts';
+import { blowOf, heft, windUp, veer, type Way, CLAIM, STAR, SIZE, CLASSES, floorAt, MELEE, WHIRL, WHEEL, VAULT, WAYS, climbTime, recovery, turn, type Cls, type Unit, nocks } from './sim.ts';
 /** How a fighter's body moves. No graphics in here, so the tests can measure it: `src/world.ts` hangs the painted skin on these bones and `src/view.ts` calls `step` once a frame.
  *  Every pose is a set of targets for the whole body (`Pose`), and springs carry the body between them, so weight runs on through a move and settles. The walk is laid over the top. Hands and feet are given places, and the elbows and knees are worked out from them.
  *  Bones face +X with Y up and +Z on their right. Angles: yaw turns left, pitch bends forward, roll leans right, all measured from the way the fighter faces. */
@@ -92,7 +91,7 @@ const ARMS = [new T.Matrix4(), new T.Matrix4()];
 /** On phones and tablets nobody's hair swings or blows about, as the owner asked: it only goes with the head, and still stays out of the back. */ export const stiff = { hair: false };
 /** Arthur's quick cuts straight ahead, in the order of `form`, made in Blender too. */ const QUICK = [arthurWrath, arthurRise, arthurCross, arthurMiddle].map(unpack);
 /** The movements made in Blender (`acts.ts`). */ const DRAWN = unpack(lilithDraw), FALL = unpack(lilithFall), LIFT = unpack(lilithRise), THRUST = unpack(lilithThrust), SMITE = unpack(lilithSmite), AWAY = unpack(lilithAway), LIMB = Object.fromEntries(LIMBS.map((k, i) => [k, i])) as Record<typeof LIMBS[number], number>;
-/** How she stands, walks and runs, and how she shoots, as Olympic archers do (`tools/anim/lilith_bow.py`). */ const STAND = unpack(lilithStand), WALK = unpack(lilithWalk), RUN = unpack(lilithRun), SHOOT = unpack(lilithShoot), VOLLEY = unpack(lilithStar), FETCH = unpack(lilithFetch); /** How many frames an act lasts. */ const lasts = (a: { frames: number; every?: number }) => (a.frames - 1) * (a.every ?? 1);
+/** How she stands, walks and runs, and how she shoots, as Olympic archers do (`tools/anim/lilith_bow.py`). */ const STAND = unpack(lilithStand), WALK = unpack(lilithWalk), RUN = unpack(lilithRun), SHOOT = unpack(lilithShoot), VOLLEY = unpack(lilithStar); /** How many frames an act lasts. */ const lasts = (a: { frames: number; every?: number }) => (a.frames - 1) * (a.every ?? 1);
 /** The string at rest, from where the middle of the bow is counted, and where an arrow lies on the grip. */ export const BRACE = 7; /** Where the string is tied near the tips of the bow, how far above the grip; and where its limbs begin to bend. */ export const NOCK = 40.9, LIMB_AT = 11; const REST = new T.Vector3(20, 1.4, 0.6);
 /** Where the bow is held, from the string, and the hole of her closed fist, from the wrist (her right). */ const BOWED = new T.Vector3(20, 0, -1.5), HOLE = new T.Vector3(0.2, -6.6, -1.3); /** The same of Magdalene's. */ const CLASP = new T.Vector3(0.2, -4.1, -1.25);
 /** How far behind the middle of her chest the braid lies. */ const BACK = 7.4;
@@ -128,15 +127,15 @@ export class Motion {
   poise = new Player(); shot = new Player(); private gait = new Player(); private other = new Player(); /** What her speed and her turns add to how she leans. */ private sways = { pw: 0, pt: 0, pr: 0, cw: 0, ct: 0, cr: 0, hw: 0, ht: 0, hr: 0 };
   /** How much there is to see of the arrow in her hand, and where the string is held. */ private spare = 0; private nock = new T.Vector3(BRACE, 0, 0);
   private stance(u: Unit, w: { go: number; run: number; rx: number; ph: number; still: number; ground: number }, dt: number) {
-    const B = this.poise, S = this.shot, G = this.gait, O = this.other, gone = !!u.climb || !!u.cast || u.block > 0 || u.pOn || u.stun > 0 || u.trip > 0 || u.flung > 0 || u.sleep > 0 || u.hex > 0 || u.spin > 0 || this.flip > 0.02 || this.rise > 0 || this.vault > 0 || this.thud > 0 || this.sweep > 0 || this.kicking > 0.05 || !!u.melee?.sky;
+    const B = this.poise, S = this.shot, G = this.gait, O = this.other, gone = !!u.climb || (!!u.cast && !nocks(u, u.cast.slot)) || u.block > 0 || u.pOn || u.stun > 0 || u.trip > 0 || u.flung > 0 || u.sleep > 0 || u.hex > 0 || u.spin > 0 || this.flip > 0.02 || this.rise > 0 || this.vault > 0 || this.thud > 0 || this.sweep > 0 || this.kicking > 0.05 || !!u.melee?.sky;
     // How she goes. Backward the same legs swing the arms the other way round, and sideways hardly at all.
     { const turn2 = (a: typeof WALK) => { const f = (w.ph / TAU % 1 + 1) % 1, n = lasts(a); G.set(a, f * n); return G.mix(O.set(a, (f + 0.5) % 1 * n), clamp(0.5 - 0.5 * w.rx, 0, 1)); }; B.set(STAND, this.time * FPS % lasts(STAND)); if (w.go > 0.001) B.mix(turn2(WALK), w.go); if (w.run > 0.001) B.mix(turn2(RUN), Math.min(1, w.run)); }
     { const on = !gone && !u.air && u.land <= 0 && u.squat <= 0 && !u.low && u.root <= 0 && w.ground > 0.6; B.w = clamp(B.w + dt / (on ? 0.24 : 0.09) * (on ? 1 : -1), 0, 1); B.legs = w.still * ease(B.w); }
     // How she shoots. The act runs by the rules' own clock, so she is always at full draw when the next one may fly.
-    const cd = CLASSES.elf.gun.cd, on = !gone && !u.melee && (this.alert > 0 || u.volley > 0 || u.reload > 0); if (on) { const a = u.volley > 0 ? VOLLEY : u.reload > 0 ? FETCH : SHOOT; if (S.act !== a) S.start(a);
-      S.frame = a === VOLLEY ? (STAR.n - u.volley / STAR.gap) * 6 % 12 : a === FETCH ? (1 - u.reload / CLASSES.elf.gun.reload) * lasts(FETCH) : u.fireCd > 0 ? (1 - Math.min(1, u.fireCd / cd)) * lasts(SHOOT) : lasts(SHOOT); }
+    const cd = CLASSES.elf.gun.cd, on = !gone && !u.melee && (this.alert > 0 || u.volley > 0); if (on) { const a = u.volley > 0 ? VOLLEY : SHOOT; if (S.act !== a) S.start(a);
+      S.frame = a === VOLLEY ? (STAR.n - u.volley / STAR.gap) * 6 % 12 : u.fireCd > 0 ? (1 - Math.min(1, u.fireCd / cd)) * lasts(SHOOT) : lasts(SHOOT); }
     S.w = clamp(S.w + dt / (on ? 0.11 : gone || u.melee ? 0.12 : 0.42) * (on ? 1 : -1), 0, 1); if (S.w <= 0) S.act = null; if (S.act) S.step(dt); S.legs = u.low ? 0 : w.still * ease(S.w);
-    /* A new arrow is in her hand as it comes to the string: from her side when she reloads. */ const f = S.frame; this.spare = !S.act || S.out > 0.5 || S.act === VOLLEY ? 0 : S.act === FETCH ? ease((f - 32) / 6) : (u.ammo ?? 9) > 0 ? ease((f - 7) / 5) : 0;
+    /* A new arrow is in her hand as it comes to the string. */ const f = S.frame; this.spare = !S.act || S.out > 0.5 || S.act === VOLLEY ? 0 : ease((f - 7) / 5);
   }
   /** Lilith's sword. The clip is stretched to the rules' own times, so the blow lands when they say. What follows it plays out only if she is left in peace. */
   /** The cut she is in, how far into it she had wound up, and what part of the blow it was. */ private cut = DRAWN; /** Where a charged blow begins: later when the sword is out already. */ private from = 0; private cocked = 0; private stage = ''; /** Seconds in which Arthur's cut takes his body over. */ private lifts = 0.06;
@@ -172,7 +171,7 @@ export class Motion {
     if (elf) { this.rise = Math.max(0, this.rise - dt); const on = this.flip > 0.5; if (this.spun && !on && !u.air) this.rise = RISE; this.spun = on; }
     const spun = first ? 0 : turn(this.was, u.aim) / dt; this.was = u.aim; this.turning += (clamp(spun, -9, 9) - this.turning) * soft(9);
     if (u.air && u.jumps < this.jumps) this.tuck = 0.32; this.jumps = u.jumps; if (u.air) this.fell = u.vz; if (this.flying && !u.air) { this.v.py -= clamp(-this.fell * 0.26, 0, 170); this.v.ct += clamp(-this.fell * 0.004, 0, 2.6); } this.flying = u.air;
-    if (this.cast && !u.cast && !u.stun && !u.flung) { this.flick = 0.34; } this.cast = u.cast?.slot ?? null; if (this.rammed && u.rush <= 0) this.ram = 0.42; this.rammed = u.rush;
+    if (this.cast && !u.cast && !u.stun && !u.flung) { this.flick = 0.34; } this.cast = u.cast && !nocks(u, u.cast.slot) ? u.cast.slot : null; if (this.rammed && u.rush <= 0) this.ram = 0.42; this.rammed = u.rush;
     // Weapon up while there is a fight, and carried more easily when there is not.
     this.alert = u.fireCd > 0 || this.kick > 0.1 || u.volley > 0 || u.prev?.fire ? 1.5 : Math.max(0, this.alert - dt); this.ready += ((this.alert > 0 ? 1 : 0) - this.ready) * soft(this.alert > 0 ? 24 : 5); const R = this.ready;
 
@@ -225,10 +224,9 @@ export class Motion {
     // ---- Fighting.
     if (u.reload > 0 && !m && u.block <= 0) { const q = 1 - u.reload / CLASSES[this.cls].gun.reload, w = Math.min(1, u.reload * 6), beat = Math.sin(Math.PI * clamp((q - 0.12) / 0.6, 0, 1));
       if (orc) { /* A knight's salute: the hilt to his lips like a cross, his left hand run up the flat of the blade, and then the point lifted to the sky as the light comes back. */ const lift = ease((q - 0.52) / 0.3); this.to(w, { two: 0, gx: 15 + 1.5 * lift, gy: -7 + 3 * beat + 12 * lift, gz: 3 + 5 * lift, ...blade(0, 1.52, 1.57), lx: 16 - 8 * lift, ly: 2 + 9 * beat - 24 * lift, lz: 1 - 14 * lift, pw: 0, cw: 0.06 - 0.12 * lift, ct: 0.05 - 0.12 * lift, ht: 0.28 * (1 - lift) - 0.2 * lift, py: -2, px: 0 }); }
-      else if (elf) this.to(w, { two: 1 - Math.min(1, beat * 1.6), gx: 13, gy: -17, gz: 9, gw: 0.3, ge: 0.5, gr: -0.55, lx: 22 - 24 * beat, ly: -12 - 17 * beat, lz: -4 - 12 * beat, ct: 0.12, ht: 0.24, hw: 0.12 });
       else if (staff) this.to(w, { two: 0, gx: 21, gy: -14, gz: 8, gw: 0, ge: 1.5, gr: 0, lx: 15, ly: 2 + 3 * beat, lz: -3, ct: 0.1 + 0.1 * beat, ht: 0.12 + 0.3 * beat, py: -3 * beat });
       else { const a = q * TAU * 4; this.to(w, { two: 0, gx: 15, gy: -16, gz: 7, gw: 0.45, ge: 0.18, gr: 0.3, lx: 12 + 5 * Math.cos(a), ly: -10 + 5 * Math.sin(a), lz: 0, ct: 0.14, ht: 0.3, hw: 0.1 }); } hands = 20; }
-    if (u.cast) { const q = u.cast.t / Math.max(0.01, u.cast.dur), e = ease(q * 1.6);
+    if (u.cast && !nocks(u, u.cast.slot)) { const q = u.cast.t / Math.max(0.01, u.cast.dur), e = ease(q * 1.6);
       if (orc) { /* He calls the Lady with the sword held out flat over the water, raises the stone by driving the point into the ground from full height, on one knee, and calls his knights with it lifted to the sky and a fist on his heart. */
         if (u.cast.slot === 'e') this.to(e, { two: 0, cw: 0.4, pw: 0.2, ct: 0.12, px: 4, py: -6, gx: 27, gy: 1, gz: 5, ...blade(0.05, 0.12, 1.57), lx: -5, ly: -12, lz: -wd - 11, ht: 0.12 });
         else if (u.cast.slot === 'r') this.play([[0, { two: 1, gx: 12, gy: 10, gz: 7, ...blade(0, -0.9), ct: -0.18, cw: -0.1, py: -1, px: -2, ht: -0.1 }], [0.42, { two: 1, gx: 13, gy: 22, gz: 5, ...blade(0, -1.45), ct: -0.26, cw: 0, py: 1, px: -1, ht: -0.12 }], [0.75, { two: 1, gx: 20, gy: -19, gz: 2, ...blade(0, -1.55), ct: 0.44, cw: 0, py: -17, px: 5, ht: 0.05 }], [1, { two: 1, gx: 20, gy: -21, gz: 2, ...blade(0, -1.55), ct: 0.48, cw: 0, py: -18, px: 5, ht: 0.02 }]], q, Math.min(1, q * 6));

@@ -53,6 +53,10 @@ def choir(notes, long, rise=.14, fall=.6):
 pluck = lambda n, long=1.2: end(tune(third, HZ(n) / 311.1), long, .75)
 CHORDS = ((-5, 0, 4), (-3, 0, 4), (-3, 0, 5), (-5, -1, 2)); STRUMS = (0, 0, 5, 7) # C, A minor, F and G; the harp has C E, C E, F A and G B
 AMEN = lay(choir((-3, 0, 5), 1.25, .1, .5), choir((-5, 0, 4, 7), 2.3, .22, .65), .8, 1.15)
+def loosed(t):
+    """The arrow more than the bow, as the owner asked: of the bow only the snap of the string is left, thin and short, and the arrow rushing off after it, which the recording has some 30 dB below that, is brought forward."""
+    x = hit('bow', t, .003, .62, fall=.75); air = thin(thin(x, 1700), 1700); body = x - air; s = np.arange(len(x)) / SR
+    snap = np.exp(-s / .018)[:, None]; near = np.interp(s, (0, .02, .07, .16, .62), (.3, .5, 5, 13, 9))[:, None]; return body * snap * .3 + air * near
 # name: loudest 50 ms of the sound made by code (measured with take() of src/foley.ts), and the takes.
 TAKES = {
   'grass': (.16, [hit('grass', t, .004, .28, fall=.7) for t in (.7, 1.28, 2.37, 2.9, 3.5, 4.6, 5.12, 5.72)]),
@@ -67,7 +71,7 @@ TAKES = {
   'rasp': (.2, [bit('stone-scrape', a, a + .45, .03, .5) for a in (.95, 1.75, 2.6, 4.1)]),
   'earth': (.36, [hit('earth', t, .003, .75, fall=.6) for t in (.19, 2.96, 5.95)]),
   'mow': (.12, [thin(bit('mow', a, b, .03, .5), 500) for a, b in ((.2, .5), (2.38, 2.82), (4.5, 4.9))]),
-  'bow': (.25, [hit('bow', t, .003, .6, fall=.7) for t in (.96, 6.19)]),
+  'bow': (.2, [loosed(t) for t in (.96, 6.19)]),
   'land': (.4, [hit('land', t, .003, .55, fall=.6) for t in (1.65, 5.18)]),
   'climb': (.17, [lay(hit('climb', t, .003, .3, fall=.6), s, .1, a) for t, s, a in zip((.32, 2.46, 4.2), scrape, (3, 2.2, 2.2))]),
   'page': (.126, [bit('page', 1.5, 2.75, .03, .25), lay(bit('page', 4.5, 5.25, .03, .3), bit('page', 6.4, 6.95, .03, .4), .45, .7)]),
