@@ -5,11 +5,12 @@ import { hex } from './paint';
 import { saber } from './saber';
 import { SHEATH } from './acts';
 import { picture } from './head';
+import { CUT as BOWCUT, SEWN as BOWSEWN } from './bow';
 import { BONES, CUT, SEWN } from './lady';
 import { parcel } from './parcel';
 import { painted, tex, toon, washes, weld, type Figure, type Hold } from './world';
-/** Lilith, whole, from the owner's pictures: gold plate over pale hose, a long braid, a slim sword in its sheath at her right hip. Meshy made her, and Blender put her on her bones (`tools/lilith`); here she is only hung on them, and given her Moonwood bow. */
-const kept = parcel(SEWN, CUT, BONES, ['hand']), piece = kept.piece;
+/** Lilith, whole, from the owner's pictures: gold plate over pale hose, a long braid, a slim sword in its sheath at her right hip. Meshy made her, and Blender put her on her bones (`tools/lilith`); here she is only hung on them, and given her bow. */
+const kept = parcel(SEWN, CUT, BONES, ['hand']), piece = kept.piece, strung = parcel(BOWSEWN, BOWCUT, [], []);
 function holds(bones: Bones) {
   const of: Record<string, T.Bone> = { pelvis: bones.pelvis, spine: bones.spine, chest: bones.chest, head: bones.head, sheath: bones.sheath! }; for (const i of [0, 1] as const) Object.assign(of, { [`hair${i}`]: bones.hair[i], [`upper${i}`]: bones.upper[i], [`fore${i}`]: bones.fore[i], [`thigh${i}`]: bones.thigh[i], [`shin${i}`]: bones.shin[i], [`foot${i}`]: bones.foot[i] }); return kept.holds(of);
 }
@@ -17,6 +18,7 @@ function holds(bones: Bones) {
 function nape(g: T.BufferGeometry) {
   const p = g.attributes.position!, ix = g.index!, out: number[] = [], v = [0, 1, 2].map(() => new T.Vector3()); for (let i = 0; i < ix.count; i += 3) { v.forEach((q, j) => q.fromBufferAttribute(p, ix.getX(i + j))); const there = v.every(q => q.x < -3 && q.x > -8 && q.y > 90 && q.y < 104 && Math.abs(q.z) < 4); if (!there || Math.max(v[0]!.distanceTo(v[1]!), v[1]!.distanceTo(v[2]!), v[2]!.distanceTo(v[0]!)) < 1.2) out.push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); } g.setIndex(out);
 }
+/** Where the string is tied, near the tips of the bow. */ const NOCK = { x: 9, y: 32.5 };
 /** She is heavy to put together, so it is done once: after that every Lilith shares the same shapes, with paints of her own. */
 let made: { g: T.BufferGeometry; m: number }[] | null = null;
 
@@ -24,22 +26,19 @@ export function buildLilith(team: 0 | 1): Figure {
   const mats: T.MeshToonMaterial[] = [], own = <M extends T.MeshToonMaterial>(m: M) => { m.gradientMap = washes(); mats.push(m); return m; }, paint = (t: (typeof INKS)['hide'], sd: number, rep = 1, along?: number) => { const x = tex(cloth(t, sd, along)); x.repeat.set(rep, rep); return own(toon(x)); };
   const bones = skeleton('elf'), { root, gun, barrels } = bones, bone = (to: T.Object3D) => { const b = new T.Bone(); to.add(b); return b; }; bones.grip = { shut: [bone(bones.hand[0]), bone(bones.hand[1])], open: [bone(bones.hand[0]), bone(bones.hand[1])] }; root.updateMatrixWorld(true);
   const ring = new T.Mesh(new T.PlaneGeometry(68, 68), new T.MeshBasicMaterial({ map: painted(), color: team ? '#2f7396' : '#c8552e', transparent: true, opacity: 0.85, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 1.6; root.add(ring);
-  const her = own(toon(picture('lady'))), glove = own(toon(picture('glove'))), wood = paint(INKS.wood, 92, 1, 0.1), hide = paint(INKS.hide, 21, 1), gold = paint(INKS.gold, 44, 2, 0.3), white = own(toon(null, { color: '#f7f3e2' })), glow = new T.MeshBasicMaterial({ color: '#c9f2e4' }); glow.userData.bare = true;
-  const parts: T.Material[] = [her, glove, wood, hide, gold, white, glow];
-  parts.push(paint(['#7e8f9c', '#a9bac2', '#cfdadc', '#e9eeeb', '#fdfbf3'].map(hex) as (typeof INKS)['hide'], 98, 1, 0.5), own(toon(null, { color: '#3b3f4a' })));
+  const her = own(toon(picture('lady'))), glove = own(toon(picture('glove'))), bow = own(toon(picture('bow'))), wood = paint(INKS.wood, 92, 1, 0.1), hide = paint(INKS.hide, 21, 1), gold = paint(INKS.gold, 44, 2, 0.3), white = own(toon(null, { color: '#f7f3e2' }));
+  const parts: T.Material[] = [her, glove, wood, hide, gold, white];
+  parts.push(paint(['#7e8f9c', '#a9bac2', '#cfdadc', '#e9eeeb', '#fdfbf3'].map(hex) as (typeof INKS)['hide'], 98, 1, 0.5), own(toon(null, { color: '#3b3f4a' })), bow);
   if (made) return weld(bones, ring, mats, 0.26, undefined, { made, parts });
   const add = (to: T.Object3D, g: T.BufferGeometry, m: T.Material, x = 0, y = 0, z = 0, r: [number, number, number] = [0, 0, 0], s: [number, number, number] = [1, 1, 1]) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(...r); o.scale.set(...s); to.add(o); return o; };
   add(root, piece('body').clone(), her).userData.each = holds(bones); add(root, piece('sheath').clone(), her).userData.hold = (): Hold => [[bones.sheath!, 1]];
   // Each hand is there twice, closed and open, and one of the two shows: closed on what it holds, or open.
   for (const i of [0, 1] as const) { add(bones.grip.open[i], piece('hand', 'V', !i).clone(), glove); add(bones.grip.shut[i], piece('hand', 'S', !i).clone(), glove); }
 
-  // Moonwood bow: a tall double curve of pale wood, sheathed in gold leaves, its tips curled over like ferns. The string and the arrow ride on `barrels`, so they can be drawn and loosed.
-  const X: [number, number, number] = [0, 0, -Math.PI / 2], bx = 20, rod = (to: T.Object3D, m: T.Material, pts: number[][], r: number) => { for (const e of [pts[0]!, pts[pts.length - 1]!]) add(to, new T.SphereGeometry(r * 1.03, 8, 6), m, e[0], e[1], e[2]); return add(to, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(([x, y, z]) => new T.Vector3(x, y, z))), 18, r, 7), m); };
-  add(gun, new T.LatheGeometry([[0, -8], [1.3, -8], [1.75, -5], [1.6, 0], [1.75, 5], [1.3, 8], [0, 8]].map(([r, y]) => new T.Vector2(r, y)), 12), hide, bx, 0, -1.5); for (const d of [1, -1]) add(gun, new T.OctahedronGeometry(2.6), glow, bx + 3.4, 11 * d, -1.5, [0, 0, 0.1 * d], [0.7, 1.5, 0.8]);
-  for (const d of [-1, 1]) { const y = (v: number) => v * d; rod(gun, wood, [[bx, y(5), -1.5], [bx + 3, y(13), -1.5], [bx + 1, y(23), -1.5], [bx - 6, y(33), -1.5]], 2.1); rod(gun, wood, [[bx - 5, y(32), -1.5], [bx - 12, y(40), -1.5], [bx - 14, y(47), -1.5], [bx - 9, y(53), -1.5], [bx - 3, y(53), -1.5], [bx - 3, y(48.5), -1.5]], 1.35); rod(gun, gold, [[bx + 1, y(8), -1.5], [bx + 8, y(16), -1.5], [bx + 6, y(26), -1.5], [bx - 1, y(33), -1.5], [bx + 3, y(38), -1.5]], 0.75);
-    for (const [x, v, q, l] of [[1.6, 17, -0.05, 2.6], [-1.6, 27, 0.5, 2.4], [-8, 36, 0.7, 2.1], [-14, 45, 0.1, 1.7]] as const) add(gun, new T.OctahedronGeometry(2.4), gold, bx + x + 1, y(v), -1.5, [0, 0, d * q], [0.7, l, 1.15]);
-    const s0 = new T.CylinderGeometry(0.32, 0.32, 47, 5, 8), o = new T.Vector3(6, 47 * d, -1.5), n0 = o.length(); s0.translate(0, 23.5, 0); s0.scale(1, n0 / 47, 1); s0.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), o.clone().normalize())); const line = add(gun, s0, white), home = gun.position.y; line.userData.hold = (_: number, v: number): Hold => { const k = Math.min(1, Math.abs(v - home) / 47); return ([[gun, k], [barrels, 1 - k]] as Hold).filter(q => q[1] > 0.002); }; }
-  { const hip = new T.Group(); hip.applyMatrix4(SHEATH); hip.position.sub(bones.sheath!.position); bones.sheath!.add(hip); saber(add, bones.axe, bones.steel!, hip, { steel: parts[7]!, gold, hide, dark: parts[8]! }); }
+  // Her bow, from the owner's picture (`tools/lilith/bow.py`): pale limbs with the phases of the moon in gold, a silver moon over the grip. The string and the arrow ride on `barrels`, so they can be drawn and loosed.
+  const X: [number, number, number] = [0, 0, -Math.PI / 2]; add(gun, strung.piece('bow').clone(), bow);
+  for (const d of [1, -1]) { const s0 = new T.CylinderGeometry(0.32, 0.32, NOCK.y, 5, 8), o = new T.Vector3(NOCK.x, NOCK.y * d, -1.5), n0 = o.length(); s0.translate(0, NOCK.y / 2, 0); s0.scale(1, n0 / NOCK.y, 1); s0.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), o.clone().normalize())); const line = add(gun, s0, white), home = gun.position.y; line.userData.hold = (_: number, v: number): Hold => { const k = Math.min(1, Math.abs(v - home) / NOCK.y); return ([[gun, k], [barrels, 1 - k]] as Hold).filter(q => q[1] > 0.002); }; }
+  { const hip = new T.Group(); hip.applyMatrix4(SHEATH); hip.position.sub(bones.sheath!.position); bones.sheath!.add(hip); saber(add, bones.axe, bones.steel!, hip, { steel: parts[6]!, gold, hide, dark: parts[7]! }); }
   add(barrels, new T.CylinderGeometry(0.55, 0.55, 40, 6), wood, 20, 0, -1, X); add(barrels, new T.OctahedronGeometry(1.9), gold, 42, 0, -1, [0, 0, 0], [2.6, 0.5, 1]); for (const q of [0, 2.09, 4.19]) add(barrels, new T.BoxGeometry(8, 3, 0.35), white, 5.5, Math.cos(q) * 1.7, -1 + Math.sin(q) * 1.7, [q, 0, 0]);
   const f = weld(bones, ring, mats, 0.26, undefined, { parts, keep: q => { made = q; for (const o of q) if (o.m < 0) nape(o.g); } }); return f;
 }
