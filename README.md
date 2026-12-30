@@ -40,7 +40,7 @@ The web version is built from `main` by `.github/workflows/pages.yml`. It needs 
 | Ctrl or Z (hold) | Crouch: slower, steadier aim. During a dash: slide. While falling: drop fast |
 | 1, 2, 3 | Abilities. Using any ability or the ultimate restores 12 health and 24 block charge |
 | 4 | Ultimate |
-| R | Reload (Magdalene only) |
+| R | Reload (Magdalene only). Shots in a slide cost no ammo |
 | F1 (hold) | Read your abilities |
 | Tab | Scores: kills, deaths, damage, healing, and Barrier, the damage your block took |
 | Esc | Pause and settings, with volume, mouse speed, key bindings and developer mode |

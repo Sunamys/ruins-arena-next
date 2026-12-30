@@ -484,7 +484,7 @@ export class Match {
     if (u.reload > 0) { u.reload -= DT; if (u.reload <= 0) { u.reload = 0; u.ammo = c.gun.mag; } }
     else if (!c.gun.endless && ((edge('reload') && u.ammo < c.gun.mag) || u.ammo <= 0)) u.reload = c.gun.reload;
     if (i.fire && !busy && !u.cast && !u.melee && u.reload <= 0 && u.fireCd <= 0 && u.ammo > 0) {
-      const g = c.gun; if (!g.endless) u.ammo--; u.fireCd = g.cd; u.stealth = 0; u.safe = 0;
+      const g = c.gun; /* As in Deadlock, what is shot in a slide costs nothing. */ if (!g.endless && u.slide <= 0) u.ammo--; u.fireCd = g.cd; u.stealth = 0; u.safe = 0;
       if (g.beam) this.lance(u, g.dmg, g.beam.heal, g.range, g.beam.size); else /* An arrow strays a little to every side. */ this.shoot(u, 'gun', (this.rnd() + this.rnd() - 1) * g.spread * bloom(u), g.speed * (0.96 + this.rnd() * 0.08), g.range, g.dmg, (this.rnd() + this.rnd() - 1) * g.spread * 0.6);
       if (u.cls === 'elf') this.recoil(u); else { u.vx -= Math.cos(u.aim) * 30; u.vy -= Math.sin(u.aim) * 30; }
       this.events.push({ type: 'shot', id: u.id, x: u.x + Math.cos(u.aim) * 34, y: u.y + Math.sin(u.aim) * 34, aim: u.aim });
