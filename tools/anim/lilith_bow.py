@@ -1,8 +1,8 @@
 """Lilith with her bow: how she stands, walks and runs, and how she shoots.
 
 stand   the pose of the owner's picture, alive: she breathes, her weight sinks a little deeper into the right hip and comes back, and once she looks about
-walk    one whole stride, after the owner's picture of her from the side (30 December 2026): straight as a candle, chin level, the bow low and nearly level in her left hand with the string up, the other arm hanging. The hips turn with the leg that goes ahead, the shoulders answer late
-run     the same bearing at speed: hardly leaning, the bow as still as in the walk
+walk    one whole stride, measured off the owner's moving picture of her from the side (tools/lilith/walk.gif, 30 December 2026): straight as a candle, chin level, long steps on nearly straight legs, sinking as each heel comes down and tall over the leg that carries her. Both arms swing long and straight from the shoulder, and the bow rocks with the left one, front tip up as it goes ahead and down as it goes back
+run     the same walk at speed: hardly leaning, the arms as long, the bow rocking a little less
 shoot   from one loose to the next, 36 frames or 0.6 s: see below
 star    Starfall: two short draws, one after the other, the left arm never coming down
 
@@ -36,6 +36,10 @@ class Bow(Rig):
         if isinstance(at, Chin): self.sc.frame_set(math.floor(f), subframe=f % 1); at = self.at('head') + self.turn('head') @ V(at)
         y = -V(along).normalized(); x = V(thumb); x = (x - y * x.dot(y)).normalized(); m = Matrix((x, y, x.cross(y))).transposed()
         self.sc.frame_set(math.floor(f), subframe=f % 1); self.hand(f, 'R', V(at) - m @ V(HOOK), m, elbow)
+    def level(self, f, s, x, z, long):
+        """Where a wrist is, this far ahead and to the side, when the arm down to it is `long` of its whole length: 1 is dead straight."""
+        self.sc.frame_set(math.floor(f), subframe=f % 1); sh = self.at(f'upper.{s}'); most = long * ((self.rest[f'fore.{s}'] - self.rest[f'upper.{s}']).length + (self.rest[f'hand.{s}'] - self.rest[f'fore.{s}']).length)
+        return V((x, sh.y - math.sqrt(max(0, most ** 2 - (x - sh.x) ** 2 - (z - sh.z) ** 2)), z))
     def loop(self, *who):
         """The end runs on into the beginning."""
         for c in self.curves():
@@ -47,7 +51,7 @@ class Chin(tuple): """A place measured from where her neck begins, turned with h
 ALL = ('pelvis', 'spine', 'chest', 'head', 'foot_ik.L', 'foot_ik.R', 'shin_pole.L', 'shin_pole.R', 'hand_ik.L', 'hand_ik.R', 'fore_pole.L', 'fore_pole.R')
 
 
-def play(end, hips, chest, head, left, right, bow, hand, held=None, every=1, loop=True, wing=None, strike=1, rec=2, tail=None, handle='AUTO_CLAMPED'):
+def play(end, hips, chest, head, left, right, bow, hand, held=None, every=1, loop=True, wing=None, long=None, strike=1, rec=2, tail=None, handle='AUTO_CLAMPED'):
     R = Bow(sys.argv[1], NAME, end)
     def yaw(f):
         a = max(k for k in hips if k <= f); b = min(k for k in hips if k >= f); return hips[a].get('yaw', 0) if a == b else hips[a].get('yaw', 0) + (hips[b].get('yaw', 0) - hips[a].get('yaw', 0)) * (f - a) / (b - a)
@@ -63,8 +67,12 @@ def play(end, hips, chest, head, left, right, bow, hand, held=None, every=1, loo
     R.ease('head', handle=handle)
     for s, feet in (('L', left), ('R', right)):
         for f, (x, z, *k) in feet.items(): R.foot(f, s, x, z, **(k[0] if k else {}))
-    for f, k in bow.items(): R.bow(f, *k, raked=MOVE in ('shoot', 'star'))
+    for f, (at, *k) in bow.items():
+        R.bow(f, at, *k, raked=MOVE in ('shoot', 'star'))
+        for _ in range(3 if long else 0):  # hold the fist where the arm is as straight as it should be
+            R.sc.frame_set(math.floor(f), subframe=f % 1); w = R.at('hand_ik.L'); at = V(at) + V((0, R.level(f, 'L', w.x, w.z, long).y - w.y, 0)); R.bow(f, at, *k, raked=False)
     R.ease('hand_ik.L', 'fore_pole.L', handle=handle)
+    if long: hand = {f: (kind, tuple(R.level(f, 'R', at[0], at[2], long)), *k) for f, (kind, at, *k) in hand.items()}
     for f, (kind, *k) in hand.items(): (R.pull if kind == 'pull' else lambda f, *k: R.hang(f, 'R', *k))(f, *k)
     R.ease('foot_ik.L', 'foot_ik.R', 'shin_pole.L', 'shin_pole.R', 'hand_ik.L', 'hand_ik.R', 'fore_pole.L', 'fore_pole.R', handle=handle)
     for f, o in (held or {0: 0, end: 0}).items(): R.string(f, o)
@@ -97,18 +105,17 @@ if MOVE in ('walk', 'run'):
         q = (g - plant) / (1 - plant); P = [[0, -behind, way['lift'], way['toe']], *way['swing'], [1, ahead, 0, way['lands']]]; i = max(k for k in range(len(P) - 1) if P[k][0] <= q); a, b = P[i], P[i + 1]; t = (q - a[0]) / (b[0] - a[0])
         x, y, toe = (a[k] + (b[k] - a[k]) * t for k in (1, 2, 3)); return (x, z, dict(y=y, toe=toe))
     # Walking she is highest over the leg that carries her; running she is lowest there, sinks into it and is carried up and over by it. The hips turn with the leg that goes ahead and the shoulders against them.
-    lean = .21 if go else -.01
-    hips = {f: dict(x=2 if go else 0, y=(-3 if go else -1.6) - (1.6 if go else -.9) * c(f, mid + (.03 if go else 0), 2), z=-(.8 if go else 1.5) * c(f, mid), yaw=-(.2 if go else .15) * c(f, -.02), pitch=lean * .6 + (.025 if go else .012) * c(f, .12, 2), roll=-(.05 if go else .06) * c(f, mid)) for f in T}
-    chest = {f: ((.25 if go else .1) * c(f, .03), lean + (.02 if go else .012) * c(f, .16, 2), (.04 if go else .035) * c(f, mid + .04)) for f in T}
+    lean = .11 if go else -.01
+    hips = {f: dict(x=2 if go else 0, y=(-1.7 if go else -1) - (1.5 if go else -2) * c(f, mid + (.03 if go else 0), 2), z=-(.8 if go else 1.5) * c(f, mid), yaw=-.2 * c(f, -.02), pitch=lean * .6 + (.025 if go else .012) * c(f, .12, 2), roll=-(.05 if go else .06) * c(f, mid)) for f in T}
+    chest = {f: ((.24 if go else .15) * c(f, .03), lean + (.02 if go else .012) * c(f, .16, 2), (.04 if go else .035) * c(f, mid + .04)) for f in T}
     head = {f: (.02 * c(f, .1), (-.07 if go else -.05) + .01 * c(f, .2, 2), .012 * c(f, mid)) for f in T}
-    # The arms go against the legs. The bow hangs low at her left side as in the picture, its front tip a little higher, and only rocks. Running, the right arm is half folded and swings from the shoulder, hand from behind her hip to her waist.
-    if go:
-        bow = {f: ((5 - 6 * c(f, .02), 58.6 + 1.2 * c(f, .1, 2) - 1 * c(f, .02), -20.4), (.95, .3 - .06 * c(f, .06), -.1), (-.8, .1, -.6), (.3, -.95, 0)) for f in T}
-        hand = {f: ('hang', (5 + 13 * c(f, .02), 66.5 + 5 * c(f, .02) + 1 * c(f, .1, 2), 16.4 - 3 * c(f, .02)), (-.95, -.1, .3), (.2, 0)) for f in T}
-    else:
-        bow = {f: ((7.5 - 3.6 * c(f, .06), 56.8 + .5 * c(f, .1, 2) - .5 * c(f, .06), -18.8), (.95, .3 - .04 * c(f, .1), -.08), (-.7, 0, -.7), (.3, -.95, -.04)) for f in T}
-        hand = {f: ('hang', (2.5 + 8 * c(f, .05), 60.2 + 1.2 * c(f, .05) - .9 * c(f, .05, 2) + .5 * c(f, .1, 2), 16.8 - 1.2 * c(f, .05)), (-.9, 0, .4), (.1, 0)) for f in T}
-    play(N, hips, chest, head, {f: foot(f, 'L') for f in range(0, N + 1)}, {f: foot(f, 'R') for f in range(0, N + 1)}, bow, hand, every=2, handle='AUTO')
+    # The arms go against the legs, hanging long and close: hands beside the hips, elbows pointing back and never out, each arm all but straight the whole way (`LONG`), as the owner asked. The bow goes with the left one and rocks, front tip down behind her and well up ahead.
+    A, rock, up, LONG = (14, .36, .2, .975) if go else (16, .47, .175, .985); bow, hand = {}, {}
+    for f in T:
+        w = c(f, .04); p = up - rock * c(f, .07)
+        bow[f] = ((2.5 - A * w, 58, -14.6), (math.cos(p), math.sin(p), -.05), (-1, 0, -.12), (math.sin(p), -math.cos(p), -.02))
+        hand[f] = ('hang', (2 + A * w, 60, 13.4 - 1 * w), (-1, 0, .12), (.12, 0))
+    play(N, hips, chest, head, {f: foot(f, 'L') for f in range(0, N + 1)}, {f: foot(f, 'R') for f in range(0, N + 1)}, bow, hand, every=2, long=LONG, handle='AUTO')
 
 # ---- Shooting. The arrow flies straight ahead; the game turns both arms up and down with her aim, about her neck.
 EL, OUT = (-.1, -.7, -.7), (-1, .1, .45)
