@@ -59,6 +59,12 @@ function rail() { const n = 120, s = sheet(n, n, 0, 0, 2); reseed(8); gild(s, n,
 export function strip(c: string, sd: number, w = 480, h = 40) {
   const s = sheet(w, h, 0, 0, 1), g = s.g, k = hex(c); reseed(sd); g.fillStyle = c; g.fillRect(0, 0, w, h); brush(s, path(box(0, 0, w, h)), [0, 0, w, h], { n: w * 1.6, len: 46, w: 9, a: 0.4, tones: [mix(k, INK, 0.4), k, mix(k, [255, 244, 205], 0.5)], flow: () => 0.05, light: (_, y) => 0.75 - 0.5 * y / h }); for (let i = 0; i < 7; i++) { const x = rnd() * w; wash(g, Array.from({ length: 9 }, (_, q) => [x + Math.cos(q * 0.7) * 44, h / 2 + Math.sin(q * 0.7) * 16] as Pt), mix(k, i % 2 ? [255, 246, 214] : INK, 0.3), 0.3, 6, 0.4); } settle(s, 0.5); return s.c;
 }
+/** A face as a small round miniature: gold leaf round it, a fine rule of the side's color inside, and four beads. */
+export function rose(f: HTMLCanvasElement, side: 0 | 1) {
+  const n = 64, s = sheet(n, n, 0, 0, 2), g = s.g; reseed(91 + side); g.save(); g.beginPath(); g.arc(32, 32, 26, 0, 7); g.clip(); g.drawImage(f, 6, 6, 52, 52); g.restore();
+  gild(s, n, n, g => { g.lineWidth = 4.6; g.beginPath(); g.arc(32, 32, 26.6, 0, 7); g.stroke(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.arc(32 + Math.cos(a) * 27, 32 + Math.sin(a) * 27, 3.7, 0, 7); g.fill(); } }, 1.3);
+  g.strokeStyle = css(side ? BLUE : RED); g.lineWidth = 1.7; g.beginPath(); g.arc(32, 32, 23.6, 0, 7); g.stroke(); settle(s, 0.25); return s.c;
+}
 /** A painted hoop, white so that it can be tinted: for rings on the ground. */
 export function hoop() {
   const n = 256, c = n / 2, s = sheet(n, n, 0, 0, 1), g = s.g; reseed(77); for (let k = 0; k < 420; k++) { const a = rnd() * 6.283, r = 0.94 + (rnd() - 0.5) * 0.085, l = 0.1 + rnd() * 0.28; g.strokeStyle = `rgba(255,255,255,${0.16 + rnd() * 0.3})`; g.lineWidth = 1.5 + rnd() * 5; g.beginPath(); g.arc(c, c, c * r, a, a + l); g.stroke(); } settle(s, 0.25); return s.c;
@@ -87,5 +93,5 @@ function tear() { const s = sheet(16, 40, 0, 0, 2), g = s.g; reseed(5); g.fillSt
 export const gilded: Record<string, HTMLCanvasElement> = {};
 export function dress(touch = false, root = document.documentElement) {
   const put = (k: string, c: HTMLCanvasElement) => { if (k === 'page' || k === 'vellum' || k === 'capital') gilded[k] = c; root.style.setProperty('--' + k, url(c)); }; put('page', page()); put('vellum', (() => { const s = sheet(420, 420, 0, 0, 1); reseed(410); vellum(s, box(-6, -6, 432, 432), 420, 420); settle(s, 0.2); return s.c; })()); put('card', card(21, null, GOLD, null)); put('plate', card(22, null, GOLD, RED)); put('button', card(23, null, null, null)); put('leaf', card(24, GOLD[2]!, null, null)); put('rose', card(25, hex('#d98a72'), GOLD, null)); put('night', card(26, hex('#3a2a3c'), GOLD, null)); put('frame', rail()); put('finial', finial()); put('crest', crest()); put('capital', capital()); put('tear', tear()); if (touch) put('bezel', bezel());
-  for (const [k, c] of Object.entries({ green: '#6f9f3e', red: '#cf472b', gold: '#dba232', bright: '#ffcf4a', pale: '#fff0b8', blue: '#3f7fa6', violet: '#6c5aa0', dark: '#33232a', sand: '#dfc793', rust: '#a32a26' })) put('w-' + k, strip(c, k.length * 13 + c.charCodeAt(2)));
+  for (const [k, c] of Object.entries({ green: '#6f9f3e', red: '#cf472b', gold: '#dba232', bright: '#ffcf4a', pale: '#fff0b8', blue: '#3f7fa6', violet: '#6c5aa0', dark: '#33232a', sand: '#dfc793', rust: '#a32a26', lost: '#cc340a', spent: '#ffe55b' })) put('w-' + k, strip(c, k.length * 13 + c.charCodeAt(2)));
 }

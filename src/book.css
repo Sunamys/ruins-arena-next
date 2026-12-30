@@ -45,7 +45,7 @@ th { font: 400 16px/1.2 var(--hand); color: var(--lapis); } th, td { border-bott
 #life { height: 29px; } #life b { font-size: 19px; line-height: 20px; } #guard { grid-column: 1 / -1; position: relative; width: auto; height: 19px; } #guard b { font-size: 13px; line-height: 11px; } #guard::before { content: ""; position: absolute; left: 50%; bottom: calc(100% + 5px); width: 116px; height: 34px; translate: -50%; background: var(--crest) center / 100% 100% no-repeat; }
 #dock { background: none; padding: 0; width: min(390px, calc(100% - 100px)); bottom: 12px; gap: 6px 9px; grid-template-columns: auto 1fr; }
 .hp > i, .hp > u, .bar i, #cast i , #meter i { -webkit-mask: linear-gradient(#000 0 0) left / calc(100% - 7px) 100% no-repeat, var(--tear) right / 8px 100% no-repeat; mask: linear-gradient(#000 0 0) left / calc(100% - 7px) 100% no-repeat, var(--tear) right / 8px 100% no-repeat; }
-.hp > u { background: var(--w-pale) left / 480px 100%; }
+/* What was just lost: orange red on your own health, as on a friend's in Deadlock, and yellow once the bar itself is red. */ .hp > u { background: var(--w-pale) left / 480px 100%; } #life u { background: var(--w-lost) left / 480px 100%; } #life.hurt u { background: var(--w-spent) left / 480px 100%; }
 #life i { background: var(--w-green) left / 480px 100%; } #life.hurt i { background: var(--w-red) left / 480px 100%; }
 #guard i { background: var(--w-gold) left / 480px 100%; } #guard.held i { background: var(--w-bright) left / 480px 100%; box-shadow: none; } #guard.perfect i { background: var(--w-pale) left / 480px 100%; } #guard.broke i { background: var(--w-rust) left / 480px 100%; }
 .bar, #meter div, 
@@ -139,3 +139,6 @@ body:not(.up) #title h1 { color: #a32a1c; } body:not(.up) #motto, body:not(.up) 
 @media (max-height: 500px) and (max-width: 700px) { .touch #lobby .cls { grid-template-columns: 58px 1fr; } .touch #lobby .cls canvas { width: 58px; height: 54px; } .touch #lobby .cls strong { font-size: 14px; } .touch #skills strong { font-size: 11.5px; line-height: 1; } .touch #lead { font-size: 12.5px; } .touch #row { gap: 4px 5px; } .touch #row button, .touch #row select { font-size: 13px; padding: 3px 5px; } .touch #row #play { font-size: 15px; padding: 3px 8px; } }
 /* The name of a long key (a mouse button) grows out to the left of the picture, never over the words. */
 #skills div > b { max-width: 104px; } #skills div:last-child > b { left: auto; right: calc(100% - 50px); min-width: 14px; text-align: center; white-space: nowrap; }
+
+/* Faces, for kills and assists. */ .face { width: 30px; height: 30px; vertical-align: middle; flex: none; } #feed div { display: flex; align-items: center; gap: 5px; white-space: pre; } #feed i { display: flex; align-items: center; } #feed .face { margin: -5px 0; } #feed .aid { width: 21px; height: 21px; margin-left: -7px; } #pops .kill .face { position: relative; width: 66px; height: 66px; margin: -30px 0 2px; } #pops .assist { align-items: center; } #pops .assist .face { width: 36px; height: 36px; margin: -6px 0 -6px -4px; }
+.touch #feed .face { width: 24px; height: 24px; } .touch #feed .aid { width: 17px; height: 17px; }
