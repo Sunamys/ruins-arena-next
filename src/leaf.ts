@@ -1,5 +1,6 @@
 // A page of the book that turns between scenes, painted a sliver at a time on one canvas, so that it bends like vellum.
 import { gilded } from './easel';
+import { margin } from './margins';
 const LAY = 0.42, TURN = 1.05, SLIVER = 3;
 const ease = (q: number) => { const x = Math.max(0, Math.min(1, q)); return x * x * (3 - 2 * x); };
 let busy = false, front: HTMLCanvasElement | null = null, back: HTMLCanvasElement | null = null, made = '';
@@ -12,6 +13,7 @@ function paint(w: number, h: number, words: string) {
     for (let i = 0; i < nx; i++) { g.drawImage(p, cut, 0, e, cut, b + i * sx, 0, sx + 0.5, b); g.drawImage(p, cut, p.height - cut, e, cut, b + i * sx, h - b, sx + 0.5, b); } for (let i = 0; i < ny; i++) { g.drawImage(p, 0, cut, cut, k, 0, b + i * sy, b, sy + 0.5); g.drawImage(p, p.width - cut, cut, cut, k, w - b, b + i * sy, b, sy + 0.5); }
     for (const x of [0, 1]) for (const y of [0, 1]) g.drawImage(p, x * (p.width - cut), y * (p.height - cut), cut, cut, x * (w - b), y * (h - b), b, b);
     if (say) {
+      { const n = Math.min(h * 0.23, w * 0.15), q = b + n * 0.22; g.globalAlpha = 0.9; g.drawImage(margin('dove'), w - q - n, q, n, n); g.drawImage(margin('serpent'), q, h / 2 - n / 2, n, n); g.drawImage(margin('bush'), w - q - n, h - q - n, n, n); g.globalAlpha = 1; }
       const hand = getComputedStyle(document.documentElement).getPropertyValue('--hand') || 'serif'; let s = Math.min(92, w * 0.06); g.font = `${s}px ${hand}`; g.textBaseline = 'middle'; const rest = say.slice(1), box = s * 1.75, all = box + s * 0.16 + g.measureText(rest).width, x = (w - all) / 2, y = h / 2;
       g.drawImage(gilded.capital!, x, y - box / 2, box, box); g.textAlign = 'center'; g.shadowColor = '#3a2208'; g.shadowBlur = 3; g.fillStyle = '#fbdc78'; g.fillText(say[0]!, x + box / 2, y + s * 0.04); g.shadowBlur = 0; g.textAlign = 'left'; g.fillStyle = '#a32a1c'; g.fillText(rest, x + box + s * 0.16, y + s * 0.04);
     }

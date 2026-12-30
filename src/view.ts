@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { blow } from './breeze';
 import { HIDE, Rig } from './camera';
-import { artOf, windUp, recovery, type Art, MANTLE, hilt, CUTS, cutSize, blowOf, veer, WAYS, type Blow, type Way, BODY, GREAT, CLAIM, HEFT, LIT, MELEE, heft, meleeArc, meleeReach, waveSize, LAKE, DAWN, SLAB, slabTop, def, CLASSES, H, WHIRL, BLOCK, VAULT, VAULTS, climbTime, R, SIZE, STEEP, STONES, W, WISP, nearness, bloom, floorAt, great, guard, heads, muzzle, tall, ray, sees, strikes, turn, type Cls, type Ev, type Match, type Unit } from './sim';
+import { STAR, artOf, windUp, recovery, type Art, MANTLE, hilt, CUTS, cutSize, blowOf, veer, WAYS, type Blow, type Way, BODY, GREAT, CLAIM, HEFT, LIT, MELEE, heft, meleeArc, meleeReach, waveSize, LAKE, DAWN, SLAB, slabTop, def, CLASSES, H, WHIRL, BLOCK, VAULT, VAULTS, climbTime, R, SIZE, STEEP, STONES, W, WISP, nearness, bloom, floorAt, great, guard, heads, muzzle, tall, ray, sees, strikes, turn, type Cls, type Ev, type Match, type Unit } from './sim';
 import { HIGH, M } from './art';
 import { SHADE, buildRich, type Rich } from './rich';
 import { drawn, spin, stand, Motion, SWEEPING, bystander } from './body';
@@ -11,6 +11,7 @@ import { Trail } from './trail';
 import { pierce, type Pierce } from './pierce';
 import { wet } from './wet';
 import { Arrow } from './arrow';
+import { Seven, Tear } from './signs';
 import { Motes } from './motes';
 import { Dawn } from './dawn';
 import { tally, type Tally } from './tally';
@@ -478,7 +479,7 @@ export class View {
     { /* The shadows are drawn round whoever the picture is about. */ const s = this.staged === 'title' ? { x: W / 2, y: H / 2 } : this.staged === 'end' && this.star ? this.star : p; this.sun.position.set(s.x + SUN[0], SUN[1], s.y + SUN[2]); this.sun.target.position.set(s.x, 0, s.y); }
     this.drawWisp(m, dt, pos);
     m.units.forEach(u => { const q = pos(u); this.lift = q.z; this.unit(u, q, me, dt); this.lift = 0; }); this.steelwork(m, me, dt); this.stepGround(dt);
-    this.dragon.fly(this.t); this.drawShots(m, me, dt); this.drawSlabs(m); this.drawStorms(dt); this.drawSlashes(dt); this.drawWaves(m); this.drawLakes(m); this.drawDawns(m, me, dt); this.drawGrace(m, dt, pos); this.drawBreaks(dt); this.drawNight(m, dt, pos);
+    this.dragon.fly(this.t); this.drawShots(m, me, dt); this.drawSlabs(m); this.drawStorms(dt); this.drawSlashes(dt); this.drawWaves(m); this.drawLakes(m); this.drawDawns(m, me, dt); this.drawGrace(m, dt, pos); this.drawBreaks(dt); this.drawNight(m, dt, pos); this.drawSevens(m, dt);
     // Open in an instant, hold, and soak away.
     for (const q of this.marks) { if (q.t >= q.life) continue; q.t += dt; const f = Math.min(1, q.t / q.life), open = 1 - (1 - Math.min(1, q.t / 0.09)) ** 3; q.s.position.set(q.u.x + q.x, q.u.z + q.z - 9 * f * f, q.u.y + q.y); q.s.scale.setScalar(q.r * 2 * (0.3 + 0.7 * open + 0.06 * f)); q.s.material.alphaTest = 0.02 + 0.96 * Math.max(0, (f - 0.3) / 0.7); if (f >= 1) q.s.visible = false; }
     for (const q of this.puffs) { q.t += dt; const d = Math.exp(-4 * dt), f = q.t / q.life; q.vx *= d; q.vy *= d; q.vz *= d; if (q.fall) q.vy -= q.fall * dt; q.s.position.x += q.vx * dt; q.s.position.y = Math.max(3, q.s.position.y + q.vy * dt); q.s.position.z += q.vz * dt; const r = (q.r + q.grow * f) * 2; q.s.scale.set(r, r * q.tall, 1); q.s.material.opacity = Math.max(0, 1 - f) * q.a; if (f >= 1) { q.s.visible = false; this.spare.push(q.s); } } this.puffs = this.puffs.filter(q => q.t < q.life);
@@ -637,10 +638,15 @@ export class View {
   
   
   
-  /** Dark Night: a black sun with a thin cold rim hangs over whoever it holds, and a veil of dusk comes down from it. */ private nights: { g: T.Group; t: number }[] = [];
+  /** The seven stars in the hand of whoever looses Starfall. */ private sevens: (Seven | undefined)[] = [];
+  private drawSevens(m: Match, dt: number) {
+    m.units.forEach((u, i) => { const bones = this.poses[i]?.fig.bones, held = u.cls === 'elf' && u.alive && !u.out && (u.volley > 0 || u.cast?.slot === 'c'); let s = this.sevens[i]; if (!s) { if (!held) return; s = this.sevens[i] = new Seven(); this.scene.add(s.g); } if (!bones) { s.g.visible = false; return; } if (!u.alive) { s.g.visible = false; return; } s.draw(bones.hand[1].getWorldPosition(new T.Vector3()), this.cam, held, u.volley > 0 ? u.volley / STAR.gap % 1 : 0, drawn('elf'), dt); });
+    for (let i = m.units.length; i < this.sevens.length; i++) if (this.sevens[i]) this.sevens[i]!.g.visible = false;
+  }
+  /** Dark Night: a black sun with a thin cold rim hangs over whoever it holds, and a veil of dusk comes down from it. */ private nights: { g: T.Group; t: number; tear: Tear }[] = [];
   private drawNight(m: Match, dt: number, pos: (u: Unit) => At) {
-    m.units.forEach((u, i) => { let e = this.nights[i]; const on = u.alive && u.hex > 0; if (!e) { if (!on) return; e = this.nights[i] = { g: this.eclipse(), t: 0 }; } if (on && !e.g.visible) e.t = 0; e.t += dt; e.g.visible = on; if (!on) return; const q = pos(u), open = 1 - (1 - Math.min(1, e.t / 0.35)) ** 3, last = Math.min(1, u.hex / 0.35), [veil, sun] = e.g.children as [T.Mesh, T.Mesh], big = R / R * 0.76, top = tall(u) + 88 * big; e.g.position.set(q.x, q.z, q.y); e.g.rotation.y = Math.atan2(this.cam.position.x - q.x, this.cam.position.z - q.y);
-      sun.position.y = top + 60 * (1 - open); sun.scale.setScalar(big * (0.3 + 0.7 * open) * (1 + 0.03 * Math.sin(this.t * 2.6))); sun.rotation.z = this.t * 0.2; veil.scale.set(big, top / 130 * open, 1); veil.position.y = top * (1 - open); (veil.material as T.MeshBasicMaterial).opacity = (sun.material as T.MeshBasicMaterial).opacity = open * last;
+    m.units.forEach((u, i) => { let e = this.nights[i]; const on = u.alive && u.hex > 0; if (!e) { if (!on) return; e = this.nights[i] = { g: this.eclipse(), t: 0, tear: new Tear() }; e.g.children[0]!.add(e.tear.m); } if (on && !e.g.visible) e.t = 0; e.t += dt; e.g.visible = on; if (!on) return; const q = pos(u), open = 1 - (1 - Math.min(1, e.t / 0.35)) ** 3, last = Math.min(1, u.hex / 0.35), [veil, sun] = e.g.children as [T.Mesh, T.Mesh], big = R / R * 0.76, top = tall(u) + 88 * big; e.g.position.set(q.x, q.z, q.y); e.g.rotation.y = Math.atan2(this.cam.position.x - q.x, this.cam.position.z - q.y);
+      sun.position.y = top + 60 * (1 - open); sun.scale.setScalar(big * (0.3 + 0.7 * open) * (1 + 0.03 * Math.sin(this.t * 2.6))); sun.rotation.z = this.t * 0.2; veil.scale.set(big, top / 130 * open, 1); veil.position.y = top * (1 - open); (veil.material as T.MeshBasicMaterial).opacity = (sun.material as T.MeshBasicMaterial).opacity = open * last; { const q = Math.max(0, Math.min(1, (e.t - 0.45) / 1.1)); e.tear.draw(q * q * (3 - 2 * q), 0.8 * last); }
       if (Math.random() < 0.5) { const a = Math.random() * 6.283, d = (20 + Math.random() * 26) * big; this.lift = q.z; this.puff(q.x + Math.cos(a) * d, q.y + Math.sin(a) * d, top * (0.5 + Math.random() * 0.5), Math.random() < 0.7 ? '#2a2038' : '#6d5a86', 5, { vy: -55, life: 0.9, grow: 3, a: 0.75 }); this.lift = 0; } });
     for (let i = m.units.length; i < this.nights.length; i++) if (this.nights[i]) this.nights[i]!.g.visible = false;
   }
