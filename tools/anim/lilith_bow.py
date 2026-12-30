@@ -1,8 +1,8 @@
 """Lilith with her bow: how she stands, walks and runs, and how she shoots.
 
 stand   the pose of the owner's picture, alive: she breathes, her weight sinks a little deeper into the right hip and comes back, and once she looks about
-walk    one whole stride, after the owner's picture of her from the side (30 December 2026): straight as a candle, chin level, the bow low and nearly level in her left hand with the string up, the other arm hanging. The hips turn with the leg that goes ahead, the shoulders answer late
-run     the same bearing at speed: hardly leaning, the bow as still as in the walk
+walk    one whole stride, measured off the owner's moving picture of her from the side (tools/lilith/walk.gif, 30 December 2026): straight as a candle, chin level, long steps on nearly straight legs, sinking as each heel comes down and tall over the leg that carries her. Both arms swing long and straight from the shoulder, and the bow rocks with the left one, front tip up as it goes ahead and down as it goes back
+run     the same walk at speed: hardly leaning, the arms as long, the bow rocking a little less
 shoot   from one loose to the next, 36 frames or 0.6 s: see below
 star    Starfall: two short draws, one after the other, the left arm never coming down
 
@@ -97,17 +97,18 @@ if MOVE in ('walk', 'run'):
         q = (g - plant) / (1 - plant); P = [[0, -behind, way['lift'], way['toe']], *way['swing'], [1, ahead, 0, way['lands']]]; i = max(k for k in range(len(P) - 1) if P[k][0] <= q); a, b = P[i], P[i + 1]; t = (q - a[0]) / (b[0] - a[0])
         x, y, toe = (a[k] + (b[k] - a[k]) * t for k in (1, 2, 3)); return (x, z, dict(y=y, toe=toe))
     # Walking she is highest over the leg that carries her; running she is lowest there, sinks into it and is carried up and over by it. The hips turn with the leg that goes ahead and the shoulders against them.
-    lean = .21 if go else -.01
-    hips = {f: dict(x=2 if go else 0, y=(-3 if go else -1.6) - (1.6 if go else -.9) * c(f, mid + (.03 if go else 0), 2), z=-(.8 if go else 1.5) * c(f, mid), yaw=-(.2 if go else .15) * c(f, -.02), pitch=lean * .6 + (.025 if go else .012) * c(f, .12, 2), roll=-(.05 if go else .06) * c(f, mid)) for f in T}
-    chest = {f: ((.25 if go else .1) * c(f, .03), lean + (.02 if go else .012) * c(f, .16, 2), (.04 if go else .035) * c(f, mid + .04)) for f in T}
+    lean = .11 if go else -.01
+    hips = {f: dict(x=2 if go else 0, y=(-1.7 if go else -1) - (1.5 if go else -2) * c(f, mid + (.03 if go else 0), 2), z=-(.8 if go else 1.5) * c(f, mid), yaw=-.2 * c(f, -.02), pitch=lean * .6 + (.025 if go else .012) * c(f, .12, 2), roll=-(.05 if go else .06) * c(f, mid)) for f in T}
+    chest = {f: ((.24 if go else .15) * c(f, .03), lean + (.02 if go else .012) * c(f, .16, 2), (.04 if go else .035) * c(f, mid + .04)) for f in T}
     head = {f: (.02 * c(f, .1), (-.07 if go else -.05) + .01 * c(f, .2, 2), .012 * c(f, mid)) for f in T}
-    # The arms go against the legs. The bow hangs low at her left side as in the picture, its front tip a little higher, and only rocks. Running, the right arm is half folded and swings from the shoulder, hand from behind her hip to her waist.
-    if go:
-        bow = {f: ((5 - 6 * c(f, .02), 58.6 + 1.2 * c(f, .1, 2) - 1 * c(f, .02), -20.4), (.95, .3 - .06 * c(f, .06), -.1), (-.8, .1, -.6), (.3, -.95, 0)) for f in T}
-        hand = {f: ('hang', (5 + 13 * c(f, .02), 66.5 + 5 * c(f, .02) + 1 * c(f, .1, 2), 16.4 - 3 * c(f, .02)), (-.95, -.1, .3), (.2, 0)) for f in T}
-    else:
-        bow = {f: ((7.5 - 3.6 * c(f, .06), 56.8 + .5 * c(f, .1, 2) - .5 * c(f, .06), -18.8), (.95, .3 - .04 * c(f, .1), -.08), (-.7, 0, -.7), (.3, -.95, -.04)) for f in T}
-        hand = {f: ('hang', (2.5 + 8 * c(f, .05), 60.2 + 1.2 * c(f, .05) - .9 * c(f, .05, 2) + .5 * c(f, .1, 2), 16.8 - 1.2 * c(f, .05)), (-.9, 0, .4), (.1, 0)) for f in T}
+    # The arms go against the legs, hanging long: the hand rises only because the arm swings. The bow goes with the left one and rocks, front tip down behind her and well up ahead.
+    A, rock, up = (14, .36, .2) if go else (16.5, .47, .175)
+    def swing(f): w = c(f, .04); return w, 3.8 * (A / 16.5 * w) ** 2
+    bow, hand = {}, {}
+    for f in T:
+        w, high = swing(f); p = up - rock * c(f, .07)
+        bow[f] = ((3.5 - A * w, 56.6 + high, -19.8), (math.cos(p), math.sin(p), -.08), (-.8, 0, -.6), (math.sin(p), -math.cos(p), -.04))
+        hand[f] = ('hang', (3 + A * w, 60.2 + high + (1.5 if go else 0), 17.4 - 1.5 * w), (-.9, 0, .4), (.12, 0))
     play(N, hips, chest, head, {f: foot(f, 'L') for f in range(0, N + 1)}, {f: foot(f, 'R') for f in range(0, N + 1)}, bow, hand, every=2, handle='AUTO')
 
 # ---- Shooting. The arrow flies straight ahead; the game turns both arms up and down with her aim, about her neck.
