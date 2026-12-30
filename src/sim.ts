@@ -194,7 +194,7 @@ export const BLEED = { time: 4, light: 0.015 * HARM, heavy: 0.03 * HARM, full: 0
 /** The Orc's Charge: he runs through everyone in his way, each once, and flings them ahead of him at `push` for `time` seconds, or until they land if they are off the ground. Hitting a wall faster than `hard`, or landing, knocks them down for `down` seconds. Otherwise they only lose their footing.  */
 export const RAM = { speed: 860, dmg: 28 * HARM, push: 900, drag: 1000, time: 0.5, hard: 240, down: 1 };
 /** Final Dawn, the Human's ultimate. `high` is where the ring settles above the ground, `thick` how far above and below itself it touches enemies (friends within `reach`), `fall` the most it sinks a second and `ease` how long it takes to get there. Only a perfect block stops it, or a raised Round Table, which pays `toll` for it. For `form` seconds it only takes shape round her, at `from`, and touches nobody. */
-export const DAWN = { form: 0.6, from: 45, speed: 240, high: 32, thick: 4, reach: 120, fall: 55, ease: 1.6, wide: 0, toll: 200, /** Those near it are drawn toward it: how near, and how fast on the ground and in the air, where it also adds to their fall. */ pull: { near: 280, ground: 38, air: 120, down: 120 } };
+export const DAWN = { form: 0.6, from: 45, speed: 240, high: 32, thick: 4, reach: 120, fall: 55, ease: 1.6, wide: 0, toll: 200, /** Cast in the air it first drops to whatever is beneath, and only there begins to form: how fast at first, how much faster each second, and at most. */ drop: { from: 120, more: 2200, most: 900 }, /** Those near it are drawn toward it: how near, and how fast on the ground and in the air, where it also adds to their fall. */ pull: { near: 280, ground: 38, air: 120, down: 120 } };
 
 /** How a blade of wind off Arthur's sword lies as it flies (0 is level, above 0 its right end is higher), and half its length. In order: falling from his right, falling from his left, level, upright, and the two great ones of a charged blow, upright and level. */
 export const CUTS = [{ tilt: 0.75, len: 34 }, { tilt: -0.75, len: 34 }, { tilt: 0, len: 42 }, { tilt: Math.PI / 2, len: 48 }, { tilt: Math.PI / 2, len: 62 }, { tilt: 0, len: 62 }];
@@ -347,7 +347,7 @@ export interface Unit {
   venom: number; venomBy: number; /** Seconds of bleeding left, the share of full health the whole wound costs, and whose it is. */ bleed: number; bleedN: number; bleedBy: number; /** Bleeding from Arthur's air attack, which cuts healing. */ deep: boolean; drN: number; drT: number; ammo: number; reload: number; fireCd: number; /** For the scores: health given back to friends and to oneself by abilities, and damage the raised block took. */ healed: number; barred: number; k: number; d: number; prev: Input;
 }
 export interface Shot { x: number; y: number; z: number; sl: number; vx: number; vy: number; left: number; dmg: number; team: number; by: number; kind: 'gun' | /** Thrown by a cut of Arthur's (`CUTS`). */ 'slash' | 'rime' | 'venom' | 'star' | /** A blade of light off Excalibur; `alt` marks the great one. */ 'wave'; hit: number[]; alt?: boolean; /** Which cut threw it. */ cut?: number }
-export interface Field { kind: /** The ring of Final Dawn: `r` is how far it has come, `a` how fast it sinks (0 to 1), `hit` a bit for everyone it has already met. */ 'dawn' | /** The stone Excalibur stands in. */ 'slab' | /** The Lady's pool. `hit` has a bit for everyone she has already taken, and `CLOSED` once her hand has closed the first time. */ 'lake'; /** Which way a slab is turned. */ a?: number; x: number; y: number; z: number; r: number; t: number; team: number; by: number; arm: number; hit?: number }
+export interface Field { kind: /** The ring of Final Dawn: `r` is how far it has come, `a` how fast it sinks or drops (0 to 1), `hit` a bit for everyone it has already met. */ 'dawn' | /** The stone Excalibur stands in. */ 'slab' | /** The Lady's pool. `hit` has a bit for everyone she has already taken, and `CLOSED` once her hand has closed the first time. */ 'lake'; /** Which way a slab is turned. */ a?: number; x: number; y: number; z: number; r: number; t: number; team: number; by: number; arm: number; hit?: number }
 /** Where the wisp is and is heading; the place it means to visit, for `t` more seconds; and the side gaining more from it, which cannot change again for `calm` seconds. */
 export interface Wisp { x: number; y: number; vx: number; vy: number; gx: number; gy: number; t: number; think: number; dir: number; owner: number; calm: number }
 /** What strikes a raised block. The painted glass answers each in its own voice (`PANE` in `foley.ts`). */
@@ -396,6 +396,8 @@ const inside = (s: Stone, x: number, y: number, m = 0) => { const c = Math.cos(s
 /** Height of what is underfoot, given how high you are now. Reaching the lip of a ledge is enough to step onto it. */
 export function floorAt(x: number, y: number, z: number) { let f = 0; for (const s of STONES) if (!s.capped && s.top > f && z >= s.top - LEDGE && inside(s, x, y, 10)) f = s.top; return f; }
 /** The underside of a lintel, for anyone below it. */
+/** Final Dawn is still on its way down to the ground. */
+export const aloft = (f: Field) => f.kind === 'dawn' && f.arm > DAWN.form - 0.001 && f.z - DAWN.high > floorAt(f.x, f.y, f.z - DAWN.high) + 0.5;
 export function roofAt(x: number, y: number, z: number) { let r = Infinity; for (const s of STONES) if (s.lo > z && s.lo < r && inside(s, x, y, 10)) r = s.lo; return r; }
 
 
@@ -1042,7 +1044,7 @@ export class Match {
     this.shots = this.shots.filter(s => s.left > 0);
   }
   private stepFields() {
-    for (const f of this.fields) { f.t -= DT; f.arm = Math.max(0, f.arm - DT); if (f.arm > 0) continue;
+    for (const f of this.fields) { if (aloft(f)) { const D = DAWN.drop; f.a = Math.min(1, (f.a || D.from / D.most) + D.more / D.most * DT); f.z = Math.max(floorAt(f.x, f.y, f.z - DAWN.high) + DAWN.high, f.z - f.a * D.most * DT); if (!aloft(f)) f.a = 0; continue; } f.t -= DT; f.arm = Math.max(0, f.arm - DT); if (f.arm > 0) continue;
       if (f.kind === 'dawn') { this.sunrise(f); continue; } if (f.kind === 'lake') { this.grasp(f); continue; }
       if (f.kind === 'slab') { // The moment it is fully up, whoever it caught goes on up without it.
         const old = SLAB.time - f.t, s = STONES.find((q, k) => k >= FIXED && q.x === f.x && q.y === f.y); /* It rises faster than people jump, so whoever is over it is carried, not swallowed. */ if (s && old <= SLAB.rise + DT) for (const o of this.units) if (o.alive && o.air && !o.climb && o.z < s.top && o.z > s.top - 45 && inside(s, o.x, o.y)) o.z = s.top; const go = SLAB.rise * SLAB.let; if (s && old >= go && old - DT < go) for (const o of this.units) if (o.alive && o.id !== f.by && o.block <= 0 && (o.team === f.team || o.safe <= 0) && !o.climb && Math.abs(o.z - s.top) < 40 && inside(s, o.x, o.y, 10)) this.toss(o, SLAB.toss, o.team !== f.team); }
