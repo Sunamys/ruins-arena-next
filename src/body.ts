@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { CHAIN, CHOP, CROWN, DRAW, LADY, LANDS, LEFT_LEADS, LIGHT, REAP, RIGHT_LEADS, ROOF, ROSE, SIDE, WHEELS, type Form } from './school.ts';
+import { CHAIN, CHOP, CROWN, LADY, LANDS, LEFT_LEADS, LIGHT, REAP, RIGHT_LEADS, ROOF, ROSE, SIDE, TAILS, WHEELS, type Form } from './school.ts';
 import { LINE, elbow, fist, swingTo, through, turnOf, within } from './grip.ts';
 import { AIR, type Loose } from './breeze.ts';
 import { COLS, Cloth, ROWS, net } from './cloth.ts';
@@ -127,7 +127,7 @@ export class Motion {
     const way = blowOf(u), kicks = sky === 'elf' && m!.phase !== 'rec', coils = orc && !!sky && !way && !!m!.lit && m!.phase === 'strike', whirls = !!m?.top && (m!.phase === 'strike' || (m!.phase === 'wind' && (m!.power ?? 0) > 0)), sway = (v: number, on: number, up: number, off: number) => v + (on - v) * soft(on ? up : off);
     this.kicking = sway(this.kicking, kicks ? m!.phase === 'strike' ? 1 : 0.3 : 0, 34, 10); this.whirling = sway(this.whirling, whirls ? 1 : 0, 20, 9); if (whirls) this.turn = (this.turn + dt * TAU / WHIRL.tick * (m!.phase === 'wind' ? 0.3 + (m!.power ?? 0) : 1 + 0.7 * (m!.power ?? 0))) % TAU; else if (coils) this.turn = (this.turn + dt * TAU / 0.24) % TAU; else if (this.turn > 0) { this.turn += dt * 16; if (this.turn >= TAU) this.turn = 0; } // she finishes the turn she is in
     this.flip = sway(this.flip, elf && !u.air && !u.stun && (u.spin > 0 || u.cast?.slot === 'r') ? 1 : 0, 13, 11); if (this.flip < 0.002) this.flip = 0; this.aloft = sway(this.aloft, 0, 7, 7); this.air = sway(this.air, u.air && !u.climb ? 1 : 0, 18, 18); this.slide = sway(this.slide, u.slide > 0 ? 1 : 0, 13, 9); this.skid = sway(this.skid, u.wave > 0 ? 1 : 0, 22, 9);
-    { const now = m && !m.sky ? m.kind[0] + m.phase : ''; if (now === 'lwind' && this.phase !== 'lwind') { this.form = u.form >= 0 ? u.form : (this.form + 1) % 4; this.side = this.form % 2 ? -1 : 1; } if (now === 'lrec') this.side = this.form % 2 ? 1 : -1; if (now === 'hrec') this.side = m!.lit ? -1 : 1; if (now === 'hwind') this.side = 1; this.phase = now; }
+    { const now = m && !m.sky ? m.kind[0] + m.phase : ''; if (now === 'lwind' && this.phase !== 'lwind') { this.form = u.form >= 0 ? u.form : (this.form + 1) % 4; this.side = this.form % 2 ? -1 : 1; } if (now === 'lrec') this.side = this.form % 2 ? 1 : -1; if (now === 'hrec') this.side = m!.lit && !u.flank ? -1 : 1; if (now === 'hwind') this.side = 1; this.phase = now; }
     if (orc) { this.rest = sp > 20 || m || u.air || u.cast || u.block > 0 || u.stun > 0 || u.reload > 0 || u.rush > 0 || u.low || this.alert > 0 || Math.abs(this.turning) > 1.2 ? 0 : this.rest + dt; }
     if (elf) { this.rise = Math.max(0, this.rise - dt); const on = this.flip > 0.5; if (this.spun && !on && !u.air) this.rise = RISE; this.spun = on; }
     const spun = first ? 0 : turn(this.was, u.aim) / dt; this.was = u.aim; this.turning += (clamp(spun, -9, 9) - this.turning) * soft(9);
@@ -300,7 +300,7 @@ export class Motion {
       if (m.lit) { /* With the light on the blade he turns about himself in the air, the sword held straight out, as in the tornado cuts of wushu. */ this.to(r, { two: 0, cw: -0.35, pw: -0.2, ct: 0.14, cr: 0.1, pt: 0.12, px: 3, py: 2, ht: -0.1, gx: 12, gy: -3, gz: wd + 17, ...blade(-1.35, 0.05, 1.57), lx: -4, ly: -6, lz: -wd - 9 }); if (u.air || m.phase === 'strike') this.to(r, { fk: 1, f0x: 9, f0y: 25, f0t: -0.6, f1x: -13, f1y: 14, f1t: -1 }); return; }
       this.to(r, { two: 1, cw: 0.24, pw: 0.12, ct: 0.44, pt: 0.52, px: 9, py: -1, ht: -0.72, gx: 34, gy: 5, gz: 3, ...blade(0, 0.06, 0.9) }); if (u.air || m.phase === 'strike') this.to(r, { fk: 1, f0x: -30, f0y: 24, f0t: -1.25, f1x: -21, f1y: 17, f1t: -1.2 }); return; }
     this.to(1, { ht: 0.06, hr: 0, hw: 0, pt: 0 });
-    if (m.kind === 'heavy') { this.power = m.phase === 'wind' ? pw : this.power; this.play((m.lit ? DRAW : CHOP)(this.power), q); if (!m.lit) this.plus({ ht: m.phase === 'wind' ? 0.1 : 0.06 }); this.to(m.phase === 'strike' ? 1 : m.phase === 'wind' ? still : Math.max(still, 1 - ease((q - 2) * 2.4)), { fk: 1 }); return; }
+    if (m.kind === 'heavy') { this.power = m.phase === 'wind' ? pw : this.power; this.play((m.lit ? TAILS[u.flank ? 1 : 0] : CHOP)(this.power), q); if (!m.lit) this.plus({ ht: m.phase === 'wind' ? 0.1 : 0.06 }); this.to(m.phase === 'strike' ? 1 : m.phase === 'wind' ? still : Math.max(still, 1 - ease((q - 2) * 2.4)), { fk: 1 }); return; }
     this.play(m.lit ? LIGHT[this.form % 2]! : CHAIN[this.form]!, q); this.to(still, { fk: 1 });
   }
   /** Her arms, and what is in her hands, where a movement from Blender has them. `Mc` and `Mp` are the chest and pelvis as they are now. */

@@ -64,7 +64,7 @@ function read(): Input {
   for (const a of ['fire', 'melee', 'block', 'dash', 'crouch', 'jump', 'reload', 'q', 'e', 'r', 'c'] as const) i[a] = on(a) || !!pad?.on.has(a); taps.clear(); const sword = !!CLASSES[me.cls].gun.cuts; /* Either button swings Arthur's sword, and the wind off it flies at whatever the crosshair rests on. */ if (sword) { i.melee ||= i.fire; i.fire = false; if (me.melee) { const q = view.target(match!, me, look, true); i.gust = [q.aim, q.slope]; } } /* Aim swings in to meet whatever the crosshair rests on. A raised shield just faces where you look. */ /* A heavy goes exactly where you look, with no help. */ const own = me.melee?.kind === 'heavy' || me.melee?.sky; /* Arthur's quick blows go by the keys, which are measured from where you look, also for a tap that waits for the blow before it to end: near an enemy the crosshair's own aim can be 34 degrees off, which made A or D alone a side cut. */ const keyed = sword && (i.melee || me.hold > 0 || me.want > 0 || me.pend || me.prev.melee || !!me.melee); if (me.pOn || own || keyed) i.aim = look.yaw; if (own || keyed) i.slope = Math.max(-STEEP, Math.min(STEEP, Math.tan(look.pitch))); return i;
 }
 const go = (v: boolean) => { live = v; $('info').hidden = true; held.clear(); taps.clear(); if (touch) letGo(); document.body.classList.toggle('live', v); };
-function stop() { go(false); if (locked()) document.exitPointerLock(); $('board').hidden = true; $('pause').hidden = false; kits(); $('resume').focus(); } function resume() { $('pause').hidden = true; go(true); void capture(); (document.activeElement as HTMLElement | null)?.blur(); }
+function stop() { go(false); if (locked()) document.exitPointerLock(); $('board').hidden = true; $('pause').hidden = false; { const g = $<HTMLInputElement>('pace'); g.disabled = net?.kind === 'guest'; if (g.disabled) $('paced').textContent = `${Math.round(match!.pace * 100)}%, set by the host`; else g.dispatchEvent(new Event('input')); } kits(); $('resume').focus(); } function resume() { $('pause').hidden = true; go(true); void capture(); (document.activeElement as HTMLElement | null)?.blur(); }
 
 function setup(player: boolean) {
   const skill = +$<HTMLSelectElement>('skill').value, m = new Match(1 + Math.floor(Math.random() * 2e9)); brains = []; let n = 0;
@@ -195,18 +195,20 @@ function skills() {
   const more = (s: string) => { $('detail').textContent = s; $('detail').hidden = !s; $('keyline').hidden = !!s; }; more('');
   $('skills').replaceChildren(...all.map(([s, name, a]) => { const o = document.createElement('div'), t = document.createElement('strong'), key = document.createElement('b'), p = document.createElement('span'); o.tabIndex = 0; key.dataset.k = s === 'air' ? 'melee' : s; key.textContent = binds.first(s === 'air' ? 'melee' : s); t.textContent = name; p.textContent = BRIEF[pick][s]; if (s === 'air') { const i = document.createElement('i'); i.textContent = 'in the air'; t.append(' ', i); } o.append(icon(pick, s), key, t, p); o.onpointerenter = o.onfocus = () => more(`${name}: ${a.text.replace('Ultimate. ', '')}`); o.onpointerleave = o.onblur = () => more(''); return o; }));
 }
+/** How fast the match runs, for the owner to find a good pace with: the slider in the pause menu, or the host's online. */
+function pace() { if (attract) return 1; if (net?.kind !== 'guest') match!.pace = +$<HTMLInputElement>('pace').value || 1; return match!.pace; }
 let last = 0, acc = 0, prev: { x: number; y: number; z: number }[] = [];
 function frame(now: number) {
   requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now; let m = match!;
   /* A slow computer rests from the picture behind the menu while it joins a friend, or the connection has to wait for it. */ if (joining && dt >= 0.1) rest = 30; if (joining && rest-- > 0) return;
-  if (net?.game) pump(now); else if ((live || attract) && flight <= 0) { acc += dt; while (acc >= DT) { acc -= DT; prev = m.units.map(u => ({ x: u.x, y: u.y, z: u.z })); m.step(m.units.map((u, i) => brains[i] ? brains[i]!.decide(m, u) : read())); events(m); if (attract && m.over) { setup(false); return; } if (!live && !attract) break; } }
+  if (net?.game) pump(now); else if ((live || attract) && flight <= 0) { acc += dt * pace(); while (acc >= DT) { acc -= DT; prev = m.units.map(u => ({ x: u.x, y: u.y, z: u.z })); m.step(m.units.map((u, i) => brains[i] ? brains[i]!.decide(m, u) : read())); events(m); if (attract && m.over) { setup(false); return; } if (!live && !attract) break; } }
   pad = readPad(); if (pad) hands(pad, dt);
   if (flight > 0) { flight -= dt; const beat = Math.floor((FLIGHT - flight) / 1.15); if (beat > drums) { drums = beat; sfx.drum(0.6 + 0.1 * beat); } if (flight <= 0) land(); }
   // Fallen: the camera turns to whoever did it, until the player looks elsewhere.
   if (!attract && !me.alive && slayer?.alive) { const to = Math.atan2(slayer.y - me.y, slayer.x - me.x); look.yaw += Math.atan2(Math.sin(to - look.yaw), Math.cos(to - look.yaw)) * (1 - Math.exp(-3 * dt)); } else if (me.alive && slayer) { slayer = null; look.yaw = me.aim; look.pitch = -0.1; }
   if (attract) { look.yaw += Math.atan2(Math.sin(me.aim - look.yaw), Math.cos(me.aim - look.yaw)) * (1 - Math.exp(-2 * dt)); look.pitch = -0.16; } else if (live) edges(dt);
   m = match!; const off = net?.kind === 'guest' && net.game ? net.game.off : null, shift = (k: number) => off?.forEach((o, i) => { const u = m.units[i]!; u.x += o.x * k; u.y += o.y * k; u.z += o.z * k; });
-  shift(1); view.draw(m, me, look, finale >= 0 ? dt * (finale += dt, finale < 1.6 ? 0.22 : 0.6) : live || attract || net?.game ? dt : 0, acc / DT, prev, attract); shift(-1); if (!attract) hud(dt);
+  shift(1); view.draw(m, me, look, finale >= 0 ? dt * (finale += dt, finale < 1.6 ? 0.22 : 0.6) : live || attract || net?.game ? dt * pace() : 0, acc / DT, prev, attract); shift(-1); if (!attract) hud(dt);
   music(!attract && !m.over, live);
   if (net?.kind === 'guest' && net.game && now - net.heard > 2500 && !m.over) say('Waiting for the host', 0.1);
 }
@@ -286,7 +288,7 @@ function awake(now: number) { const gap = now - woke; woke = now; if (gap < 400 
 /** Step an online match up to `now`. It never pauses: with the menu open or the window in the back, our fighter just stands there. */
 function pump(now: number) {
   awake(now);
-  acc += Math.max(0, Math.min(0.25, (now - last2) / 1000)); last2 = now;
+  acc += Math.max(0, Math.min(0.25, (now - last2) / 1000)) * pace(); last2 = now;
   while (acc >= DT && net?.game) {
     acc -= DT; const i = live ? read() : { ...idle(), aim: look.yaw }, m = net.game.match; if (m.over) { m.events = []; continue; }
     if (net.kind === 'guest') { net.wire.packet(net.game.step(i)); prev = net.game.prev; events(m); continue; }
@@ -326,6 +328,7 @@ function open() { if ($('title').hidden) return; unlock(); wash(() => { $('title
 /** How far the opening has come, on the title. */ const progress = async (q: number, s: string) => { $('bar').style.setProperty('--q', String(q)); $('load').textContent = s; await new Promise(r => setTimeout(r, 30)); };
 async function boot() {
   /* Kept as 1 for the first choice and 2 for the second, since the store treats 0 as missing. */ for (const [k, first, second] of [['mode', 'teams', 'ffa'], ['quick', '0', '1']] as const) { const s = $<HTMLSelectElement>(k); s.value = store.get(k, 1) === 2 ? second : first; s.onchange = () => { store.set(k, s.value === second ? 2 : 1); room(); }; } $('bots9').onchange = () => room();
+  { const g = $<HTMLInputElement>('pace'), show = () => { $('paced').textContent = `${Math.round(+g.value * 100)}%`; }; g.value = String(store.get('pace', 1)); show(); g.oninput = () => { store.set('pace', +g.value); show(); }; }
   { const g = $<HTMLSelectElement>('goal'); g.value = String(store.get('goal', LIMIT)); if (!g.value) g.value = String(LIMIT); g.onchange = () => { store.set('goal', goal()); room(); }; }
   /* The web version can be installed like any other game. The single-file copy has no such files beside it. */ if (/github\.io$/.test(location.hostname)) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.append(l); }
   { const o = $('wide'), show = () => { o.textContent = `Fill the screen ${wide ? 'on' : 'off'}`; o.hidden = !document.fullscreenEnabled; }; o.onclick = () => { wide = !wide; store.set('wide', wide ? 1 : 2); show(); }; show(); }

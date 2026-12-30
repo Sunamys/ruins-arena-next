@@ -562,7 +562,7 @@ export class View {
     this.flying.forEach((p, k) => { for (let i = n[k as 0 | 1]; i < p.length; i++) p[i]!.visible = false; });
   }
   private cutLight(u: Unit) {
-    const m = u.melee!, heavy = m.kind === 'heavy', sky = !!m.sky, side = this.poses[u.id]?.side ?? 1, way = sky || heavy ? 1 : side, arc = sky ? 2.6 : meleeArc(u, m.kind), o = slash(arc, way, heavy ? 1.25 : sky ? 1.1 : 0.85); o.scale.setScalar(sky ? LIT.sky : meleeReach(u, m.kind)); o.rotation.order = 'YXZ'; o.rotation.x = heavy || sky ? 0 : -0.32 * way; this.scene.add(o); this.slashes.push({ o, u, t: heavy ? -0.03 : -0.01, time: sky ? 0.24 : heavy ? 0.17 : 0.13, up: heavy ? 40 : sky ? 56 : 52, dir: m.dir ?? u.aim, spin: sky });
+    const m = u.melee!, heavy = m.kind === 'heavy', sky = !!m.sky, side = this.poses[u.id]?.side ?? 1, way = sky ? 1 : heavy ? u.flank ? -1 : 1 : side, arc = sky ? 2.6 : meleeArc(u, m.kind), o = slash(arc, way, heavy ? 1.25 : sky ? 1.1 : 0.85); o.scale.setScalar(sky ? LIT.sky : meleeReach(u, m.kind)); o.rotation.order = 'YXZ'; o.rotation.x = heavy || sky ? 0 : -0.32 * way; this.scene.add(o); this.slashes.push({ o, u, t: heavy ? -0.03 : -0.01, time: sky ? 0.24 : heavy ? 0.17 : 0.13, up: heavy ? 40 : sky ? 56 : 52, dir: m.dir ?? u.aim, spin: sky });
   }
   private drawSlashes(dt: number) {
     this.slashes = this.slashes.filter(s => { s.t += dt; const on = s.spin && s.u.alive && !!s.u.melee?.sky && s.u.melee.phase === 'strike'; if (on) s.t = Math.min(s.t, s.time); const go = Math.max(0, Math.min(1, s.t / s.time)), fade = 1 - Math.max(0, s.t - s.time) / 0.24; if (fade <= 0 || !s.u.alive) { this.scene.remove(s.o); s.o.geometry.dispose(); (s.o.material as T.Material).dispose(); return false; }
