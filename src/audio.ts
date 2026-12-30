@@ -132,6 +132,8 @@ export const sfx = {
     if (h) { say('smack', 0.95 * v, { own, wet: 0.35 }); if (c === 'orc') say('cut', 0.6 * v, { own, rate: 0.85 }); if (own) { hush(0.35, 0.16); } return; }
     say('flesh', (0.62 + 0.09 * n) * v, { own, rate: 1.1 - n * 0.07 }); if (c === 'orc') say('cut', 0.5 * v, { own });
   },
+  /** Your light going through someone, the `k`th in line. Enemies ring by `touch` already, so only those behind the first add a splinter of light; a friend gets the note of the shot with no knock to it. */
+  through(k: number, friend: boolean, wait: number) { if (!ctx) return; const n = ctx.currentTime - spoke < 0.4 ? said + 5 : ctx.currentTime - spoke > 2.5 ? 0 : said, f = THEME[n % 6]! / 880; if (friend) { say('lumen', 0.75, { rate: f * 2, loose: 0, wait: wait + 0.03, wet: 0.4, holy: 0.15, own: true }); return; } say('on-light', k ? 0.3 : 0.16, { rate: 1.25 + 0.08 * Math.min(3, k), wait, wet: 0.3, own: true }); if (k) say('glass', 0.11, { rate: f * 880 / 523.3 * 1.5, loose: 0, wait, wet: 0.35, own: true }); },
   sample() { say('glass', 0.4, { own: true, loose: 0 }); },
   hit(v: number) { say('flesh', 0.3 * v, { rate: 1.25 }); },
   mark() { say('thock', 0.45, { rate: 1.2, own: true }); },
