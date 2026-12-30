@@ -2,8 +2,8 @@
  *  A foot comes down `ahead` of her and leaves the ground `behind` her; between the two it goes back exactly as fast as she goes on, so it never slides. `lift` and `toe` are how high the ankle is and how far the foot is tipped as it leaves, and `lands` how it is tipped as it comes down (heel first is more).
  *  `swing` is its way through the air: how far through it is, how far ahead, how high, how far tipped. */
 export const TREAD = {
-  "walk": { "ahead": 20, "behind": 22, "lift": 6, "toe": -0.8, "lands": 0.3, "swing": [[0.2, -17, 9, -0.9], [0.45, 0, 5, -0.35], [0.7, 15, 4.5, 0.15], [0.9, 22, 2, 0.35]] },
-  "run": { "ahead": 14, "behind": 32, "lift": 10, "toe": -1.15, "lands": 0.06, "swing": [[0.14, -35, 19, -1.35], [0.34, -20, 31, -1.45], [0.52, 4, 29, -1.0], [0.7, 25, 21, -0.4], [0.86, 28, 9, 0.1]] }
+  "walk": { "ahead": 20, "behind": 22, "lift": 6, "toe": -0.8, "lands": 0.3, "swing": [[0.2, -17, 8, -0.85], [0.45, 0, 4, -0.3], [0.7, 15, 3.5, 0.12], [0.9, 21.5, 1.6, 0.3]] },
+  "run": { "ahead": 14, "behind": 32, "lift": 10, "toe": -1.15, "lands": 0.06, "swing": [[0.14, -34, 17, -1.3], [0.34, -20, 26, -1.35], [0.52, 3, 24, -0.9], [0.7, 23, 17, -0.35], [0.86, 26, 8, 0.1]] }
 };
 type Tread = typeof TREAD.walk;
 /** Where the ankle is, `g` of the way through a stride of which `plant` is on the ground: ahead, up, tipped. */
