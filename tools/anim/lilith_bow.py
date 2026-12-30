@@ -17,7 +17,7 @@ That it all runs together without a halt is how the game times it, 0.6 s to a sh
 
 In stand and the ways of walking the legs are only here to be looked at: the game places the feet itself. 60 frames a second.
 """
-import math, os, sys
+import math, os, sys, json, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rig import Matrix, Rig, V
 NAME = os.path.basename(sys.argv[2]).removesuffix('.ts'); MOVE = NAME.split('_')[1]
@@ -59,7 +59,7 @@ def play(end, hips, chest, head, left, right, bow, hand, held=None, every=1, loo
     R.ease('head', handle=handle)
     for s, feet in (('L', left), ('R', right)):
         for f, (x, z, *k) in feet.items(): R.foot(f, s, x, z, **(k[0] if k else {}))
-    for f, k in bow.items(): R.bow(f, *k)
+    for f, k in bow.items(): R.bow(f, *k, raked=MOVE in ('shoot', 'star', 'fetch'))
     for f, (kind, *k) in hand.items(): (R.pull if kind == 'pull' else lambda f, *k: R.hang(f, 'R', *k))(f, *k)
     R.ease('foot_ik.L', 'foot_ik.R', 'shin_pole.L', 'shin_pole.R', 'hand_ik.L', 'hand_ik.R', 'fore_pole.L', 'fore_pole.R', handle=handle)
     for f, o in (held or {0: 0, end: 0}).items(): R.string(f, o)
@@ -81,41 +81,44 @@ if MOVE == 'stand':
          {f: ((9.3 + .3 * sink(f), 56.8 - .5 * sink(f) + .35 * late(f), -19.4), (.86, .5, -.09), (-.5, .1, -.8), (.5, -.86, -.05)) for f in T},
          {f: ('hang', (1.2 + .25 * late(f), 59 - .5 * sink(f) + .4 * late(f), 20 + .4 * sink(f)), (-.8, .1, .55), (.1, 0)) for f in T}, every=6)
 
-# ---- One stride. At 0 the left heel comes down and at half the right one does, the same as in the game.
+# ---- One stride. At 0 the left heel comes down and at half the right one does, the same as in the game. The feet go as src/tread.ts says.
 if MOVE in ('walk', 'run'):
     go = MOVE == 'run'; N = 40 if go else 60; K = 10 if not go else 8; T = [N * i / K for i in range(K + 1)]; c = lambda f, late=0, n=1: math.cos(n * TAU * (f / N - late))
-    plant = .3 if go else .56; A = 26 if go else 21; mid = plant / 2
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/tread.ts')).read(); way = json.loads('{' + re.search(r'TREAD = \{(.*?)\n\};', src, re.S)[1] + '}')[MOVE]
+    plant = .19 if go else .56; mid = plant / 2; ahead, behind = way['ahead'], way['behind']
     def foot(f, s):
-        g = (f / N + (0 if s == 'L' else .5)) % 1; z = -5 if s == 'L' else 5
-        if g < plant: q = g / plant; peel = max(0, (q - .5) / .5) ** 2; return (A * (1 - 2 * q), z, dict(y=(10 if go else 3) * peel, toe=.25 * max(0, 1 - 4 * q) - .8 * peel))
-        q = (g - plant) / (1 - plant); return (-A + 2 * A * q * q * (3 - 2 * q), z, dict(y=(10 if go else 3) * (1 - q) + (15 if go else 4.5) * math.sin(math.pi * q ** .72), toe=-.8 * (1 - q) + .25 * q))
-    lean = .13 if go else .015
-    # the pelvis is highest over the standing leg in a walk, and in the air in a run; it rides over the leg that carries it, and that side is the higher one
-    hips = {f: dict(x=1 if go else 0, y=(-5 if go else -2.2) + (-2.1 if go else 1.05) * c(f, mid, 2), z=-(1.3 if go else 1.9) * c(f, mid), yaw=-(.2 if go else .17) * c(f), pitch=lean * .7 + .02 * c(f, .1, 2), roll=-(.05 if go else .075) * c(f, mid)) for f in T}
-    chest = {f: ((.2 if go else .13) * c(f, .06), lean + .02 + .022 * c(f, .14, 2), (.035 if go else .045) * c(f, mid + .04)) for f in T}
-    head = {f: (.02 * c(f, .1), (-.02 if go else -.03) + .012 * c(f, .2, 2), .012 * c(f, mid)) for f in T}
-    # the arms swing against the legs, a little after them; the one with the bow swings less, since the bow is heavy
+        g = (f / N + (0 if s == 'L' else .5)) % 1; z = -4 if s == 'L' else 4
+        if g < plant: q = g / plant; peel = max(0, (q - .45) / .55) ** 2; return (ahead - (ahead + behind) * q, z, dict(y=way['lift'] * peel, toe=way['lands'] * max(0, 1 - 5 * q) + way['toe'] * peel))
+        q = (g - plant) / (1 - plant); P = [[0, -behind, way['lift'], way['toe']], *way['swing'], [1, ahead, 0, way['lands']]]; i = max(k for k in range(len(P) - 1) if P[k][0] <= q); a, b = P[i], P[i + 1]; t = (q - a[0]) / (b[0] - a[0])
+        x, y, toe = (a[k] + (b[k] - a[k]) * t for k in (1, 2, 3)); return (x, z, dict(y=y, toe=toe))
+    # Walking she is highest over the leg that carries her; running she is lowest there, sinks into it and is carried up and over by it. The hips turn with the leg that goes ahead and the shoulders against them.
+    lean = .3 if go else .03
+    hips = {f: dict(x=2 if go else 0, y=(-2.6 if go else -2) - (2.4 if go else -1) * c(f, mid + (.03 if go else 0), 2), z=-(.9 if go else 1.8) * c(f, mid), yaw=-(.24 if go else .16) * c(f, -.02), pitch=lean * .6 + .03 * c(f, .12, 2), roll=-(.06 if go else .07) * c(f, mid)) for f in T}
+    chest = {f: ((.27 if go else .13) * c(f, .03), lean + .025 * c(f, .16, 2), (.04 if go else .035) * c(f, mid + .04)) for f in T}
+    head = {f: (.02 * c(f, .1), (-.02 if go else -.03) + .014 * c(f, .2, 2), .012 * c(f, mid)) for f in T}
+    # The arms go against the legs. Running, the right one is folded and driven from the shoulder, hand from her hip to her breast; the bow stays low at her left side, level, its arm nearly straight, and only rocks.
     if go:
-        bow = {f: ((10 - 6 * c(f, .07), 63 + 2.2 * c(f, .07, 2) - 2 * c(f, .07), -19 - 1.5 * c(f, .07)), (.72, .66, -.2 + .08 * c(f, .07)), (-.75, -.1, -.6), (.66, -.74, 0)) for f in T}
-        hand = {f: ('hang', (7 + 15 * c(f, .05), 65 + 7 * c(f, .05) + 1.4 * c(f, .1, 2), 14.5 - 3.5 * c(f, .05)), (-.9, -.1, .4), (.25, 0)) for f in T}
+        bow = {f: ((3.5 - 9.5 * c(f, .02), 60.5 + 1.6 * c(f, .1, 2) - 1.6 * c(f, .02), -21), (.93, .32 - .1 * c(f, .06), -.12), (-.8, .1, -.6), (.32, -.94, 0)) for f in T}
+        hand = {f: ('hang', (8 + 14.5 * c(f, .02), 71.5 + 9 * c(f, .02) + 1.2 * c(f, .1, 2), 15.5 - 5 * c(f, .02)), (-.95, -.2, .25), (.3, 0)) for f in T}
     else:
-        bow = {f: ((8.5 - 5 * c(f, .08), 55.8 + .8 * c(f, .1, 2) - .8 * c(f, .08), -18.4), (.84, .53 - .05 * c(f, .12), -.1), (-.7, 0, -.7), (.53, -.84, -.04)) for f in T}
-        hand = {f: ('hang', (4.5 + 10 * c(f, .07), 59.8 + 2 * c(f, .07) - 1.4 * c(f, .07, 2) + .8 * c(f, .1, 2), 16.8 - 1.8 * c(f, .07)), (-.9, 0, .4), (.12, 0)) for f in T}
-    play(N, hips, chest, head, {f: foot(f, 'L') for f in range(0, N + 1, 2)}, {f: foot(f, 'R') for f in range(0, N + 1, 2)}, bow, hand, every=2, handle='AUTO')
+        bow = {f: ((7 - 5.5 * c(f, .06), 56.4 + .8 * c(f, .1, 2) - .8 * c(f, .06), -18.8), (.86, .48 - .06 * c(f, .1), -.1), (-.7, 0, -.7), (.48, -.86, -.04)) for f in T}
+        hand = {f: ('hang', (4 + 10.5 * c(f, .05), 59.8 + 2 * c(f, .05) - 1.4 * c(f, .05, 2) + .8 * c(f, .1, 2), 16.8 - 1.8 * c(f, .05)), (-.9, 0, .4), (.15, 0)) for f in T}
+    play(N, hips, chest, head, {f: foot(f, 'L') for f in range(0, N + 1)}, {f: foot(f, 'R') for f in range(0, N + 1)}, bow, hand, every=2, handle='AUTO')
 
 # ---- Shooting. The arrow flies straight ahead; the game turns both arms up and down with her aim.
-EL, OUT = (-.2, -.9, -.35), (-.8, .45, .5)
+EL, OUT = (-.1, -.7, -.7), (-.8, .45, .5)
 FL, FR = (9, -8.5, dict(yaw=-.1)), (-9.5, 8.5, dict(yaw=-.75, y=0))
-STAVE, AHEAD = (0, 1, .1), (1, 0, 0); LOBE = (4.6, 99.6, 6)
-FULL = ((42, 97.4, 3.6), STAVE, EL, AHEAD); DRAWN = ('pull', LOBE, (1, -.05, -.12), (-.1, .55, -.83), OUT)
+STAVE, AHEAD = (0, 1, .1), (1, 0, 0); LOBE = (4.2, 98.6, 5.4)
+# Her bow arm is all but straight at full draw, the bone of it behind the bow, and only a little bent while the next arrow goes on.
+FULL = ((46.8, 95.6, 3), STAVE, EL, AHEAD); DRAWN = ('pull', LOBE, (1, -.05, -.12), (-.1, .55, -.83), OUT)
 if MOVE == 'shoot':
     play(36,
          {0: dict(x=1, y=-3.4, yaw=-.52), 3: dict(x=.2, y=-3.0, yaw=-.55), 12: dict(x=0, y=-4.4, yaw=-.47, pitch=.02), 24: dict(x=.6, y=-3.9, yaw=-.5, pitch=.01), 36: dict(x=1, y=-3.4, yaw=-.52)},
-         {0: (-1.08, -.02, 0), 3: (-1.2, -.06, .02), 8: (-1.06, .01, .01), 14: (-.9, .07, 0), 24: (-1.0, .02, 0), 36: (-1.08, -.02, 0)},
+         {0: (-1.3, -.02, 0), 3: (-1.38, -.06, .02), 8: (-1.05, .02, .01), 14: (-.76, .07, 0), 24: (-1.02, .02, 0), 36: (-1.3, -.02, 0)},
          {0: (-.05, .06, .1), 4: (-.03, .02, .05), 14: (0, .04, .02), 26: (-.02, .03, .04), 36: (-.05, .06, .1)}, {0: FL, 36: FL}, {0: FR, 36: FR},
-         {0: FULL, 2.5: ((42.8, 96.8, 2.2), (.1, 1, .1), EL, (1, -.1, 0)), 8: ((42.4, 92, -1.2), (.2, 1, .2), EL, (1, -.2, -.1)), 14: ((40.6, 87.5, -2.5), (.16, 1, .3), EL, (1, -.16, -.12)), 19: ((40.8, 89.4, -1), (.08, 1, .22), EL, (1, -.08, -.06)), 28: ((41.8, 95.2, 2.4), STAVE, EL, AHEAD), 36: FULL},
+         {0: FULL, 2.5: ((46.8, 95.2, 1.6), (.1, 1, .1), EL, (1, -.02, 0)), 8: ((44, 91, -2), (.2, 1, .2), EL, (1, -.1, -.08)), 14: ((44.2, 88, -4), (.16, 1, .3), EL, (1, -.12, -.1)), 19: ((44.2, 89.6, -2.8), (.08, 1, .22), EL, (1, -.06, -.06)), 28: ((46, 94, 1.6), STAVE, EL, AHEAD), 36: FULL},
          # the loose opens the arm back past the ear; the palm pushes the next arrow up on its way to the string
-         {0: DRAWN, 2.5: ('pull', (-5.5, 100, 11), (.95, .1, .2), (-.1, .7, -.7), OUT), 6: ('pull', (-2.5, 97, 12.5), (.95, -.05, -.1), (0, .75, -.65), (-.8, .2, .6)), 11: ('pull', (18, 90, 7), (.93, -.25, -.3), (.1, .75, -.65), (-.7, -.2, .7)), 14.5: ('pull', (29.4, 88.6, -.9), (.95, -.2, -.3), (0, .6, -.8), (-.6, -.1, .8)), 18: ('pull', (29.2, 89.8, .2), (.96, -.16, -.25), (0, .6, -.8), (-.65, .1, .75)), 27: ('pull', (12, 95.8, 5), (1, -.08, -.18), (-.05, .57, -.82), (-.75, .35, .55)), 33: ('pull', (5.3, 99, 5.9), (1, -.05, -.12), (-.1, .55, -.83), OUT), 36: DRAWN},
+         {0: DRAWN, 2.5: ('pull', (-5.5, 100, 11), (.95, .1, .2), (-.1, .7, -.7), OUT), 6: ('pull', (-2.5, 97, 12.5), (.95, -.05, -.1), (0, .75, -.65), (-.8, .2, .6)), 11: ('pull', (20, 90, 6), (.93, -.25, -.3), (.1, .75, -.65), (-.7, -.2, .7)), 14.5: ('pull', (32.4, 88.8, -2), (.95, -.2, -.3), (0, .6, -.8), (-.6, -.1, .8)), 18: ('pull', (32.2, 90, -1), (.96, -.16, -.25), (0, .6, -.8), (-.65, .1, .75)), 27: ('pull', (12, 95.8, 5), (1, -.08, -.18), (-.05, .57, -.82), (-.75, .35, .55)), 33: ('pull', (5.3, 99, 5.9), (1, -.05, -.12), (-.1, .55, -.83), OUT), 36: DRAWN},
          held={0: 0, 1: 0, 15: 1, 36: 1})
 if MOVE == 'star':
     short = lambda x: ('pull', (x, 95.4 - .06 * x, 5 - .06 * x), (1, -.05, -.12), (-.1, .55, -.83), (-.78, .4, .5)); arm = lambda x, y, z: ((x, y, z), STAVE, EL, AHEAD)
@@ -123,13 +126,13 @@ if MOVE == 'star':
          {0: dict(x=2, y=-6, yaw=-.5, pitch=.03), 3: dict(x=1.7, y=-6.3, yaw=-.5, pitch=.03), 6: dict(x=2, y=-6, yaw=-.5, pitch=.03), 9: dict(x=1.7, y=-6.3, yaw=-.5, pitch=.03), 12: dict(x=2, y=-6, yaw=-.5, pitch=.03)},
          {0: (-1.06, .02, 0), 3: (-1.0, .05, 0), 6: (-1.06, .02, 0), 9: (-1.0, .05, 0), 12: (-1.06, .02, 0)}, {0: (-.03, .05, .04), 12: (-.03, .05, .04)},
          {0: (13, -9, dict(yaw=-.05)), 12: (13, -9, dict(yaw=-.05))}, {0: (-13, 9.5, dict(yaw=-.75)), 12: (-13, 9.5, dict(yaw=-.75))},
-         {0: arm(43, 92.4, 3.4), 1.5: arm(43.6, 92.2, 3), 3: arm(42.8, 91.8, 3.2), 6: arm(43, 92.4, 3.4), 7.5: arm(43.6, 92.2, 3), 9: arm(42.8, 91.8, 3.2), 12: arm(43, 92.4, 3.4)},
+         {0: arm(46, 92, 3), 1.5: arm(46.4, 91.8, 2.8), 3: arm(45.8, 91.6, 2.8), 6: arm(46, 92, 3), 7.5: arm(46.4, 91.8, 2.8), 9: arm(45.8, 91.6, 2.8), 12: arm(46, 92, 3)},
          {0: short(15), 1: short(12), 2.6: short(30), 6: short(15), 7: short(12), 8.6: short(30), 12: short(15)}, held={0: 0, 3: 1, 6: 0, 9: 1, 12: 0}, handle='AUTO')
 if MOVE == 'fetch':
     play(96,
          {0: dict(x=.2, y=-3, yaw=-.55), 20: dict(x=-.5, y=-4.6, z=1, yaw=-.3, pitch=.02), 40: dict(x=-.5, y=-4.8, z=1, yaw=-.3, pitch=.03), 64: dict(x=0, y=-4.4, yaw=-.45, pitch=.02), 96: dict(x=1, y=-3.4, yaw=-.52)},
-         {0: (-1.15, -.05, .02), 18: (-.5, .06, .06), 34: (-.42, .1, .1), 48: (-.55, .08, .04), 66: (-.88, .07, 0), 82: (-1.0, .02, 0), 96: (-1.08, -.02, 0)},
+         {0: (-1.36, -.05, .02), 18: (-.5, .06, .06), 34: (-.42, .1, .1), 48: (-.55, .08, .04), 66: (-.76, .07, 0), 82: (-1.02, .02, 0), 96: (-1.3, -.02, 0)},
          {0: (-.02, 0, .03), 20: (-.12, .1, .02), 34: (-.2, .16, .04), 50: (-.06, .12, .02), 66: (0, .04, .02), 96: (-.05, .06, .1)}, {0: FL, 96: FL}, {0: FR, 96: FR},
-         {0: ((42.8, 96.6, 2.2), (.1, 1, .1), EL, (1, -.1, 0)), 18: ((31, 80, -9), (.35, .92, .1), (-.3, -.8, -.5), (.92, -.35, 0)), 40: ((29, 77, -10), (.42, .9, .1), (-.3, -.75, -.55), (.9, -.42, 0)), 62: ((40.6, 87.5, -2.5), (.16, 1, .3), EL, (1, -.16, -.12)), 72: ((40.8, 89.4, -1), (.08, 1, .22), EL, (1, -.08, -.06)), 86: ((41.8, 95.2, 2.4), STAVE, EL, AHEAD), 96: FULL},
+         {0: ((46.8, 95.2, 1.6), (.1, 1, .1), EL, (1, -.02, 0)), 18: ((31, 80, -9), (.35, .92, .1), (-.3, -.8, -.5), (.92, -.35, 0)), 40: ((29, 77, -10), (.42, .9, .1), (-.3, -.75, -.55), (.9, -.42, 0)), 62: ((44.2, 88, -4), (.16, 1, .3), EL, (1, -.12, -.1)), 72: ((44.2, 89.6, -2.8), (.08, 1, .22), EL, (1, -.06, -.06)), 86: ((46, 94, 1.6), STAVE, EL, AHEAD), 96: FULL},
          {0: ('pull', (-5, 100, 11.4), (.95, .1, .2), (-.1, .7, -.7), OUT), 12: ('pull', (5, 82, 19), (.75, -.62, .2), (.55, .7, -.4), (-.85, -.1, .5)), 24: ('hang', (-.5, 60.5, 20.5), (-.85, .1, .5), (.15, 0)), 32: ('hang', (-3, 60, 20.5), (-.85, .1, .5), (.35, 0)), 44: ('pull', (15, 74, 17), (.86, .15, -.45), (.1, .85, -.5), (-.75, -.45, .5)), 54: ('pull', (19, 82, 7), (.93, -.05, -.35), (0, .75, -.65), (-.65, -.3, .7)), 62: ('pull', (29.4, 88.6, -.9), (.95, -.2, -.3), (0, .6, -.8), (-.6, -.1, .8)), 70: ('pull', (29.2, 89.8, .2), (.96, -.16, -.25), (0, .6, -.8), (-.65, .1, .75)), 84: ('pull', (12, 95.8, 5), (1, -.08, -.18), (-.05, .57, -.82), (-.75, .35, .55)), 92: ('pull', (5.3, 99, 5.9), (1, -.05, -.12), (-.1, .55, -.83), OUT), 96: DRAWN},
          held={0: 0, 63: 1, 96: 1}, every=2, loop=False)

@@ -126,9 +126,9 @@ class Rig:
     def scabbard(self, f, out=0, elbow=(0.35, -0.35, 0.8)):
         """Her hand on the sword as it hangs at her hip, or drawn `out` along it."""
         self.sc.frame_set(math.floor(f), subframe=f % 1); p = Matrix.Translation(self.at('pelvis')) @ self.turn('pelvis').to_4x4() @ self.mat('sheath'); y = p.to_3x3().col[1]; self.sword(f, p.translation - y * out, y, p.to_3x3().col[0], elbow, 0)
-    def bow(self, f, at, stave, elbow, belly=None):
-        """The middle of her left fist, the way the upper end of the bow points, and the way an arrow would fly."""
-        self.sc.frame_set(math.floor(f), subframe=f % 1); g = Quaternion(RIGHT, -math.pi / 2).to_matrix().to_4x4(); self.held_by(f, 'L', at, stave, belly, (Matrix.Translation(V((0.2, -6.6, 1.3))) @ g).inverted(), elbow)
+    def bow(self, f, at, stave, elbow, belly=None, raked=True):
+        """The middle of her left fist, the way the upper end of the bow points, and the way an arrow would fly. `raked=False` leaves her fist square to that and lets the bow lie in it as it will, for when it only hangs."""
+        self.sc.frame_set(math.floor(f), subframe=f % 1); self.held_by(f, 'L', at, stave, belly, ((self.mat('bow') @ Matrix.Translation(V((20, 0, -1.5)))) if raked else Matrix.Translation(V((0.2, -6.6, 1.3))) @ Quaternion(RIGHT, -math.pi / 2).to_matrix().to_4x4()).inverted(), elbow)
     def drawn(self, f, out): self.held.influence = 1 - out; self.held.keyframe_insert('influence', frame=f)
 
     def string(self, f, held):

@@ -55,14 +55,14 @@ export const nearness = (u: Unit, w: { x: number; y: number }) => u.alive && !u.
 export interface Ability { name: string; text: string;  cd: number; cast: number }
 export interface ClassDef { name: string; role: string; hp: number; speed: number; gun: { name: string; dmg: number; cd: number; range: number; speed: number; spread: number; mag: number; reload: number; /** Full damage up to `near`, then down to the share `least` at the end of its range. */ fade?: { near: number; least: number }; /** It is a beam: it strikes everyone in line at once, right across the map, as thick as `size`, and heals friends for `heal`. */ beam?: { heal: number; size: number }; /** It is a sword, not a gun: shooting is melee, nothing is loaded, and the blows throw wind (`WIND`). */ cuts?: boolean; /** What the page of abilities says of it. */ about?: { name: string; text: string }}; kit: Record<Slot, Ability> }
 export const CLASSES: Record<Cls, ClassDef> = {
-  orc: { name: 'Arthur', role: 'King who leads the charge and holds the line', hp: 510, speed: 260,
+  orc: { name: 'Arthur', role: 'King who leads the charge and holds the line', hp: 510, speed: 252,
     gun: { name: 'Excalibur', dmg: 40 * HARM, cd: 0.5, range: 560, speed: 1150, spread: 0, mag: 8, reload: 1.6, fade: { near: 240, least: 0.6 }, cuts: true, about: { name: 'Cutting wind', text: 'Each cut also throws a blade of wind. Hit with the very tip of the sword to land both.' } },
     kit: { q: { name: 'Hengroen', text: 'Charge on your horse and throw enemies ahead of you. Look to steer, jump to leap.', cd: 13, cast: 0 }, e: { name: 'Lady of the Lake', text: 'A pool that pulls enemies to its middle and holds them.', cd: 12, cast: 0.25 }, r: { name: 'Sword in the Stone', text: 'Raise a stone that blocks shots and can be climbed. Press again to draw Excalibur: for 7 seconds your attacks are golden and stronger.', cd: 16, cast: 0.3 }, c: { name: 'Round Table', text: 'Ultimate. A large, strong shield round you for 8 seconds. Friends inside slowly heal.', cd: 0, cast: 0.5 } } },
-  elf: { name: 'Lilith', role: 'Hunter who picks when to fight', hp: 380, speed: 301,
+  elf: { name: 'Lilith', role: 'Hunter who picks when to fight', hp: 380, speed: 289,
     gun: { name: 'Moonwood bow', dmg: 78 * HARM, cd: 0.6, range: 980, speed: 2500, spread: 0.012, mag: 9, reload: 1.6 },
     kit: { q: { name: 'Vanish', text: 'Go unseen for 4 seconds. Melee from hiding hits harder.', cd: 16, cast: 0 }, e: { name: 'Venom shot', text: 'Poisons an enemy, slows them and puts them to sleep. Damage wakes them.', cd: 9, cast: 0 }, r: { name: 'Moonwheel', text: 'A spinning kick that stuns everyone around you. Crouching avoids it.', cd: 14, cast: 0.3 }, c: { name: 'Starfall', text: 'Ultimate. A second of rapid bolts that pierce everyone in line.', cd: 0, cast: 0.4 } } },
-  human: { name: 'Magdalene', role: 'Healer who slows and disables enemies', hp: 380, speed: 282,
-    gun: { name: 'Shepherd’s Light', dmg: 40 * HARM, cd: 0.55, range: 3200, speed: 6000, spread: 0, mag: 12, reload: 1.6, beam: { heal: 22, size: 5 }, about: { name: 'Lance of light', text: 'A beam across the whole map. Hurts enemies and heals friends, even through stones.' } },
+  human: { name: 'Magdalene', role: 'Healer who slows and disables enemies', hp: 380, speed: 272,
+    gun: { name: 'Shepherd’s Light', dmg: 40 * HARM, cd: 0.55, range: 3200, speed: 6000, spread: 0, mag: 12, reload: 1.6, beam: { heal: 27, size: 5 }, about: { name: 'Lance of light', text: 'A beam across the whole map. Hurts enemies and heals friends, even through stones.' } },
     kit: { q: { name: 'Double-edged Faith', text: 'A blade of light across the whole map. It hurts friends too, and no block stops it.', cd: 5, cast: 1.1 }, e: { name: 'Pray', text: 'Heal a friend, or yourself, and remove bad effects.', cd: 5, cast: 1.4 }, r: { name: 'Dark Night', text: 'Leaves an enemy helpless for 3 seconds, even through a block. Damage frees them.', cd: 15, cast: 1.2 }, c: { name: 'Final Dawn', text: 'Ultimate. A slowly widening ring that fully heals friends and kills enemies. Jump over it, or block at the last moment.', cd: 0, cast: 0.9 } } },
 };
 
@@ -179,12 +179,12 @@ export const WHEEL = { time: 0.48, r: 112, dmg: 34 * HARM, stun: 1.2, low: 50, h
 export const LIT = { reach: 26, arc: 1.9, heavy: 28, wide: 1.1, sky: 112, ring: 1.35, lift: 330 };
 const lit = (u: Unit) => u.cls === 'orc' && (u.melee ? !!u.melee.lit : u.blade > 0);
 /** How far a melee swing lands right now, with every bonus counted. */
-export const meleeLunge = (u: Unit, kind: 'light' | 'heavy') => MELEE[kind].lunge + (kind === 'heavy' ? SMASH.lunge * (u.melee?.power ?? 0) : 0);
+export const meleeLunge = (u: Unit, kind: 'light' | 'heavy') => u.cls === 'elf' ? /* Lilith's blows leave her where she stands, as the owner asked: only her own keys move her. They reach further instead. */ 0 : MELEE[kind].lunge + (kind === 'heavy' ? SMASH.lunge * (u.melee?.power ?? 0) : 0);
 export const meleeReach = (u: Unit, kind: 'light' | 'heavy') => Math.max(MELEE[kind].reach, kind === 'heavy' ? WEAPON[u.cls].heavy : WEAPON[u.cls].long) + (lit(u) ? kind === 'heavy' ? LIT.heavy : LIT.reach : 0) + (u.ultT > 0 ? 55 : 0);
 /** What each class swings, measured from the drawn animation: how far the tip gets from the body's middle, and how high it hits. If the art or the swings change, measure again. `heavy`, `tall` and `arc` are for a charged blow: Arthur's are larger than his sword is long, as the owner asked. */
-export const WEAPON = { orc: { long: 85, high: 90, heavy: 110, tall: 112, arc: 1.75 }, elf: { long: 66, high: 90, heavy: 70, tall: 90, arc: 0.8 }, human: { long: 56, high: 62, heavy: 56, tall: 62, arc: 0.8 } };
+export const WEAPON = { orc: { long: 85, high: 90, heavy: 110, tall: 112, arc: 1.75 }, /** Her sword itself gets 66 far, and 70 charged. The silver crescent it leaves reaches the rest of the way (`moonCut` in `view.ts`); it stays smaller than Arthur's charged blow. */ elf: { long: 104, high: 104, heavy: 108, tall: 108, arc: 1.2, /** Seconds her edge stays in the air. */ stay: 0.12 }, human: { long: 56, high: 62, heavy: 56, tall: 62, arc: 0.8 } };
 /** How far to each side a swing hits. The third quick strike comes straight down, so it is narrow like a heavy. */
-export const meleeArc = (u: Unit, kind: 'light' | 'heavy') => u.ultT > 0 ? Math.PI : lit(u) ? kind === 'heavy' ? LIT.wide : LIT.arc : kind === 'heavy' ? WEAPON[u.cls].arc : u.jab === MELEE.chain - 1 ? MELEE.heavy.arc : MELEE.light.arc;
+export const meleeArc = (u: Unit, kind: 'light' | 'heavy') => u.ultT > 0 ? Math.PI : lit(u) ? kind === 'heavy' ? LIT.wide : LIT.arc : kind === 'heavy' ? WEAPON[u.cls].arc : u.jab === MELEE.chain - 1 ? u.cls === 'elf' ? 1.1 : MELEE.heavy.arc : MELEE.light.arc;
 /** Arthur is calling the Round Table. */
 const calls = (u: Unit) => u.cls === 'orc' && u.cast?.slot === 'c';
 /** Close enough in height for this fighter's swing. */
@@ -197,16 +197,16 @@ export const spins = (u: Unit) => u.cls === 'human';
 export const soars = (u: Unit) => u.cls === 'human' && !!u.melee?.sky && !u.melee.top;
 export const hangs = (u: Unit) => winds(u) && !!u.melee?.sky && !u.melee.top && !u.melee.way && u.melee.phase === 'wind' && u.air;
 const inSwing = (u: Unit, o: Unit) => { const lift = u.melee?.kind === 'heavy' ? Math.max(-1, Math.min(1, u.tilt)) * SMASH.lift : 0; return o.z - u.z < (u.melee?.kind === 'heavy' ? WEAPON[u.cls].tall : WEAPON[u.cls].high) + Math.max(0, lift) && u.z - o.z < (u.melee?.sky ? u.melee.way ? 74 : AERIAL[u.cls].below : 62) + Math.max(0, -lift); };
-/** Crouch halves speed and steadies aim. Crouching out of a dash or a landing above `from` slides: it keeps the speed, sheds `drag` a second, steers a little, and ends below `to`. */
-export const SLIDE = { from: 300, to: 214, drag: 520, steer: 2.1, walk: 0.5, late: 0.7 };
+/** Crouch halves speed and steadies aim. Crouching out of a dash or a landing above `from`, or at a full run (`run`, as a share of it), slides, as in Deadlock: for `glide` seconds, by how it began, it hardly slows (`ease` a second), and only then sheds `drag` a second. It steers a little and ends below `to`. */
+export const SLIDE = { from: 290, run: 0.96, to: 205, ease: 120, drag: 700, glide: { dash: 1, land: 0.75, run: 0.6 }, steer: 2.1, walk: 0.5, late: 0.7 };
 /** How wide shots spread right now: worse on the move, tighter when low. */
 export const bloom = (u: Unit) => (1 + Math.hypot(u.vx, u.vy) / 380 * (u.slide > 0 ? 0.35 : 1)) * (u.low ? 0.75 : 1);
 /** Jumping, after Smash Bros. Melee: a short squat, then a short hop if the key is already up or a full hop if it is held. One more jump in the air. Crouch while falling to drop fast. */
-export const JUMP = { squat: 0.067, full: 484, short: 300, again: 455, gravity: 1500, fall: 620, fast: 950, drift: 1200, /** How fast someone who holds no direction loses speed in the air. */ rest: 90, /** How sharply the keys bend a flight, in radians a second, without costing speed; and for `fresh` seconds after a dash jump. */ bend: 2.7, keen: 3.6, fresh: 0.25 };
+export const JUMP = { squat: 0.067, full: 436, short: 270, again: 430, gravity: 1500, fall: 620, fast: 950, drift: 900, /** How fast someone who holds no direction loses speed in the air. */ rest: 90, /** How sharply the keys bend a flight, in radians a second, without costing speed; and for `fresh` seconds after a dash jump. */ bend: 2.7, keen: 3.6, fresh: 0.25 };
 /** The air is hardly faster than the ground, as the owner asked: whoever leaves the ground does so at no more than `top` times their fastest run, and what is over a run wears off by `fade` a second. A jump during a ground dash, or up to `late` seconds after it, is a dash jump: it starts at that top speed. */
 export const DASHJUMP = { late: 0.12, top: 1.25, fade: 260 };
 /** Wavedash, as in Melee: dash within `height` of the ground while in the air and you angle into it, then skid with your hands and aim free. The press has to come after the jump: from the last `early` seconds of the squat until the feet are above `height`. Any higher and it is an air dash. It costs no cooldown. Crouching at any point in the skid, or up to `late` seconds after it, carries on into a slide at no less than `slide` speed. */
-export const WAVE = { height: 48, early: 0.05, drag: 1200, to: 230, late: 0.18, slide: 420 };
+export const WAVE = { height: 39, early: 0.05, drag: 1200, to: 230, late: 0.18, slide: 420 };
 /** Wall jump: press jump in the air within `near` of a wall. You go where the keys point, at `out` speed and at least `clear` away from the wall, or up it when they point `into` it. It does not use up the double jump, but the same wall works only once until you land or kick off another. */
 export const KICK = { near: 18, up: 520, out: 300, rim: 62, into: 0.35, clear: 110 };
 /** Wavedash on a wall: dash within `window` seconds of a wall jump, or while pressing into a wall higher up, and you skid along its face with your hands free and hardly fall. No cooldown, and one for each wall jump or trip off the ground. */
@@ -215,7 +215,7 @@ export const WALLWAVE = { window: 0.12, near: 36, rise: 150, gravity: 0.25 };
 const EDGE = 120;
 /** Mantle: press jump at a wall whose top is within `reach` of the feet, about head height, and keep it held for `hold` seconds, and you climb onto it; let go sooner and you kick off or jump, as the owner asked. The climb takes `time` seconds behind a small shield that soaks `ward` damage and costs nothing if it breaks. */
 /** The Orc is too heavy for that: he hauls himself up in `slow` seconds, with no shield. */
-export const MANTLE = { hold: 0.1, /** Rising this far past the edge while it waits is no reason to jump. */ over: 45, reach: 60, time: 0.3, slow: 0.6, ward: 80, in: 23 };
+export const MANTLE = { hold: 0.1, /** Rising this far past the edge while it waits is no reason to jump. */ over: 45, reach: 82, time: 0.3, slow: 0.6, ward: 80, in: 23 };
 /** Melee during a climb: a blow that clears the top of the stone as you come over the edge, at the share `at` of the climb. It meets every enemy standing up there within `r` and throws them away from you at `push`, and up at `lift`; if they come down off the stone, they land hard. Each class has its own. Arthur's sword also cuts, the Elf's gives back her dash, and the Human's heals friends up there for `heal`. */
 export const VAULT = { at: 0.5, level: 46, time: 0.42 }, VAULTS: Record<Cls, { name: string; text: string; dmg: number; r: number; push: number; lift: number; heal: number }> = {
   orc: { name: 'Storm the wall', text: 'Sweep everyone off the top as you climb up. They bleed.', dmg: 34 * HARM, r: 150, push: 760, lift: 190, heal: 0 },
@@ -781,7 +781,7 @@ export class Match {
   private lunge(u: Unit) {
     const m = u.melee!, d = MELEE[m.kind], o = this.meant(u), p = m.power ?? 0, w = this.swath(u, o), fast = d.speed + SMASH.speed * p; m.phase = 'strike'; m.t = 0; m.tgt = o?.id; m.dir = w.dir;
     // Whole steps, at the speed that covers exactly the ground shown.
-    m.len = Math.ceil(Math.max(0.08, w.go / fast) / DT - 0.001) * DT; m.v = w.go / m.len; if (p > 0.1) this.events.push({ type: 'smash', id: u.id, power: p });
+    m.len = Math.ceil(Math.max(u.cls === 'elf' ? WEAPON.elf.stay : 0.08, w.go / fast) / DT - 0.001) * DT; m.v = w.go / m.len; if (p > 0.1) this.events.push({ type: 'smash', id: u.id, power: p });
   }
   /** Whether this Elf is running on someone else's stolen speed. */
   thief(u: Unit) { return u.cls === 'elf' && this.units.some(o => o.alive && o.venom > 0 && o.venomBy === u.id); }
@@ -819,7 +819,7 @@ export class Match {
       this.tip(u, o, reach);
     }
     if (m.kind === 'light' && tgt && m.v && dist(tgt, u) <= MELEE.stop) { m.v = 0; u.vx *= 0.3; u.vy *= 0.3; }
-    if (m.t >= (m.len ?? 0.08) - 0.001) { this.gust(u, i); m.phase = 'rec'; m.t = 0; m.v = 0; const left = u.air ? 0.6 : 0.35; u.vx *= left; u.vy *= left; u.stealth = 0; }
+    if (m.t >= (m.len ?? 0.08) - 0.001) { this.gust(u, i); m.phase = 'rec'; m.t = 0; m.v = 0; if (u.cls !== 'elf') { const left = u.air ? 0.6 : 0.35; u.vx *= left; u.vy *= left; } u.stealth = 0; }
   }
   /** A heavy in flight follows its owner's look: it bends a little to the side, and in the air it dives or climbs. It pays no attention to where anyone else is. */
   private steer(u: Unit, i: Input) {
@@ -842,14 +842,14 @@ export class Match {
     if (u.wave > 0 && (!free || u.air || u.squat > 0 || u.pOn || pace < WAVE.to)) u.wave = 0; if (u.wave > 0) u.after = WAVE.late; else if (!free || u.air || u.squat > 0 || u.pOn) u.after = 0;
     const on = u.after > 0 && u.low && u.slide <= 0 && !u.melee && pace > 60; if (on) { const k = Math.max(1, WAVE.slide / pace); u.vx *= k; u.vy *= k; u.slide = DT; u.wave = u.after = 0; this.events.push({ type: 'slide', id: u.id }); }
     else if (u.slide > 0 && (!u.low || u.pOn || pace < SLIDE.to)) u.slide = 0;
-    else if (u.slide <= 0 && u.low && !u.pOn && !u.melee && pace > SLIDE.from && u.dashT <= 0.1 && !u.squat && (u.land > 0 || u.cd.dash > FLOW.dashCd - SLIDE.late)) { u.slide = DT; u.wave = 0; this.events.push({ type: 'slide', id: u.id }); }
+    else if (u.slide <= 0 && u.low && !u.pOn && !u.melee && u.dashT <= 0.1 && !u.squat && (pace > SLIDE.from && (u.land > 0 || u.cd.dash > FLOW.dashCd - SLIDE.late) || pace > c.speed * (1 + FLOW.speed) * SLIDE.run)) { /* It starts further on in its second of gliding, the less there was behind it. */ u.slide = DT + 1 - (u.cd.dash > FLOW.dashCd - SLIDE.late ? SLIDE.glide.dash : u.land > 0 ? SLIDE.glide.land : SLIDE.glide.run); u.wave = 0; this.events.push({ type: 'slide', id: u.id }); }
     if (u.flung > 0) { const v = Math.max(0, pace - RAM.drag * DT) / (pace || 1); u.vx *= v; u.vy *= v; u.flung = Math.max(u.air ? DT : 0, u.flung - DT); }
     else if (u.rush > 0) {
       u.rush -= DT; const pace = RIDE.speed; u.rushDir += Math.max(-RIDE.keen * DT, Math.min(RIDE.keen * DT, turn(u.rushDir, u.aim))); u.vx = Math.cos(u.rushDir) * pace; u.vy = Math.sin(u.rushDir) * pace; if (u.rush <= 0) { u.rush = 0; u.vx *= 0.3; u.vy *= 0.3; }
       this.ram(u);
     } else if (u.melee?.phase === 'strike' && u.melee.v) { const a = u.melee.dir! + veer(u.melee); u.vx = Math.cos(a) * u.melee.v; u.vy = Math.sin(a) * u.melee.v; } else if (hangs(u)) { u.vx *= 0.72; u.vy *= 0.72; }
     else if (u.wave > 0) { const v = pace - WAVE.drag * DT, k = v / (pace || 1); u.vx *= k; u.vy *= k; u.flow = 1; }
-    else if (u.slide > 0) { const a = Math.atan2(u.vy, u.vx), t = l > 0.1 ? turn(a, Math.atan2(dy, dx)) : 0, b = a + Math.max(-SLIDE.steer * DT, Math.min(SLIDE.steer * DT, t)), v = Math.hypot(u.vx, u.vy) - SLIDE.drag * DT; u.vx = Math.cos(b) * v; u.vy = Math.sin(b) * v; u.slide += DT; u.flow = 1; }
+    else if (u.slide > 0) { const a = Math.atan2(u.vy, u.vx), t = l > 0.1 ? turn(a, Math.atan2(dy, dx)) : 0, b = a + Math.max(-SLIDE.steer * DT, Math.min(SLIDE.steer * DT, t)), v = Math.hypot(u.vx, u.vy) - (u.slide < 1 ? SLIDE.ease : SLIDE.drag) * DT; u.vx = Math.cos(b) * v; u.vy = Math.sin(b) * v; u.slide += DT; u.flow = 1; }
     else if (u.air && u.ride > 0) this.skid(u, free, pace);
     else if (u.air && u.airT > 0) { if (pace > 300) { const k = 1 - 300 * DT / pace; u.vx *= k; u.vy *= k; } const top = c.speed * AIRDASH.keep; if (u.airT <= DT * 1.01 && pace > top) { u.vx *= top / pace; u.vy *= top / pace; } }
     else if (u.air) { // In the air you steer, and keep the speed you left the ground with: the air has no drag, only what is over a run wears off.
@@ -858,7 +858,7 @@ export class Match {
       let sp = free && u.root <= 0 && l > 0.1 ? c.speed : 0; const along = dx * Math.cos(u.aim) + dy * Math.sin(u.aim);
       sp *= 0.84 + 0.16 * along; // walking backwards is slower
       if (u.low) sp *= SLIDE.walk; const running = free && !u.low && sp > 0 && along > -0.3 && !u.cast && !u.melee && !u.pOn && u.slow <= 0; u.flow = running ? Math.min(1, u.flow + DT / FLOW.build) : Math.max(0, u.flow - DT * FLOW.fade); if (u.fireCd > 0) u.flow = Math.max(0, u.flow - DT * 0.9); sp *= 1 + FLOW.speed * u.flow;
-      if (u.slow > 0) sp *= 0.5; if (u.venom > 0) sp *= 1 - VENOM.steal; if (this.thief(u)) sp *= 1 + VENOM.steal; if (u.cast) sp *= 0.35; if (u.volley > 0) sp *= STAR.walk; if (u.spin > 0) sp *= WHEEL.walk; if (u.pOn) sp *= 0.5; if (u.melee) sp *= u.melee.kind === 'light' ? /* Arthur's quick blows are his shot too, so they hardly slow him. */ u.cls === 'orc' ? 0.9 : 0.7 : u.melee.phase === 'wind' ? SMASH.walk : 0.35; if (u.stealth > 0) sp *= 1.2; if (u.ultT > 0) sp *= 1.25;
+      if (u.slow > 0) sp *= 0.5; if (u.venom > 0) sp *= 1 - VENOM.steal; if (this.thief(u)) sp *= 1 + VENOM.steal; if (u.cast) sp *= 0.35; if (u.volley > 0) sp *= STAR.walk; if (u.spin > 0) sp *= WHEEL.walk; if (u.pOn) sp *= 0.5; if (u.melee) sp *= u.melee.kind === 'light' ? /* Arthur's quick blows are his shot too, so they hardly slow him. */ u.cls === 'orc' ? 0.9 : 0.7 : u.melee.phase === 'wind' || u.cls === 'elf' ? SMASH.walk : 0.35; if (u.stealth > 0) sp *= 1.2; if (u.ultT > 0) sp *= 1.25;
       const v = Math.hypot(u.vx, u.vy), // A raised block plants the feet: the dash stops where it ends, or early if you pull back against it.
         rate = u.pOn && v > sp + 30 && (u.dashT <= 0 || dx * u.vx + dy * u.vy < -0.3 * v) ? BLOCK.brake : u.dashT > 0 ? 300 : v > sp + 30 && sp && free && !u.pOn && (u.squat > 0 || u.land > 0) ? 0 : v > sp + 30 ? (sp && u.flow > 0.3 ? FLOW.carry : FLOW.spill) : sp ? FLOW.start : FLOW.stop, tx = dx * sp, ty = dy * sp, ex = tx - u.vx, ey = ty - u.vy, e = Math.hypot(ex, ey), k = Math.min(1, rate * DT / (e || 1)); u.vx += ex * k; u.vy += ey * k;
     }

@@ -195,8 +195,8 @@ function skills() {
   const more = (s: string) => { $('detail').textContent = s; $('detail').hidden = !s; $('keyline').hidden = !!s; }; more('');
   $('skills').replaceChildren(...all.map(([s, name, a]) => { const o = document.createElement('div'), t = document.createElement('strong'), key = document.createElement('b'), p = document.createElement('span'); o.tabIndex = 0; key.dataset.k = s === 'air' ? 'melee' : s; key.textContent = binds.first(s === 'air' ? 'melee' : s); t.textContent = name; p.textContent = BRIEF[pick][s]; if (s === 'air') { const i = document.createElement('i'); i.textContent = 'in the air'; t.append(' ', i); } o.append(icon(pick, s), key, t, p); o.onpointerenter = o.onfocus = () => more(`${name}: ${a.text.replace('Ultimate. ', '')}`); o.onpointerleave = o.onblur = () => more(''); return o; }));
 }
-/** How fast the match runs, for the owner to find a good pace with: the slider in the pause menu, or the host's online. */
-function pace() { if (attract) return 1; if (net?.kind !== 'guest') match!.pace = +$<HTMLInputElement>('pace').value || 1; return match!.pace; }
+/** How fast the match runs. `PACE` is what the owner calls 100%: a tenth slower than the rules count, for everything alike. On top of it comes the slider in the pause menu, or the host's online. */
+const PACE = 0.9; function pace() { if (attract) return PACE; if (net?.kind !== 'guest') match!.pace = +$<HTMLInputElement>('pace').value || 1; return PACE * match!.pace; }
 let last = 0, acc = 0, prev: { x: number; y: number; z: number }[] = [];
 function frame(now: number) {
   requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now; let m = match!;
@@ -328,7 +328,7 @@ function open() { if ($('title').hidden) return; unlock(); wash(() => { $('title
 /** How far the opening has come, on the title. */ const progress = async (q: number, s: string) => { $('bar').style.setProperty('--q', String(q)); $('load').textContent = s; await new Promise(r => setTimeout(r, 30)); };
 async function boot() {
   /* Kept as 1 for the first choice and 2 for the second, since the store treats 0 as missing. */ for (const [k, first, second] of [['mode', 'teams', 'ffa'], ['quick', '0', '1']] as const) { const s = $<HTMLSelectElement>(k); s.value = store.get(k, 1) === 2 ? second : first; s.onchange = () => { store.set(k, s.value === second ? 2 : 1); room(); }; } $('bots9').onchange = () => room();
-  { const g = $<HTMLInputElement>('pace'), show = () => { $('paced').textContent = `${Math.round(+g.value * 100)}%`; }; g.value = String(store.get('pace', 1)); show(); g.oninput = () => { store.set('pace', +g.value); show(); }; }
+  { const g = $<HTMLInputElement>('pace'), show = () => { $('paced').textContent = `${Math.round(+g.value * 100)}%`; }; g.value = String(store.get('pace2', 1)); show(); g.oninput = () => { store.set('pace2', +g.value); show(); }; }
   { const g = $<HTMLSelectElement>('goal'); g.value = String(store.get('goal', LIMIT)); if (!g.value) g.value = String(LIMIT); g.onchange = () => { store.set('goal', goal()); room(); }; }
   /* The web version can be installed like any other game. The single-file copy has no such files beside it. */ if (/github\.io$/.test(location.hostname)) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.append(l); }
   { const o = $('wide'), show = () => { o.textContent = `Fill the screen ${wide ? 'on' : 'off'}`; o.hidden = !document.fullscreenEnabled; }; o.onclick = () => { wide = !wide; store.set('wide', wide ? 1 : 2); show(); }; show(); }

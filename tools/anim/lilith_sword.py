@@ -37,7 +37,7 @@ def play(hips, chest, head, left, right, sword, bow, strike, rec, tail, end, she
     for c in R.curves():
         if 'influence' in c.data_path:
             for k in c.keyframe_points: k.interpolation = 'LINEAR'
-    for f, k in bow.items(): R.bow(f, *k)
+    for f, k in bow.items(): R.bow(f, *k, raked=False)
     R.ease('hand_ik.L', 'fore_pole.L')
     R.save(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None, strike, rec, tail)
 

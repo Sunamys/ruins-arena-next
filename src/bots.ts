@@ -81,7 +81,7 @@ export class Brain {
       if (!u.air && !u.squat && !u.climb) { this.press = 0; if (g > 16) { i.mx = gx / g; i.my = gy / g; return; } i.mx = p.nx; i.my = p.ny; i.jump = !u.prev.jump; return; }
       i.mx = p.nx; i.my = p.ny; if (u.squat > 0) { i.jump = true; return; } if (u.climb) return;
       // Hold for the full height, let go near the top, and press again there: that grabs the edge, or kicks up the wall, or spends the second jump.
-      this.press -= dt; const reach = p.s.top - u.z <= MANTLE.reach; if (u.vz > 260 && !(reach && u.vz < 420)) i.jump = u.kicked < 0; else if (reach && close) /* A fresh press, and then held to climb. */ i.jump = !u.prev.jump || u.grab > 0 || u.kicked >= 0 || !u.jumps; else if (this.press <= 0 && !reach && u.vz < 70) { i.jump = !u.prev.jump; if (i.jump) this.press = 0.12; }
+      this.press -= dt; const reach = p.s.top - u.z <= MANTLE.reach; if (u.vz > 110 && !(reach && u.vz < 420)) i.jump = u.kicked < 0; else if (reach && close) /* A fresh press, and then held to climb. */ i.jump = !u.prev.jump || u.grab > 0 || u.kicked >= 0 || !u.jumps; else if (this.press <= 0 && !reach && u.vz < 70) { i.jump = !u.prev.jump; if (i.jump) this.press = 0.12; }
       return;
     }
     // Up on top.
@@ -148,7 +148,7 @@ export class Brain {
     if (!u.air && !u.melee && u.block <= 0 && u.root <= 0 && this.hop <= 0 && this.sky <= 0 && this.wait <= 0 && !apart && !guarded && d < (u.cls === 'elf' ? 170 : 150) && m.rnd() < 0.01 + 0.03 * this.skill) { this.wait = 0.7 + m.rnd() * 0.9; this.hop = 0.12; this.sky = 0.8; }
     if (d < meleeReach(u, 'light') + meleeLunge(u, 'light') * 0.7 && !apart && !u.melee && u.block <= 0 && this.wait <= (fooled ? 0.35 : 0) && (!guarded || fooled || weakSide(foe, u))) { this.wait = 0.5 + m.rnd() * 0.9; this.melee = m.rnd() < (foe.stun > 0 || foe.root > 0 ? 0.9 : 0.35) ? MELEE.hold + 0.08 + (m.rnd() < 0.35 ? 0.42 + m.rnd() * (foe.stun > 0 || foe.root > 0 ? 1 : 0.6) : 0) : 0.05; this.combo = m.rnd() < 0.15 + this.skill * 0.5; this.plain = m.rnd() < 0.5; i.melee = true; stride(); return i; }
     // Now and then a charged heavy from further off, to close the gap.
-    if (d > 210 && d < 380 && !apart && !u.melee && !u.cast && !u.air && u.block <= 0 && u.root <= 0 && this.wait <= 0 && !guarded && u.cls !== 'human' && m.rnd() < 0.004) { this.wait = 1.5 + m.rnd(); this.melee = MELEE.hold + MELEE.heavy.wind + 0.3 + m.rnd() * 0.5; this.combo = false; i.melee = true; return i; }
+    if (d > 210 && d < 380 && !apart && !u.melee && !u.cast && !u.air && u.block <= 0 && u.root <= 0 && this.wait <= 0 && !guarded && u.cls === 'orc' && m.rnd() < 0.004) { this.wait = 1.5 + m.rnd(); this.melee = MELEE.hold + MELEE.heavy.wind + 0.3 + m.rnd() * 0.5; this.combo = false; i.melee = true; return i; }
     // An Elf dropping low or an Orc lifting a foot is about to knock people down: jump it.
     // A Moonwheel passes over anyone who crouches.
     if (this.ducked > 0) { this.ducked -= dt; i.crouch = true; i.jump = false; } else if (!u.air && !u.melee && m.rnd() < 0.1 * this.skill && foes.some(o => o.cls === 'elf' && !o.air && (o.cast?.slot === 'r' || o.spin > 0) && D(o) < WHEEL.r + 50)) this.ducked = 0.6;
