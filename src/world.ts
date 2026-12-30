@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { undoes, undoing, type Undoing } from './undone';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { INKS, M, cloth, paintGround, rock, sky, tree, tuft, turf, zenith } from './art';
 import { hoop } from './easel';
@@ -72,7 +73,7 @@ export function buildWorld(scene: T.Object3D): World {
   return { stone, face, ground: ground.c, plain: [gm, dome, lid, henge, tm], floor: gt };
 }
 
-export interface Figure { root: T.Group; bones: Bones; ring: T.Mesh; mats: T.MeshToonMaterial[]; skin: T.Skeleton }
+export interface Figure { root: T.Group; bones: Bones; ring: T.Mesh; mats: T.MeshToonMaterial[]; /** How far Final Dawn has undone them. */ undo: Undoing; skin: T.Skeleton }
 export type Hold = [bone: T.Bone, weight: number][];
 /** The painted hoop that rings on the ground are drawn with. */
 let round: T.Texture | null = null; export const painted = () => round ??= tex(hoop(), false);
@@ -86,9 +87,9 @@ const inked = (w: number) => { const m = new T.MeshToonMaterial({ color: '#2b1a1
 const fine = (m: T.Material) => { if (m.userData.fine) return; m.userData.fine = true; const was = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m); m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n#ifdef OPAQUE\ngl_FragColor.a = 0.5;\n#endif'); }; const k = key() + 'fine'; m.customProgramCacheKey = () => k; };
 /** Many fighters are on screen at once, so everything painted with one material becomes one mesh, moved by the bones on the graphics card. `ink` draws a line that wide round everything. What was put together once can be kept (`set.keep`) and worn again by others of the same class (`set.made`), each with paints of their own, in the order of `set.parts`. */
 export function weld(bones: Bones, ring: T.Mesh, mats: T.MeshToonMaterial[], ink = 0, air?: Loose, set?: { parts: T.Material[]; made?: { g: T.BufferGeometry; m: number }[]; keep?: (made: { g: T.BufferGeometry; m: number }[]) => void }): Figure {
-  const { root } = bones; for (const m of mats) fine(m);
+  const { root } = bones, undo = undoing(); for (const m of mats) { fine(m); undoes(m, undo); }
   const list: T.Bone[] = []; root.traverse(o => { if (o instanceof T.Bone) list.push(o); }); root.updateMatrixWorld(true); const frame = new T.Skeleton(list), sphere = () => new T.Sphere(new T.Vector3(0, 60, 0), 125), skin = (g: T.BufferGeometry, m: T.Material, line = false) => { const o = new T.SkinnedMesh(g, m); o.castShadow = !line; o.boundingSphere = sphere(); root.add(o); o.bind(frame, new T.Matrix4()); return o; };
-  if (set?.made) { for (const { g, m } of set.made) if (m < 0) { const l = inked(ink); if (air) hangs(l, air); mats.push(l); skin(g, l, true); } else skin(g, set.parts[m]!); return { root, bones, ring, mats, skin: frame }; }
+  if (set?.made) { for (const { g, m } of set.made) if (m < 0) { const l = inked(ink); if (air) hangs(l, air); undoes(l, undo, true); mats.push(l); skin(g, l, true); } else skin(g, set.parts[m]!); return { root, bones, ring, mats, undo, skin: frame }; }
   const index = new Map(list.map((o, i) => [o, i])), by2 = new Map<T.Material, T.Mesh[]>(), seen: T.Mesh[] = []; root.traverse(o => { if (o instanceof T.Mesh && o !== ring) { seen.push(o); by2.set(o.material as T.Material, [...(by2.get(o.material as T.Material) ?? []), o]); } });
   for (const [m, all] of by2) { const one = mergeGeometries(all.map(o => { const q = o.geometry.clone(); if (!q.index) q.setIndex(Array.from({ length: q.attributes.position!.count }, (_, i) => i)); q.applyMatrix4(o.matrixWorld); for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv', /* Where nothing blows about, as on phones, no part may bring it, or the outline cannot be merged. */ air ? 'wisp' : ''].includes(k)) q.deleteAttribute(k); q.clearGroups(); const p = q.attributes.position!, n = p.count, at = new Uint16Array(n * 4), w = new Float32Array(n * 4), hold = o.userData.hold as ((x: number, y: number, z: number) => Hold) | undefined, each = o.userData.each as ((i: number) => Hold) | undefined; let own: T.Object3D | null = o; while (own && !(own instanceof T.Bone)) own = own.parent;
       for (let i = 0; i < n; i++) { const h: Hold = each ? each(i) : hold ? hold(p.getX(i), p.getY(i), p.getZ(i)) : [[own as T.Bone, 1]], sum = h.reduce((a, b) => a + b[1], 0); h.slice(0, 4).forEach(([b, v], j) => { at[i * 4 + j] = index.get(b)!; w[i * 4 + j] = v / sum; }); } q.setAttribute('skinIndex', new T.BufferAttribute(at, 4)); q.setAttribute('skinWeight', new T.BufferAttribute(w, 4)); return q; }));
@@ -96,7 +97,7 @@ export function weld(bones: Bones, ring: T.Mesh, mats: T.MeshToonMaterial[], ink
   if (ink) { // A second skin just outside the first, dark and seen only from within, so that it shows as a line round every shape.
     const all: T.BufferGeometry[] = []; for (const o of root.children) if (o instanceof T.SkinnedMesh && !(o.material as T.Material).userData.bare && !(o.material as T.Material).alphaTest && ((o.material as T.Material).side === T.FrontSide || (o.material as T.Material).userData.lined)) all.push(air && !o.geometry.attributes.wisp ? o.geometry.clone().setAttribute('wisp', new T.BufferAttribute(new Float32Array(o.geometry.attributes.position!.count * 2), 2)) : o.geometry); const g = mergeGeometries(all)!, p = g.attributes.position!, n = g.attributes.normal!, sum = new Map<string, T.Vector3>(), key = (i: number) => `${p.getX(i).toFixed(2)},${p.getY(i).toFixed(2)},${p.getZ(i).toFixed(2)}`;
     for (let i = 0; i < p.count; i++) { const a = new T.Vector3().fromBufferAttribute(n, i), e = sum.get(key(i)); if (e) e.add(a); else sum.set(key(i), a); } for (let i = 0; i < p.count; i++) { const a = sum.get(key(i))!.clone().normalize(); n.setXYZ(i, a.x, a.y, a.z); }
-    const m = inked(ink); if (air) hangs(m, air); mats.push(m); skin(g, m, true); }
+    const m = inked(ink); if (air) hangs(m, air); undoes(m, undo, true); mats.push(m); skin(g, m, true); }
   if (set?.keep) set.keep(root.children.filter(o => o instanceof T.SkinnedMesh).map(o => ({ g: o.geometry as T.BufferGeometry, m: set.parts.indexOf(o.material as T.Material) })));
-  for (const o of seen) { o.removeFromParent(); o.geometry.dispose(); } return { root, bones, ring, mats, skin: frame };
+  for (const o of seen) { o.removeFromParent(); o.geometry.dispose(); } return { root, bones, ring, mats, undo, skin: frame };
 }
