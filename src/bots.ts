@@ -50,6 +50,7 @@ export class Brain {
   decide(m: Match, u: Unit): Input { const i = this.plan(m, u); { this.heights(m, u, i); this.duck(m, u, i); } skirt(m, u, i); if (this.skill > 0.3) shun(m, u, i); if (u.climb && !u.climb.cut && u.alive) { const c = u.climb; i.melee = m.rnd() < 0.05 + 0.2 * this.skill && m.units.some(o => o.team !== u.team && o.alive && Math.abs(o.z - c.z1) < VAULT.level && Math.hypot(o.x - c.x1, o.y - c.y1) < VAULTS[u.cls].r); } return i; }
   /** An enemy's Final Dawn on its way in: jump it, if this bot is good enough to see it coming. */ private seen = 0; private spry = false;
   private duck(m: Match, u: Unit, i: Input) {
+    /* It has caught on this bot's block: up and out, for those quick enough. */ if (u.searBy >= 0) { if (this.spry) { i.block = true; i.melee = i.crouch = i.dash = i.q = i.e = i.r = i.c = false; i.jump = !u.prev.jump; } return; }
     const f = m.fields.find(q => q.kind === 'dawn' && q.team !== u.team && !((q.hit ?? 0) & 1 << u.id)); if (!f || !u.alive) { this.seen = 0; return; } if (this.seen !== f.x) { this.seen = f.x; this.spry = m.rnd() < 0.15 + this.skill * 0.5; } if (!this.spry || !m.free(u)) return;
     const gap = Math.hypot(u.x - f.x, u.y - f.y) - f.r; if (gap > 100 || gap < -50) return; i.jump = true; i.crouch = i.melee = i.block = false; if (gap > 0 && !u.air) { i.dash = false; }
   }
