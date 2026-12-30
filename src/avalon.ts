@@ -2,7 +2,8 @@ import * as T from 'three';
 import { cloth, INKS, pendragon } from './art';
 import { SLAB } from './sim.ts';
 import { tex, toon } from './world';
-import { picture, piece } from './head';
+import { picture } from './head';
+import { blade } from './king';
 import { wet } from './wet';
 /** Arthur's legend, as things to look at: Excalibur in its stone, Hengroen, the Lady of the Lake, the light of the blade, his dragon and the Round Table. `src/view.ts` puts them in place and moves them. */
 type V3 = [number, number, number];
@@ -20,7 +21,7 @@ const dyes = () => { const dye = (t: string[] | readonly unknown[], n: number, k
 let shared: ReturnType<typeof dyes> | null = null; const paints = () => shared ??= dyes();
 let warm: T.Material | null = null;
 /** Excalibur, the same he carries, point down and warm with its own light, its guard at the height of the group. */
-function excalibur(k = 1) { const g = new T.Group(), s = new T.Mesh(piece('sword'), warm ??= toon(picture('sword'), { emissive: '#c98a2c', emissiveIntensity: 0.34 })); s.castShadow = true; s.rotation.z = Math.PI; s.position.y = 6 * k; s.scale.setScalar(k); g.add(s); return g; }
+function excalibur(k = 1) { const g = new T.Group(), s = new T.Mesh(blade(), warm ??= toon(picture('sword'), { emissive: '#c98a2c', emissiveIntensity: 0.34 })); s.castShadow = true; s.rotation.z = Math.PI; s.position.y = 6 * k; s.scale.setScalar(k); g.add(s); return g; }
 
 /** The words on the stone, a line for each side, in worn gold. */
 const WORDS = ['WHOSO|PULLETH', 'OUT THIS|SWORD', 'OF THIS|STONE', 'IS RIGHTLY|KING'];

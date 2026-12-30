@@ -86,7 +86,7 @@ export const def = (u: { cls: Cls }): ClassDef => CLASSES[u.cls];
 export const MELEE = { light: { wind: 0.17, rec: 0.3, dmg: 42 * HARM, reach: 62, arc: 1.4, lunge: 105, speed: 900 }, heavy: { wind: 0.5, rec: 0.55, dmg: 95 * HARM, reach: 70, arc: 0.8, lunge: 185, speed: 980 }, assist: 0.55, stop: 40, hold: 0.2,
   /** Quick strikes chain: one that lands cuts its recovery to `next`, up to `chain` in a row. A press up to `early` seconds too soon still counts. */ chain: 3, next: 0.09, early: 0.28, keep: 0.8 };
 /** Holding a heavy past its wind-up charges it like a smash attack, for up to `time` seconds more. A full charge adds this much to its lunge, speed, recovery, damage and push. `walk` is the share of their speed people keep while charging, and they can jump. The heavy never aims itself: it goes where its owner looks, all the way, bends by up to `steer` radians a second as they turn, and stops on the first body it hits. In the air it also dives or climbs with the look, climbing at `rise` at most, and `lift` is how much further up or down it hits when they look that way. A full charge also takes this much more (`crush`, as a share of its damage) out of a block's charge, unless the block is perfect, and slams anyone it hits in the air to the ground, down for `down` seconds. */
-export const SMASH = { time: 1, lunge: 155, speed: 320, rec: 0.55, dmg: 38 * HARM, push: 330, walk: 0.6, crush: 1, down: 1.3, steer: 2.5, rise: 230, lift: 55 };
+export const SMASH = { time: 1, lunge: 155, speed: 320, rec: 0.55, /** All the recovery Arthur has when his ordinary one has struck someone, however far it was charged, so that he can follow it up. A miss, a block and the one with Excalibur drawn keep theirs. */ landed: 0.2, dmg: 38 * HARM, push: 330, walk: 0.6, crush: 1, down: 1.3, steer: 2.5, rise: 230, lift: 55 };
 /** How long a swing leaves its owner open, hit or miss. */
 export const recovery = (m: { kind: 'light' | 'heavy'; power?: number }) => MELEE[m.kind].rec + SMASH.rec * (m.power ?? 0);
 /** The Elf's poison: for `time` seconds the target loses this share of their speed and the Elf gains it. Several targets at once do not add up. The bolt also puts them to sleep for `sleep` seconds, unless a block is up; any damage but the poison's wakes them. */
@@ -179,6 +179,8 @@ export const meleeReach = (u: Unit, kind: 'light' | 'heavy') => Math.max(MELEE[k
 export const WEAPON = { orc: { long: 85, high: 90, heavy: 110, tall: 112, arc: 1.75 }, elf: { long: 66, high: 90, heavy: 70, tall: 90, arc: 0.8 }, human: { long: 56, high: 62, heavy: 56, tall: 62, arc: 0.8 } };
 /** How far to each side a swing hits. The third quick strike comes straight down, so it is narrow like a heavy. */
 export const meleeArc = (u: Unit, kind: 'light' | 'heavy') => u.ultT > 0 ? Math.PI : lit(u) ? kind === 'heavy' ? LIT.wide : LIT.arc : kind === 'heavy' ? WEAPON[u.cls].arc : u.jab === MELEE.chain - 1 ? MELEE.heavy.arc : MELEE.light.arc;
+/** Arthur is calling the Round Table. */
+const calls = (u: Unit) => u.cls === 'orc' && u.cast?.slot === 'c';
 /** Close enough in height for this fighter's swing. */
 /** Hanging in the air while an air attack charges. */
 /** Whose air attack can be held to charge it. */
@@ -241,7 +243,7 @@ export const great = (u: Unit) => u.ultT > 0 && u.block > 0 && u.ward <= 0 ? GRE
 /** How near a teammate has to stand to be inside this fighter's raised block, which then takes all their damage for them. */
 export const shelter = (u: Unit) => u.block > 0 && u.ward <= 0 ? great(u) || BLOCK.cover * guard(u) + 10 : 0;
 /** Perfect block: raise it no more than `window` seconds before a hit lands. That hit costs nothing, and for `time` seconds the block stays up by itself, loses no charge, and leaves the hands free once the key is let go. It must have been down for `rest` seconds first, so tapping it over and over does not work. The small shield of a climb counts too: a hit within `window` of the climb starting is a perfect block. */
-export const PERFECT = { window: 0.12, time: 0.8, rest: 0.4, /** Bots react like clockwork, so only this share of theirs can be perfect. */ bots: 0.2 };
+export const PERFECT = { window: 0.12, time: 0.8, rest: 0.4, /** When Arthur calls the Round Table during one it lasts through the whole cast, and this much longer, so that he can raise the great shield without a gap. */ table: 0.5, /** Bots react like clockwork, so only this share of theirs can be perfect. */ bots: 0.2 };
 /** Momentum: builds while running, fills at once on a dash, and lengthens the next dash. `start`, `stop` and `spill` are how quickly feet on the ground take up speed, lose it, and shed what is over a run (`carry` of it with momentum). The owner first had all of it lowered, and then asked for Deadlock's: feet still answer quickly, but speed above a run is kept: it wears off slowly on the ground while people keep running, hardly at all in the air, and not at all from a landing to the next jump. */
 export const FLOW = { build: 1.7, fade: 1.8, speed: 0.2, dash: 470, dashFlow: 110, dashCd: 4, start: 1650, stop: 1900, spill: 1900, carry: 620 };
 /** Air dash: any dash pressed higher than the wavedash's window. It is the ground dash in the air: the same speed, distance and cooldown, held level for `time` seconds, then back to running speed. The `free` class's costs no cooldown and works during one, once until they land, climb or wall jump. */
@@ -402,7 +404,7 @@ export class Match {
   private tick(u: Unit, i: Input) {
     const c = def(u), down = (v: number) => Math.max(0, v - DT);
     for (const k of ['q', 'e', 'r', 'dash', 'air', 'block'] as const) u.cd[k] = down(u.cd[k]);
-    const was = u.ultT; for (const k of ['gcd', 'stun', 'root', 'slow', 'hex', 'sleep', 'stealth', 'trip', 'ultT', 'fireCd', 'dashT', 'airT', 'block', 'safe', 'broken', 'land', 'skim', 'after', 'ward', 'off', 'perf', 'rest', 'blade'] as const) u[k] = down(u[k]);
+    const was = u.ultT; for (const k of ['gcd', 'stun', 'root', 'slow', 'hex', 'sleep', 'stealth', 'trip', 'ultT', 'fireCd', 'dashT', 'airT', 'block', 'safe', 'broken', 'land', 'skim', 'after', 'ward', 'off', 'perf', 'rest', 'blade'] as const) { const had = u[k]; u[k] = down(u[k]); if (k === 'perf' && had > 0 && calls(u)) u.perf = Math.max(u.perf, PERFECT.table); }
     if (was > 0 && !u.ultT) u.stam = Math.min(1, u.stam * GREAT.hp / BLOCK.hp); // what is left carries over
     if ((u.drT = down(u.drT)) === 0) u.drN = 0;
     u.calm += DT; if (u.calm > 8) u.hp = Math.min(c.hp, u.hp + this.cure(u, 12) * DT);
@@ -433,7 +435,7 @@ export class Match {
   private act(u: Unit, i: Input, edge: (k: keyof Input) => boolean) {
     const c = def(u);
     // Block: up for as long as the key is held and the charge lasts, on the ground or in the air.
-    if (i.block && !u.pOn && !u.melee && !u.rush && u.cd.block <= 0 && u.stam > 0.08) { u.pOn = true; u.pT = u.rest > 0 || (u.bot && this.rnd() > PERFECT.bots) ? PERFECT.window : 0; u.cast = null; u.hold = 0; }
+    if (i.block && !u.pOn && /* Held during that cast, the key waits for the end of it. */ !(u.perf > 0 && calls(u)) && !u.melee && !u.rush && u.cd.block <= 0 && u.stam > 0.08) { u.pOn = true; u.pT = u.rest > 0 || (u.bot && this.rnd() > PERFECT.bots) ? PERFECT.window : 0; u.cast = null; u.hold = 0; }
     if (u.pOn) { u.pT += DT; if (u.perf <= 0) u.stam -= DT / BLOCK.leak * BLOCK.hp / room(u); if (u.stam <= 0) { this.shatter(u); return; } if (!i.block && u.pT >= BLOCK.min) this.lower(u); else { u.block = 0.05; u.stealth = 0; } }
     else u.stam = Math.min(1, u.stam + DT / BLOCK.refill * BLOCK.hp / room(u));
     if (u.perf > 0) u.block = 0.05;
@@ -691,7 +693,7 @@ export class Match {
     if (m.phase === 'wind') m.tgt = m.kind === 'heavy' ? this.meant(u)?.id : this.meant(u)?.id ?? m.tgt; // a light stays on whoever it picked, unless they get away
     if (m.phase === 'wind' && m.t >= d.wind) { if (m.kind === 'heavy' && i.melee && (m.power ?? 0) < 1) { m.t = d.wind; m.power = Math.min(1, (m.power ?? 0) + DT / SMASH.time); } else this.lunge(u); }
     else if (m.phase === 'strike') { if (m.kind === 'heavy') this.steer(u, i); this.strike(u, i); }
-    else if (m.phase === 'rec' && m.t >= (m.kind === 'light' && m.hit.length && u.jab < MELEE.chain - 1 ? MELEE.next : recovery(m))) { if (m.kind === 'light' && (m.hit.length || (u.cls === 'orc' && !m.sky && u.jab < MELEE.chain - 1))) u.jabT = MELEE.keep; u.melee = null; }
+    else if (m.phase === 'rec' && m.t >= (m.kind === 'light' && m.hit.length && u.jab < MELEE.chain - 1 ? MELEE.next : m.kind === 'heavy' && u.cls === 'orc' && !m.lit && m.hit.length ? SMASH.landed : recovery(m))) { if (m.kind === 'light' && (m.hit.length || (u.cls === 'orc' && !m.sky && u.jab < MELEE.chain - 1))) u.jabT = MELEE.keep; u.melee = null; }
   }
   /** One of Arthur's blows by direction. They lead into each other whether or not they land, since each is also his shot; one that lands leads on sooner. */
   private stepWay(u: Unit, i: Input) {
