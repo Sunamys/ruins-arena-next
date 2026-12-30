@@ -3,6 +3,8 @@ import { BOOK, SR, plain, take, type Take } from './foley.ts';
 import { AIR } from './breeze';
 import Bake from './bake?worker&inline';
 import airy from './sounds/gust.mp3?inline';
+import recorded from './sounds/foley.mp3?inline';
+import { CUTS } from './sounds/foley';
 
 // ---- The mixing desk. Sounds are made in `foley.ts`; here they are placed, sent through the stones, and balanced.
 let ctx: AudioContext | undefined, /** Everything. */ out: GainNode, /** The fight around you, which steps back for a moment when you land something big. */ world: GainNode, /** What is yours: your hits, your kills, the book. */ mine: GainNode, /** Short echoes off standing stones. */ henge: ConvolverNode, /** A long, high nave, for what is holy. */ nave: ConvolverNode, bed: GainNode | null = null, muted = false;
@@ -14,6 +16,7 @@ export function unlock() {
       const c = ctx = new AudioContext(), stop = c.createDynamicsCompressor(), glue = c.createDynamicsCompressor(); out = c.createGain(); out.gain.value = gain(); world = c.createGain(); mine = c.createGain();
       glue.threshold.value = -20; glue.ratio.value = 3; glue.attack.value = 0.006; glue.release.value = 0.18; world.connect(glue).connect(out); mine.connect(out); stop.threshold.value = -4; stop.knee.value = 3; stop.ratio.value = 20; stop.attack.value = 0.001; stop.release.value = 0.09; out.connect(stop).connect(c.destination);
       henge = place(c, 1.1, 3.4, [0.021, 0.034, 0.058, 0.083, 0.127], 0.5); nave = place(c, 3.4, 2.6, [0.03, 0.05], 0.42); henge.connect(world); nave.connect(world);
+      void record(c).catch(() => { /* the ones made by code will do */ });
     }
     if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
   } catch { ctx = undefined; }
@@ -31,13 +34,20 @@ try { const w = new Bake(); alone = false; w.onmessage = (e: MessageEvent<{ name
 /** How much of the shelf is filled, 0 to 1, for the opening page. */ export const tuned = () => Math.min(1, shelf.size / total);
 function shelved(name: string, n: number): AudioBuffer | null { let s = shelf.get(name + n); if (!s) { if (!alone && !(ctx instanceof OfflineAudioContext)) return null; store(name, n, take(name, n)); s = shelf.get(name + n)!; } if (!s.buf) { const b = ctx!.createBuffer(s.raw!.length, s.raw![0]!.length, SR); s.raw!.forEach((c, i) => b.copyToChannel(c as Float32Array<ArrayBuffer>, i)); s.buf = b; s.raw = null; } return s.buf; }
 
+/** Real-world sounds from ElevenLabs, as the owner asked, in place of the ones of the same name made by code, which still play until these are ready or where a browser cannot read them. Take a name out of `CUTS` (`tools/sounds/cut.py`) to have the old one back. */
+const real = new Map<string, AudioBuffer[]>(), unpack = (url: string) => Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), q => q.charCodeAt(0)).buffer;
+async function record(c: AudioContext) {
+  const b = await c.decodeAudioData(unpack(recorded)), all = [...Array(b.numberOfChannels).keys()].map(i => b.getChannelData(i)); let on = 0; while (on < b.sampleRate * 0.25 && Math.abs(all[0]![on]!) < 0.3) on++; const shift = on / b.sampleRate - 0.1; if (Math.abs(shift) > 0.12) return;
+  for (const [name, takes] of Object.entries(CUTS)) real.set(name, takes.map(([at, long]) => { const from = Math.round((at + shift) * b.sampleRate), t = c.createBuffer(all.length, Math.round(long * b.sampleRate), b.sampleRate); all.forEach((x, i) => t.copyToChannel(x.slice(from, from + t.length), i)); return t; }));
+}
+
 /** Where the next sounds come from: left to right (-1 to 1), and how far (0 near to 1 at the edge of hearing). `view.ts` sets it before each event. */
 let pan = 0, far = 0, voices = 0; export function hear(p: number, f: number) { pan = p; far = f; }
 const last: Record<string, number> = {};
 type Say = { /** Speed, and so pitch. */ rate?: number; /** Random change of speed, so no two are alike. */ loose?: number; wait?: number; /** Echo off the stones, and in the nave. */ wet?: number; holy?: number; /** Plays on your own channel, in the middle, never held down. */ own?: boolean; n?: number };
 /** Plays one take of a sound, never the same one twice in a row. */
 function say(name: string, vol: number, { rate = 1, loose = 0.03, wait = 0, wet = 0.16, holy = 0, own = false, n }: Say = {}) {
-  if (!ctx || vol < 0.012 || (voices > 56 && !own && vol < 0.25)) return; const c = ctx, many = BOOK[name]![0]; let k = n ?? Math.floor(Math.random() * many); if (n === undefined && many > 1 && k === last[name]) k = (k + 1) % many; last[name] = k; const b = shelved(name, k % many) ?? shelved(name, 0); if (!b) return;
+  if (!ctx || vol < 0.012 || (voices > 56 && !own && vol < 0.25)) return; const c = ctx, heard = real.get(name), many = heard?.length ?? BOOK[name]?.[0] ?? 0; if (!many) return; let k = n ?? Math.floor(Math.random() * many); if (n === undefined && many > 1 && k === last[name]) k = (k + 1) % many; last[name] = k; const b = heard ? heard[k % many]! : shelved(name, k % many) ?? shelved(name, 0); if (!b) return;
   const t = c.currentTime + wait, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * loose); g.gain.value = vol; s.connect(g); let end: AudioNode = g;
   if (!own) { // Air takes the brightness out of what is far away.
     if (far > 0.12) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.value = 15000 * (1 - far) ** 1.7 + 700; end.connect(f); end = f; } if (Math.abs(pan) > 0.04) { const p = c.createStereoPanner(); p.pan.value = Math.max(-0.85, Math.min(0.85, pan)); end.connect(p); end = p; } }
@@ -55,10 +65,10 @@ function climb(gun: string, vol: number, w: number, step = 1) { if (!ctx) return
 /** The plain itself: wind, grass and larks, under everything, and quieter behind the menu. */
 function plainly(on: boolean, close: boolean) { if (!ctx) return; if (on && !bed) { if (!shelf.has('plain0')) return; const b = shelved('plain', 0); if (!b) return; const s = ctx.createBufferSource(); bed = ctx.createGain(); bed.gain.value = 0; s.buffer = b; s.loop = true; s.connect(bed).connect(out); s.start(); } bed?.gain.setTargetAtTime(on ? close ? 0.2 : 0.11 : 0, ctx.currentTime, 0.8); }
 
-/** The breeze when it picks up. The usual one is too light to hear; a gust swells over the plain, airy and with no rustle of grass in it, just loud enough to notice, in time with what the hair and the grass do (`breeze.ts`). Under a roof there is none. It was made with ElevenLabs and picked by the owner: the only sound that is a file. It begins as the wind rises, swells with it, and is a little higher or lower each time. */
+/** The breeze when it picks up. The usual one is too light to hear; a gust swells over the plain, airy and with no rustle of grass in it, just loud enough to notice, in time with what the hair and the grass do (`breeze.ts`). Under a roof there is none. It was made with ElevenLabs and picked by the owner. It begins as the wind rises, swells with it, and is a little higher or lower each time. */
 let wind: Promise<AudioBuffer | null> | null = null, gust: { g: GainNode; s: AudioBufferSourceNode } | null = null, risen = false;
 function gusts(on: boolean, close: boolean) {
-  if (!ctx) return; const c = ctx, f = on ? AIR.force : 0, up = f > 0.42; if (on) wind ??= c.decodeAudioData(Uint8Array.from(atob(airy.slice(airy.indexOf(',') + 1)), q => q.charCodeAt(0)).buffer).catch(() => null);
+  if (!ctx) return; const c = ctx, f = on ? AIR.force : 0, up = f > 0.42; if (on) wind ??= c.decodeAudioData(unpack(airy)).catch(() => null);
   if (up && !risen) void wind?.then(b => { if (!b || !risen) return; gust?.s.stop(c.currentTime + 1); const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = 0.9 + Math.random() * 0.2; g.gain.value = 0; s.connect(g).connect(out); s.start(c.currentTime, 1); gust = { s, g }; });
   risen = up; gust?.g.gain.setTargetAtTime(0.42 * Math.max(0, Math.min(1, (f - 0.3) / 0.4)) * (close ? 1 : 0.5), c.currentTime, 0.4);
 }
@@ -89,7 +99,7 @@ export const sfx = {
   /** Your headshot: a ripe pop, and a high fifth of glass over it. */
   head() { if (!ctx) return; const t = ctx.currentTime; if (t - headed < 0.06) return; headed = t; say('pop', 0.85, { wet: 0.14, own: true }); say('glass', 0.34, { rate: 1, loose: 0.001, wait: 0.012, own: true, wet: 0.3 }); say('glass', 0.3, { rate: 1.5, loose: 0.001, wait: 0.055, own: true, wet: 0.35 }); hush(0.65, 0.07); },
   shot(c: string, v: number, cut = 0) {
-    if (c === 'orc') say('slash', (cut > 3 ? 1 : cut === 3 ? 0.7 : 0.55) * v, { rate: [1.1, 1.15, 1.05, 0.95, 0.78, 0.8][cut]!, wet: 0.24 }); else if (c === 'elf') say('bow', 0.8 * v, { wet: 0.12 }); else say('beam', 0.6 * v, { holy: 0.2 });
+    if (c === 'orc') say('slash', (cut > 3 ? 1 : cut === 3 ? 0.7 : 0.55) * v, { rate: [1.1, 1.15, 1.05, 0.95, 0.78, 0.8][cut]!, wet: 0.24 }); else if (c === 'elf') say('bow', 1.1 * v, { wet: 0.12 }); else say('beam', 0.6 * v, { holy: 0.2 });
   },
   /** A blow on a raised block, which is painted glass: whatever struck it is heard striking it. `n` is how hard it was, and `worn`, 0 to 1, how near the glass is to breaking: the ring goes out of it, it sags, and the cracks take over. `light` is for shots and storms, which come many at a time. */
   pane(what: string, n: number, worn: number, v: number, light = false) {
@@ -125,10 +135,10 @@ export const sfx = {
   /** Double-edged Faith. */ edge(v: number) { say('faith', 0.8 * v, { loose: 0.005, holy: 0.3 }); }, /** Dark Night. */ night(v: number) { say('night', 0.85 * v, { loose: 0, holy: 0.4 }); },
   /** Pray, and Final Dawn's healing: holy, but quiet. */ grace(v: number) { say('grace', 0.5 * v, { loose: 0, holy: 0.35 }); }, dawn(v: number) { say('dawn', 0.95 * v, { loose: 0, holy: 0.4 }); },
   crash(v: number) { say('crash', 0.9 * v, { wet: 0.35 }); }, cast(v: number) { say('breath', 0.55 * v); }, big(v: number) { say('thud', 0.7 * v); say('volley', 0.7 * v, { holy: 0.15 }); },
-  /** Hengroen comes: a horn, bells on the bridle, and hooves, da-da-dum. */
-  horse(v: number) { say('horn', 0.55 * v, { loose: 0, holy: 0.25 }); for (let k = 0; k < 4; k++) for (const [n, w] of [0, 0.075, 0.16].entries()) { say('hoof', (n === 2 ? 0.75 : 0.5) * v, { n: n + 3 * (k % 2), wait: 0.03 + k * 0.29 + w }); if (n === 2) say('bridle', 0.4 * v, { wait: 0.03 + k * 0.29 + w }); } },
+  /** Hengroen comes: he neighs over a horn, bells on the bridle, and hooves, da-da-dum. */
+  horse(v: number) { say('horn', (real.has('neigh') ? 0.25 : 0.55) * v, { loose: 0, holy: 0.25 }); say('neigh', 0.9 * v, { wait: 0.05, wet: 0.25 }); for (let k = 0; k < 4; k++) for (const [n, w] of [0, 0.075, 0.16].entries()) { say('hoof', (n === 2 ? 0.75 : 0.5) * v, { n: n + 3 * (k % 2), rate: [1.05, 1.12, 0.94][n]!, wait: 0.03 + k * 0.29 + w }); if (n === 2) say('bridle', 0.4 * v, { wait: 0.03 + k * 0.29 + w }); } },
   /** The Lady of the Lake: water gathering, then her hand closing. */ lake(v: number, caught: boolean) { say(caught ? 'plunge' : 'water', (caught ? 0.85 : 1) * v, { holy: 0.12 }); },
-  /** He leaps for the hilt. */ claim(v: number) { say('draw', 0.7 * v, { wet: 0.3 }); say('wind', 0.4 * v); }, /** The light drawn out of the stone. */ excalibur(v: number) { say('legend', v, { loose: 0, wet: 0.3, holy: 0.3 }); },
+  /** He leaps for the hilt. */ claim(v: number) { say('draw', 0.7 * v, { wet: 0.3 }); say('wind', 0.4 * v); }, /** The light drawn out of the stone. */ excalibur(v: number) { say('legend', v, { loose: 0, wet: 0.3, holy: 0.3 }); say('burst', 0.7 * v, { wet: 0.25 }); },
   /** Arthur storms a wall. */ storm(v: number) { say('storm', 0.85 * v, { wet: 0.35 }); },
   /** The Round Table: shields set down one after another, over a held chord. */ table(v: number) { for (let n = 0; n < 7; n++) say('shield', (0.42 + 0.06 * n) * v, { wait: n * 0.075, rate: 1.1 - n * 0.03, wet: 0.35 }); say('knights', 0.6 * v, { loose: 0, wait: 0.15, holy: 0.3 }); },
   /** Rock coming out of the ground. */ stone(v: number) { say('quake', 0.85 * v, { wet: 0.25 }); }, /** One beat of great wings. */ flap(v: number) { say('wing', 0.9 * v); }, seraph(v: number) { say('wings', 0.65 * v, { holy: 0.2 }); },
