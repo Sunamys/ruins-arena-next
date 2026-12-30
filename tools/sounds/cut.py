@@ -127,7 +127,9 @@ TAKES = {
   'plunge': (.5, [bit('plunge', .02, 2.8, .005, .4)]), 'draw': (.23, [bit('draw', .15, 1.6, .02, .5)]), 'legend': (.49, [bit('legend', 0, 3.6, .002, .4)]), 'storm': (.48, [bit('storm', .5, 2.7, .12, .5)]),
   'shield': (.35, [hit('shield', .25, .003, 1, fall=.8)]), 'knights': (.27, [bit('knights', .08, 3.7, .1, .4)]), 'breath': (.21, [bit('breath', .1, .95, .03, .7)]),
   'faith': (.46, [bit('faith', .02, 2.7, .003, .4)]), 'night': (.5, [lay(bit('hush', 3.2, 3.95, .6, .03) * 1.6, toll, .72, 1)]), 'grace': (.31, [tune(bit('prayer', .15, 4.9, .1, .35), 1.019)]),
-  'balm': (.15, [choir(c, 1.45) for c in CHORDS]), 'string': (.16, [pluck(n) for n in STRUMS]), 'amen': (.17, [lay(AMEN, pluck(0, 1.5) * level(AMEN) / level(pluck(0, 1.5)), .86, .5)]), 'mercy': (.2, [bit('mercy', .86, 2.9, .05, .5)]), 'sunrise': (.54, [tune(bit('sunrise', 0, 4.4, .005, .5), 1.006)]),
+  'balm': (.15, [choir(c, 1.45) for c in CHORDS]), 'string': (.16, [pluck(n) for n in STRUMS]), 'amen': (.17, [lay(AMEN, pluck(0, 1.5) * level(AMEN) / level(pluck(0, 1.5)), .86, .5)]), 'mercy': (.2, [bit('mercy', .86, 2.9, .05, .5)]), 'sunrise': (.54, [tune(bit('sunrise', .5, 4.7, .004, .5), 1.006)]),
+  # Final Dawn before it breaks. The wheels: their hum, the same an octave up so that small speakers have it too, and the first of the pull under its end. Then the pull itself, which stops dead at its loudest.
+  'wheels': (.3, [lay(lay(bit('wheels', 1.5, 2.44, .12, .08), tune(bit('wheels', .9, 2.78, .2, .08), 2), 0, .9), bit('implode', 1.32, 2.02, .3, .08), .24, .7)]), 'implode': (.5, [bit('implode', 1.98, 2.45, .05, .06)]),
   # The wall of light going by: the first is heard coming, the second is for whoever stands near. `PASS` in audio.ts says when each is loudest.
   'sunpass': (.4, [bit('sunpass', 1.3, 5.5, .3, .4), bit('sunpass', 2.3, 5.5, .12, .5)]),
   'dawn': (.54, [bit('dawn', .12, 4.8, .01, .4)]), 'volley': (.45, [bit('volley', .2, 1.9, .06, .5)]), 'wings': (.32, [bit('wings', .25, 1.8, .05, .5)]),
