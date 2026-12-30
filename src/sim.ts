@@ -92,8 +92,8 @@ export const SMASH = { time: 1, lunge: 155, speed: 320, rec: 0.55, /** All the r
 /** Ultimate's launch: whoever a heavy strikes is off at `quick` times the speed, and is nearly at a stand again `time` seconds later (`ease` is how long it takes to lose two thirds of it). The keys do nothing meanwhile. How far they go in the end hardly changes. */
 export const LAUNCH = { quick: 1.8, ease: 0.1, time: 0.25 };
 /** Seconds an air attack leaves its owner open for on coming down in the middle of it, as in Ultimate. Once its blow is over, landing costs nothing. */
-export const LANDING = { n: 6 / 60, s: 10 / 60, elf: 20 / 60 };
-/** What an air attack is worth out of a short hop: Ultimate's number. It counts for the plain ones, which are Arthur's rose and Crown cut and Lilith's heel drop. */
+export const LANDING = { n: 6 / 60, s: 10 / 60 };
+/** What an air attack is worth out of a short hop: Ultimate's number. It counts for the plain ones, which are Arthur's rose and Crown cut. */
 export const SHORT = 0.85;
 /** How long a swing leaves its owner open, hit or miss. */
 /** Arthur's three quick blows straight ahead without Excalibur's light, out of the tales about him (`tools/anim/arthur_chain.py` has where each comes from): Caledfwlch swung in a circle, which meets people far round him, the low cut at the giant's knees, and Excalibur in both hands straight down, narrow, slow and the hardest. He winds up longer than others do, each swing runs on into the next, and `push` is how far it drives people. `arc` is how far round it reaches. `next` is all the recovery of one that landed and leads on. What he does over time is what it was. The movements are made in Blender to these times. */
@@ -157,11 +157,11 @@ export const STAR = { n: 12, gap: 0.09, dmg: 45 * HARM, speed: 2200, range: 1100
 export const BOUNCE = 0.5;
 /** A tap of melee in the air is each class's own air attack (`melee.sky`). All of them hit harder than a quick strike on the ground, and the first hit of each gives back the dash, the air dash and the second jump, so landing one leads into the next. `below` is how far under the feet they reach.
  *  Orc: hurls himself where he looks behind his axe, up, level or down, at `speed` for `len` seconds, straight through people, and tears open everyone within `r` on the way. It climbs at `lift` a second at most, so it is no way round a jump. Held, he hangs in place and charges for up to `SMASH.time`: then he flies up to `rush` fast for `more` longer, and hits as hard as a charged heavy.
- *  Elf: heel first, straight down at `down`, with only a little drift the way the keys point (`drift`). She springs off whoever she lands on, `up` high, ready to drop again.
+ *  Elf: a flying kick along her look, `speed` for up to `len` seconds. A kick upward sets off at `lift` at most and takes her second jump; without it she cannot climb, or she could kick her way up for ever. She springs off the first body she meets, `up` high, ready to kick again.
  *  Human: two wings of light carry her where she looks at `speed`, up to `dive` more on the way down and less on the way up, turning at most `keen` radians a second. She passes straight through people: each enemy within `r` takes `dmg` and each friend is healed by `heal`, again after `again` seconds. A tap glides for `len`; held, she goes on for up to `time`. With her second jump still in hand she spends it on a first beat (`up`) and can climb at `climb` a second at most (`power` 1). Without it (`power` 0) she only glides, sinking at `sink` or faster, so she cannot stay up for ever. */
 export const AERIAL = {
   orc: { name: 'Pendragon', text: 'Move forward in the air: fly sword first through enemies and leave them bleeding. Hold to go further.', wind: 0.16, len: 0.26, more: 0.2, rec: 0.32, slow: 0.27, dmg: 56 * HARM, r: 72, below: 80, speed: 760, rush: 1200, lift: 260, push: 210 },
-  elf: { name: 'Heel drop', text: 'Drop straight down on an enemy, then spring off to do it again.', wind: 0.09, len: 1.4, rec: 0.2, dmg: 44 * HARM, r: 46, below: 62, down: 900, drift: 110, up: rise(83), push: 60, /** She stops in the air for the wind-up, as such drops do in Ultimate. */ stall: 0.75 },
+  elf: { name: 'Flying kick', text: 'Kick through the air where you look, then spring off whoever you hit to do it again.', wind: 0.09, len: 0.34, rec: 0.16, dmg: 44 * HARM, r: 44, below: 70, speed: 880, lift: 330, up: rise(73), steepest: 1.2, push: 380 },
   human: { name: 'Seraph', text: 'Fly on wings of light, hurting enemies and healing friends you pass through. Hold to keep flying.', wind: 0.1, len: 0.5, rec: 0.2, dmg: 34 * HARM, r: 58, below: 95, push: 60, heal: 22, again: 0.9, up: 200, climb: 215, speed: 430, dive: 330, sink: 60, keen: 3.4, time: 1.8 },
 } as const;
 /** Arthur's quick blows by direction, an idea from Smash Bros. that the owner is trying on him alone. Forward (`f`) is the blow he always had: the chain of three on the ground, Pendragon in the air. Forward and to a side (`s`) goes along that diagonal: on the ground a falling cut, a rising one and a Crown cut that throws people up (`side`), each on a step of its own, and in the air the Crown cut. Everything else, back and no direction included, is neutral (`n`): the little wheels on the ground, one after the other, and the rose in the air, his quickest.
@@ -250,7 +250,7 @@ export const spins = (u: Unit) => u.cls === 'human';
 /** The Human on her wings. */
 export const soars = (u: Unit) => u.cls === 'human' && !!u.melee?.sky && !u.melee.top;
 /** Hanging in the air while an air attack charges. */
-export const hangs = (u: Unit) => winds(u) && !!u.melee?.sky && !u.melee.top && !u.melee.way && u.melee.phase === 'wind' && u.air && /* A tap keeps the momentum he had. Only holding on stops him there. */ (u.cls !== 'orc' || !!u.melee.power);
+export const hangs = (u: Unit) => winds(u) && !!u.melee?.sky && !u.melee.top && !u.melee.way && u.melee.phase === 'wind' && u.air && /* A tap keeps the momentum he had. Only holding on stops him there. */ (u.cls === 'human' || !!u.melee.power);
 const inSwing = (u: Unit, o: Unit) => { const lift = u.melee?.kind === 'heavy' ? Math.max(-1, Math.min(1, u.tilt)) * SMASH.lift : 0; return o.z - u.z < (u.melee?.kind === 'heavy' ? WEAPON[u.cls].tall : WEAPON[u.cls].high) + Math.max(0, lift) && u.z - o.z < (u.melee?.sky ? u.melee.way ? 74 : AERIAL[u.cls].below : 62) + Math.max(0, -lift); };
 /** Crouch halves speed and steadies aim. Crouching out of a dash above `from`, out of a landing faster than the air's own speed, or at a full run (`run`, as a share of it), slides, as in Deadlock: for `glide` seconds, by how it began, it hardly slows (`ease` a second), and only then sheds `drag` a second. It steers a little and ends below `to`. The run built up before it wears off meanwhile, so the next slide wants a new run-up, a dash or a landing. */
 export const SLIDE = { from: 290, run: 0.96, to: 205, ease: 260, drag: 850, glide: { dash: 0.5, land: 0.4, run: 0.35 }, steer: 1.4, walk: 0.5, late: 0.7 };
@@ -855,10 +855,11 @@ export class Match {
     const m = u.melee!, a = m.top ? WHIRL : AERIAL[u.cls]; m.t += DT; const end = () => { m.phase = 'rec'; m.t = 0; m.v = 0; u.stealth = 0; };
     if (m.phase === 'rec') { if (m.t >= a.rec + (u.cls === 'orc' ? AERIAL.orc.slow * (m.power ?? 0) : 0)) u.melee = null; return; }
     if (m.phase === 'wind') {
-      if (hangs(u)) { u.vz *= u.cls === 'human' ? 0.94 : 0.72; u.fast = false; } if (u.cls === 'elf') { const k = AERIAL.elf.stall; u.vx *= k; u.vy *= k; u.vz *= k; } if (m.t < a.wind) return;
+      if (hangs(u)) { u.vz *= u.cls === 'human' ? 0.94 : 0.72; u.fast = false; } if (m.t < a.wind) return;
       if (((u.air && u.cls === 'orc') || m.top) && i.melee && ((m.power ?? 0) < 1 || (m.top && m.t < a.wind + SMASH.wait))) { if ((m.power ?? 0) < 1) { m.t = a.wind; m.power = Math.min(1, (m.power ?? 0) + DT / SMASH.time); } return; }
       m.phase = 'strike'; m.t = 0; m.dir = u.aim; m.v = 0; m.len = a.len; const pitch = Math.atan(u.tilt);
       if (u.cls === 'orc') { const g = AERIAL.orc, p = m.power ?? 0; m.v = u.root > 0 ? 0 : (g.speed + (g.rush - g.speed) * p) * Math.cos(Math.max(-1.2, Math.min(0.6, pitch))); this.events.push({ type: 'smash', id: u.id, power: 0.35 + 0.65 * p }); }
+      if (u.cls === 'elf') { const g = AERIAL.elf, e = Math.max(-g.steepest, Math.min(0.5, pitch)); m.v = u.root > 0 ? 0 : g.speed * Math.cos(e); u.fast = false; const up = Math.min(g.lift, g.speed * Math.sin(e)), climbs = up > 50 && u.jumps > 0; if (climbs) u.jumps = 0; u.vz = climbs ? up : Math.min(0, up); }
       if (m.top && m.power) { const g = WHIRL; m.len = g.len + g.more * m.power; m.v = u.root > 0 ? 0 : g.rush * (0.25 + 0.75 * m.power); if (m.power > 0.1) this.events.push({ type: 'smash', id: u.id, power: m.power }); }
       else if (u.cls === 'human' && !m.top) {
         const g = AERIAL.human; m.power = u.jumps > 0 ? 1 : 0; u.fast = false; u.vz = m.power ? g.up : Math.max(u.vz, -g.sink); u.jumps = 0; m.len = g.time; m.v = u.root > 0 ? 0 : Math.max(g.speed * 0.7, Math.min(g.speed, u.vx * Math.cos(u.aim) + u.vy * Math.sin(u.aim))); this.events.push({ type: 'seraph', id: u.id, x: u.x, y: u.y, z: u.z });
@@ -869,9 +870,9 @@ export class Match {
       const g = AERIAL.orc, p = m.power ?? 0, e = Math.max(-1.2, Math.min(0.6, Math.atan(u.tilt))); if (u.air) { u.fast = e < -0.3; u.vz = Math.min(g.lift, m.v! * Math.tan(e)); } else m.v! *= 0.9;
       this.skyHit(u, m.lit ? LIT.sky : g.r, g.dmg, g.push); if (u.melee && m.phase === 'strike' && m.t >= g.len + g.more * p) { this.gust(u, i); end(); /* He comes out of it with the speed of a flight, and goes on from there. */ const k = Math.min(1, (u.air ? airSpeed(u) : 266) / (Math.hypot(u.vx, u.vy) || 1)); u.vx *= k; u.vy *= k; if (u.air) u.vz *= 0.4; }
     } else if (u.cls === 'elf') {
-      const g = AERIAL.elf, drift = u.root > 0 ? 0 : g.drift; u.fast = true; u.vz = -g.down; u.vx = i.mx * drift; u.vy = i.my * drift;
-      if (this.skyHit(u, g.r, g.dmg * (u.hop ? SHORT : 1), g.push)) { if (m.phase === 'strike') end(); u.air = true; u.fast = false; u.vz = g.up; return; }
-      if (m.phase !== 'strike') return; if (!u.air) this.touch(u, i, g.rec, LANDING.elf); else if (m.t >= g.len) end();
+      const g = AERIAL.elf, e = Math.max(-g.steepest, Math.min(0.5, Math.atan(u.tilt))); u.vz = Math.max(u.vz, Math.min(0, g.speed * Math.sin(e)) - 60);
+      if (this.skyHit(u, g.r, g.dmg, g.push)) { if (m.phase === 'strike') end(); u.air = true; u.fast = false; u.vz = g.up; u.vx = Math.cos(m.dir!) * 120; u.vy = Math.sin(m.dir!) * 120; return; }
+      if (m.phase === 'strike' && (m.t >= g.len || !u.air)) { end(); /* As with Pendragon, she comes out of it with the speed of a flight. */ const k = Math.min(1, (u.air ? airSpeed(u) : 266) / (Math.hypot(u.vx, u.vy) || 1)); u.vx *= k; u.vy *= k; if (u.vz > 200) u.vz = 200; }
     } else if (!m.top) {
       const g = AERIAL.human; if (m.phase !== 'strike') return; if (!u.air || (m.t >= g.len && !i.melee) || m.t >= g.time) { end(); /* What is over a flight's speed wears off by itself. */ const k = Math.min(1, def(u).speed * (1 + FLOW.speed) * DASHJUMP.top / (Math.hypot(u.vx, u.vy) || 1)); u.vx *= k; u.vy *= k; return; }
       const e = Math.max(-1.3, Math.min(m.power ? 1.1 : -0.05, Math.atan(u.tilt))), most = g.keen * DT, want = (g.speed - g.dive * Math.sin(Math.min(0, e))) * Math.cos(e); m.dir! += Math.max(-most, Math.min(most, turn(m.dir!, u.aim))); if (u.root <= 0) m.v! += (want - m.v!) * 0.08; else m.v = 0;
@@ -894,7 +895,7 @@ export class Match {
     const m = u.melee!, near = this.units.filter(o => o.team !== u.team && o.alive && !m.hit.includes(o.id) && dist(o, u) <= r + R && inSwing(u, o) && sees(u, o)); if (!near.length) return false;
     const by = near.map(o => this.blocker(u, o)).find(p => p); if (by) { this.blocked(u, by, dmg); return false; } if (u.cls === 'orc') dmg += SMASH.dmg * (m.power ?? 0);
     for (const o of near) {
-      m.hit.push(o.id); const a = Math.atan2(o.y - u.y, o.x - u.x); this.shove(o, a, push); if (u.cls === 'orc' && o.air) o.vz = Math.min(o.vz, -500);
+      m.hit.push(o.id); const a = u.cls === 'elf' ? m.dir! : Math.atan2(o.y - u.y, o.x - u.x); this.shove(o, a, push); if (u.cls === 'orc' && o.air) o.vz = Math.min(o.vz, -500);
       this.hurt(o, u.id, dmg * (u.stealth > 0 ? 1.6 : 1), true); if (u.cls === 'orc') { { const down = fells(u, m.power); if (down && o.air && o.alive && o.safe <= 0) this.slam(o, down); } this.wound(o, u, BLEED.sky, true); this.tip(u, o, r + R); }
     }
     if (!m.top) { u.jumps = 1; u.kicked = -1; u.cd.dash = u.cd.air = 0; } return true;
