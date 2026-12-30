@@ -90,17 +90,17 @@ if MOVE == 'stand':
 if MOVE in ('walk', 'run'):
     go = MOVE == 'run'; N = 40 if go else 60; K = 10 if not go else 8; T = [N * i / K for i in range(K + 1)]; c = lambda f, late=0, n=1: math.cos(n * TAU * (f / N - late))
     src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/tread.ts')).read(); way = json.loads('{' + re.search(r'TREAD = \{(.*?)\n\};', src, re.S)[1] + '}')[MOVE]
-    plant = .19 if go else .56; mid = plant / 2; ahead, behind = way['ahead'], way['behind']
+    plant = .28 if go else .56; mid = plant / 2; ahead, behind = way['ahead'], way['behind']
     def foot(f, s):
         g = (f / N + (0 if s == 'L' else .5)) % 1; z = -4 if s == 'L' else 4
         if g < plant: q = g / plant; peel = max(0, (q - .45) / .55) ** 2; return (ahead - (ahead + behind) * q, z, dict(y=way['lift'] * peel, toe=way['lands'] * max(0, 1 - 5 * q) + way['toe'] * peel))
         q = (g - plant) / (1 - plant); P = [[0, -behind, way['lift'], way['toe']], *way['swing'], [1, ahead, 0, way['lands']]]; i = max(k for k in range(len(P) - 1) if P[k][0] <= q); a, b = P[i], P[i + 1]; t = (q - a[0]) / (b[0] - a[0])
         x, y, toe = (a[k] + (b[k] - a[k]) * t for k in (1, 2, 3)); return (x, z, dict(y=y, toe=toe))
     # Walking she is highest over the leg that carries her; running she is lowest there, sinks into it and is carried up and over by it. The hips turn with the leg that goes ahead and the shoulders against them.
-    lean = .13 if go else -.01
-    hips = {f: dict(x=2 if go else 0, y=(-2.4 if go else -1.6) - (2 if go else -.9) * c(f, mid + (.03 if go else 0), 2), z=-(.8 if go else 1.5) * c(f, mid), yaw=-(.2 if go else .15) * c(f, -.02), pitch=lean * .6 + (.025 if go else .012) * c(f, .12, 2), roll=-(.05 if go else .06) * c(f, mid)) for f in T}
-    chest = {f: ((.2 if go else .1) * c(f, .03), lean + (.02 if go else .012) * c(f, .16, 2), (.04 if go else .035) * c(f, mid + .04)) for f in T}
-    head = {f: (.02 * c(f, .1), (-.03 if go else -.05) + .01 * c(f, .2, 2), .012 * c(f, mid)) for f in T}
+    lean = .21 if go else -.01
+    hips = {f: dict(x=2 if go else 0, y=(-3 if go else -1.6) - (1.6 if go else -.9) * c(f, mid + (.03 if go else 0), 2), z=-(.8 if go else 1.5) * c(f, mid), yaw=-(.2 if go else .15) * c(f, -.02), pitch=lean * .6 + (.025 if go else .012) * c(f, .12, 2), roll=-(.05 if go else .06) * c(f, mid)) for f in T}
+    chest = {f: ((.25 if go else .1) * c(f, .03), lean + (.02 if go else .012) * c(f, .16, 2), (.04 if go else .035) * c(f, mid + .04)) for f in T}
+    head = {f: (.02 * c(f, .1), (-.07 if go else -.05) + .01 * c(f, .2, 2), .012 * c(f, mid)) for f in T}
     # The arms go against the legs. The bow hangs low at her left side as in the picture, its front tip a little higher, and only rocks. Running, the right arm is half folded and swings from the shoulder, hand from behind her hip to her waist.
     if go:
         bow = {f: ((5 - 6 * c(f, .02), 58.6 + 1.2 * c(f, .1, 2) - 1 * c(f, .02), -20.4), (.95, .3 - .06 * c(f, .06), -.1), (-.8, .1, -.6), (.3, -.95, 0)) for f in T}
