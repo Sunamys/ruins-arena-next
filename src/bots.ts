@@ -81,7 +81,7 @@ export class Brain {
       if (!u.air && !u.squat && !u.climb) { this.press = 0; if (g > 16) { i.mx = gx / g; i.my = gy / g; return; } i.mx = p.nx; i.my = p.ny; i.jump = !u.prev.jump; return; }
       i.mx = p.nx; i.my = p.ny; if (u.squat > 0) { i.jump = true; return; } if (u.climb) return;
       // Hold for the full height, let go near the top, and press again there: that grabs the edge, or kicks up the wall, or spends the second jump.
-      this.press -= dt; const reach = p.s.top - u.z <= MANTLE.reach; if (u.vz > 110 && !(reach && u.vz < 420)) i.jump = u.kicked < 0; else if (reach && close) /* A fresh press, and then held to climb. */ i.jump = !u.prev.jump || u.grab > 0 || u.kicked >= 0 || !u.jumps; else if (this.press <= 0 && !reach && u.vz < 70) { i.jump = !u.prev.jump; if (i.jump) this.press = 0.12; }
+      this.press -= dt; const reach = p.s.top - u.z <= MANTLE.reach; if (u.vz > 85 && !(reach && u.vz < 325)) i.jump = u.kicked < 0; else if (reach && close) /* A fresh press, and then held to climb. */ i.jump = !u.prev.jump || u.grab > 0 || u.kicked >= 0 || !u.jumps; else if (this.press <= 0 && !reach && u.vz < 55) { i.jump = !u.prev.jump; if (i.jump) this.press = 0.12; }
       return;
     }
     // Up on top.
@@ -143,7 +143,7 @@ export class Brain {
     /* Arthur's quick blows go by direction: at close quarters now and then the neutral one, and otherwise the one that carries him in. */ const stride = () => { if (u.cls !== 'orc') return; const still = this.plain && d < 85; i.mx = still ? 0 : ax; i.my = still ? 0 : ay; }; if (u.hold > 0) stride();
     if (this.combo && u.melee?.kind === 'light' && u.melee.phase === 'rec' && u.melee.hit.length && u.jab < MELEE.chain - 1) { i.light = true; stride(); return i; }
     // Jump in with the class's air attack, and follow a landed one with another.
-    if (this.sky > 0) { this.sky -= dt; if (u.air && !u.melee && u.vz < 260 && d < (u.cls === 'elf' ? u.z > foe.z + 40 ? 58 : 0 : u.cls === 'orc' ? 190 : 95)) { this.sky = u.cls === 'elf' ? 1.1 : 0; i.light = true; i.aim = to; stride(); i.slope = Math.min(u.cls === 'orc' ? 0.6 : 0, (foe.z + 28 - u.z - 21) / Math.max(30, d)); return i; } if (u.air || this.hop > 0) { if (u.cls === 'elf') { i.mx = ax; i.my = ay; } return i; } }
+    if (this.sky > 0) { this.sky -= dt; if (u.air && !u.melee && u.spring <= 0 && u.vz < 205 && d < (u.cls === 'elf' ? u.z > foe.z + 40 ? 58 : 0 : u.cls === 'orc' ? 190 : 95)) { this.sky = u.cls === 'elf' ? 1.1 : 0; i.light = true; i.aim = to; stride(); i.slope = Math.min(u.cls === 'orc' ? 0.6 : 0, (foe.z + 28 - u.z - 21) / Math.max(30, d)); return i; } if (u.air || this.hop > 0) { if (u.cls === 'elf') { i.mx = ax; i.my = ay; } return i; } }
     if (this.melee > 0) { this.melee -= dt; i.melee = true; return i; }
     if (!u.air && !u.melee && u.block <= 0 && u.root <= 0 && this.hop <= 0 && this.sky <= 0 && this.wait <= 0 && !apart && !guarded && d < (u.cls === 'elf' ? 170 : 150) && m.rnd() < 0.01 + 0.03 * this.skill) { this.wait = 0.7 + m.rnd() * 0.9; this.hop = 0.12; this.sky = 0.8; }
     if (d < meleeReach(u, 'light') + meleeLunge(u, 'light') * 0.7 && !apart && !u.melee && u.block <= 0 && this.wait <= (fooled ? 0.35 : 0) && (!guarded || fooled || weakSide(foe, u))) { this.wait = 0.5 + m.rnd() * 0.9; this.melee = m.rnd() < (foe.stun > 0 || foe.root > 0 ? 0.9 : 0.35) ? MELEE.hold + 0.08 + (m.rnd() < 0.35 ? 0.42 + m.rnd() * (foe.stun > 0 || foe.root > 0 ? 1 : 0.6) : 0) : 0.05; this.combo = m.rnd() < 0.15 + this.skill * 0.5; this.plain = m.rnd() < 0.5; i.melee = true; stride(); return i; }
