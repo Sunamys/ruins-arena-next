@@ -1,4 +1,4 @@
-import { NIGHT, KICK, MANTLE, type Stone, LAKE, CLAIM, SLAB, FIXED, VENOM, room, CLASSES, FLOW, H, LEDGE, MELEE, BLOCK, R, RIM, STONES, WHEEL, VAULT, VAULTS, W, edgeOf, idle, meleeLunge, meleeReach, muzzle, sees, turn, weakSide, type Input, type Match, type Unit } from './sim.ts';
+import { NIGHT, KICK, MANTLE, type Stone, LAKE, CLAIM, SLAB, FIXED, VENOM, room, CLASSES, FLOW, H, LEDGE, MELEE, BLOCK, R, RIM, STONES, WHEEL, VAULT, VAULTS, W, edgeOf, idle, meleeLunge, meleeReach, muzzle, sees, turn, weakSide, windUp, type Input, type Match, type Unit } from './sim.ts';
 /** Bots plan on the ground, in cells this wide. Small enough to find the gaps between turned stones. */
 export const CELL = 20;
 const GW = W / CELL, GH = H / CELL, N = GW * GH, mid = (k: number) => (k + 0.5) * CELL;
@@ -129,7 +129,7 @@ export class Brain {
     if (u.volley <= 0 && this.protect(m, u, i, foes.filter(o => Math.abs(o.z - u.z) < 62), dt)) return i;
     // Block what is winding up nearby; heavies are easier to read than lights.
     const threat = m.units.find(o => o.team !== u.team && o.alive && o.stealth <= 0 && o.melee?.phase === 'wind' && D(o) < meleeReach(o, o.melee.kind) + meleeLunge(o, o.melee.kind) + 30 && Math.abs(o.z - u.z) < 62 && Math.abs(turn(o.aim, Math.atan2(u.y - o.y, u.x - o.x))) < 0.7);
-    if (threat && !this.blockRoll && this.spring && !u.air && !u.melee && this.hop <= 0 && threat.melee!.t > MELEE[threat.melee!.kind].wind - 0.13) { this.hop = 0.12; this.spring = false; }
+    if (threat && !this.blockRoll && this.spring && !u.air && !u.melee && this.hop <= 0 && threat.melee!.t > windUp(threat) - 0.13) { this.hop = 0.12; this.spring = false; }
     if (threat && this.blockRoll && u.stam * room(u) > MELEE[threat.melee!.kind].dmg + 8 && threat.melee!.t > (threat.melee!.kind === 'heavy' ? 0.28 : 0.13)) this.guard = 0.35 + m.rnd() * 0.3;
     // Under fire with shields down, sometimes turn bullets back instead of trading.
     if (this.guard <= 0 && u.stam > 0.7 && !u.cast && !u.melee && u.calm < 0.3 && u.hp < CLASSES[u.cls].hp * 0.6 && foe.fireCd > 0 && m.rnd() < 0.012 * this.skill) this.guard = 0.7 + m.rnd() * 0.8;
@@ -181,7 +181,7 @@ export class Brain {
       const reach = u.cd.dash <= 0 ? (FLOW.dash + FLOW.dashFlow * u.flow) * 0.2 + BLOCK.cover * 0.6 : BLOCK.cover * 1.3;
       for (const o of foes) {
         const w = o.melee; if (w?.phase !== 'wind' || w.tgt === undefined || w.tgt === u.id || w.t < 0.24 - this.skill * 0.14) continue; const a = m.units[w.tgt]!; if (!a.alive || a.block > 0) continue;
-        const s = spot(o, a), left = MELEE[w.kind].wind - w.t; if (s.d > reach || !sees(u, s) || s.d > BLOCK.cover * 0.7 + left * 800) continue;
+        const s = spot(o, a), left = windUp(o) - w.t; if (s.d > reach || !sees(u, s) || s.d > BLOCK.cover * 0.7 + left * 800) continue;
         // One rescuer is enough: leave it to a teammate who is already there.
         if (m.units.some(q => q !== u && q !== a && q.team === u.team && q.alive && q.block > 0 && Math.hypot(q.x - s.x, q.y - s.y) < BLOCK.cover)) continue;
         this.cover = { by: o.id, ally: a.id, t: 0 }; i.dash = s.d > BLOCK.cover * 0.6 && u.cd.dash <= 0; break;

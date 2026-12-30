@@ -88,6 +88,12 @@ export const MELEE = { light: { wind: 0.17, rec: 0.3, dmg: 42 * HARM, reach: 62,
 /** Holding a heavy past its wind-up charges it like a smash attack, for up to `time` seconds more. A full charge adds this much to its lunge, speed, recovery, damage and push. `walk` is the share of their speed people keep while charging, and they can jump. The heavy never aims itself: it goes where its owner looks, all the way, bends by up to `steer` radians a second as they turn, and stops on the first body it hits. In the air it also dives or climbs with the look, climbing at `rise` at most, and `lift` is how much further up or down it hits when they look that way. A full charge also takes this much more (`crush`, as a share of its damage) out of a block's charge, unless the block is perfect, and slams anyone it hits in the air to the ground, down for `down` seconds. */
 export const SMASH = { time: 1, lunge: 155, speed: 320, rec: 0.55, /** All the recovery Arthur has when his ordinary one has struck someone, however far it was charged, so that he can follow it up. A miss, a block and the one with Excalibur drawn keep theirs. */ landed: 0.2, dmg: 38 * HARM, push: 330, walk: 0.6, crush: 1, down: 1.3, steer: 2.5, rise: 230, lift: 55 };
 /** How long a swing leaves its owner open, hit or miss. */
+/** The weight of Arthur's quick cuts straight ahead without Excalibur's light, one for each of the three in a row: he winds up a little longer than others do, and the third is slower, hits harder and drives people back at `push`. `next` is all the recovery of one that landed and leads on. The movements are made in Blender to these times (`tools/anim/arthur_chain.py`). */
+export const HEFT = [{ wind: 0.21, rec: 0.3, next: 0.1, dmg: 42 * HARM, push: 150 }, { wind: 0.21, rec: 0.3, next: 0.1, dmg: 42 * HARM, push: 150 }, { wind: 0.26, rec: 0.36, next: 0.36, dmg: 60 * HARM, push: 300 }];
+/** That of the blow he is in, if it is one of those. */
+export const heft = (u: Unit) => { const m = u.melee; return m && u.cls === 'orc' && m.kind === 'light' && !m.sky && !m.way && !m.lit ? HEFT[u.jab] : undefined; };
+/** How long a blow takes to wind up, not counting how long it is held. */
+export const windUp = (u: Unit) => heft(u)?.wind ?? MELEE[u.melee!.kind].wind;
 export const recovery = (m: { kind: 'light' | 'heavy'; power?: number }) => MELEE[m.kind].rec + SMASH.rec * (m.power ?? 0);
 /** The Elf's poison: for `time` seconds the target loses this share of their speed and the Elf gains it. Several targets at once do not add up. The bolt also puts them to sleep for `sleep` seconds, unless a block is up; any damage but the poison's wakes them. */
 /** `heal` is what healing is worth while poisoned. With a deep wound as well, only the stronger cut counts. */
@@ -689,11 +695,11 @@ export class Match {
   private swing(u: Unit, kind: 'light' | 'heavy', i: Input) { u.safe = 0; u.hold = u.want = 0; u.jab = kind === 'light' && u.jabT > 0 && u.jab < MELEE.chain - 1 ? u.jab + 1 : 0; u.jabT = 0; u.melee = { kind, phase: 'wind', t: 0, hit: [], ...(u.cls === 'orc' && u.blade > 0 ? { lit: true } : {}) }; if (kind === 'heavy' && u.cls === 'orc' && !u.melee.lit) u.flank = u.flank ? 0 : 1; if (kind === 'light' && (u.air || spins(u))) { u.melee.sky = true; if (!u.air) u.melee.top = true; u.jab = 0; if (u.air) { u.fast = false; u.airT = 0; } } else { u.melee.tgt = this.foeAhead(u, 90); if (kind === 'light') { u.form = (u.form + 1) % 4; if (u.spree > 0) u.melee.worn = true; } } if (kind === 'light' && u.cls === 'orc') { /* Whoever lets go of everything at once still meant the direction. */ const by = Math.hypot(i.mx, i.my) >= 0.3 ? i : u.prev, { way, side } = wayOf(by.mx, by.my, i.aim); if (way !== 'f') { u.melee.way = way; if (way === 's') u.melee.side = side; } } u.reload = 0; this.events.push({ type: 'swing', id: u.id, heavy: kind === 'heavy', sky: !!u.melee.sky }); }
   private stepMelee(u: Unit, i: Input) {
     if (blowOf(u)) { this.stepWay(u, i); return; } if (u.melee!.sky) { this.stepSky(u, i); return; }
-    const m = u.melee!, d = MELEE[m.kind]; m.t += DT;
+    const m = u.melee!, d = MELEE[m.kind], own = heft(u), wind = windUp(u); m.t += DT;
     if (m.phase === 'wind') m.tgt = m.kind === 'heavy' ? this.meant(u)?.id : this.meant(u)?.id ?? m.tgt; // a light stays on whoever it picked, unless they get away
-    if (m.phase === 'wind' && m.t >= d.wind) { if (m.kind === 'heavy' && i.melee && (m.power ?? 0) < 1) { m.t = d.wind; m.power = Math.min(1, (m.power ?? 0) + DT / SMASH.time); } else this.lunge(u); }
+    if (m.phase === 'wind' && m.t >= wind) { if (m.kind === 'heavy' && i.melee && (m.power ?? 0) < 1) { m.t = wind; m.power = Math.min(1, (m.power ?? 0) + DT / SMASH.time); } else this.lunge(u); }
     else if (m.phase === 'strike') { if (m.kind === 'heavy') this.steer(u, i); this.strike(u, i); }
-    else if (m.phase === 'rec' && m.t >= (m.kind === 'light' && m.hit.length && u.jab < MELEE.chain - 1 ? MELEE.next : m.kind === 'heavy' && u.cls === 'orc' && !m.lit && m.hit.length ? SMASH.landed : recovery(m))) { if (m.kind === 'light' && (m.hit.length || (u.cls === 'orc' && !m.sky && u.jab < MELEE.chain - 1))) u.jabT = MELEE.keep; u.melee = null; }
+    else if (m.phase === 'rec' && m.t >= (m.kind === 'light' && m.hit.length && u.jab < MELEE.chain - 1 ? own?.next ?? MELEE.next : m.kind === 'heavy' && u.cls === 'orc' && !m.lit && m.hit.length ? SMASH.landed : own?.rec ?? recovery(m))) { if (m.kind === 'light' && (m.hit.length || (u.cls === 'orc' && !m.sky && u.jab < MELEE.chain - 1))) u.jabT = MELEE.keep; u.melee = null; }
   }
   /** One of Arthur's blows by direction. They lead into each other whether or not they land, since each is also his shot; one that lands leads on sooner. */
   private stepWay(u: Unit, i: Input) {
@@ -806,7 +812,7 @@ export class Match {
     const tgt = m.tgt === undefined ? null : this.units[m.tgt]!, aimed = m.kind === 'light' && tgt?.alive && !m.hit.includes(tgt.id) && !near.includes(tgt) ? this.blocker(u, tgt) : null;
     const by = (aimed && aimed !== tgt && dist(aimed, u) <= reach ? aimed : null) ?? near.map(o => this.blocker(u, o)).find(p => p); if (by) { this.blocked(u, by); return; }
     for (const o of near) {
-      m.hit.push(o.id); const back = m.kind === 'heavy' ? 420 + SMASH.push * (m.power ?? 0) : 150, a = Math.atan2(o.y - u.y, o.x - u.x), hid = u.stealth > 0; o.vx += Math.cos(a) * back; o.vy += Math.sin(a) * back; this.hurt(o, u.id, (d.dmg + SMASH.dmg * (m.power ?? 0)) * (hid ? 1.6 : 1), true); if (m.power === 1 && o.air && o.alive && o.safe <= 0) this.slam(o);
+      m.hit.push(o.id); const back = m.kind === 'heavy' ? 420 + SMASH.push * (m.power ?? 0) : heft(u)?.push ?? 150, a = Math.atan2(o.y - u.y, o.x - u.x), hid = u.stealth > 0; o.vx += Math.cos(a) * back; o.vy += Math.sin(a) * back; this.hurt(o, u.id, ((heft(u)?.dmg ?? d.dmg) + SMASH.dmg * (m.power ?? 0)) * (hid ? 1.6 : 1), true); if (m.power === 1 && o.air && o.alive && o.safe <= 0) this.slam(o);
        if (u.cls === 'orc') this.wound(o, u, m.kind === 'heavy' ? BLEED.heavy + BLEED.full * (m.power ?? 0) : BLEED.light);
       // A heavy carries on only as far as the first body it struck stood, unless that finished them, so the steel is seen going into them.
       if (m.kind === 'heavy' && m.v && o.alive && Math.abs(turn(dir, a)) < 1.2) m.len = Math.min(m.len!, m.t + Math.max(0, dist(o, u) - MELEE.stop) / m.v);
@@ -823,7 +829,7 @@ export class Match {
   /** Struck out of the air by a full charge: straight down, and knocked down. */
   private slam(o: Unit, secs = SMASH.down) { const was = o.stun; o.vz = -JUMP.fast; o.fast = true; o.skim = o.airT = o.ride = 0; o.vx *= 0.4; o.vy *= 0.4; this.cc(o, 'stun', secs, 'Knocked down'); if (o.stun > was) o.trip = o.stun; }
   /** A swing that meets a shield bounces off. It costs the shield charge, and powers up whoever held it. */
-  private blocked(u: Unit, o: Unit, dmg = MELEE[u.melee!.kind].dmg) {
+  private blocked(u: Unit, o: Unit, dmg: number = heft(u)?.dmg ?? MELEE[u.melee!.kind].dmg) {
     const m = u.melee!, t = m.tgt, a = Math.atan2(u.y - o.y, u.x - o.x); const hit = (dmg + (soars(u) ? 0 : SMASH.dmg * (m.power ?? 0))) * (u.stealth > 0 ? 1.6 : 1), full = m.power === 1 && !soars(u), held = this.soak(o, hit, full ? hit * SMASH.crush : 0); this.events.push({ type: 'blocked', id: u.id, by: o.id, crush: full && o.perf <= 0, saved: t === undefined || t === o.id ? -1 : t, x: (u.x + o.x) / 2, y: (u.y + o.y) / 2, what: strikesWith(u), n: hit });
     const sky = m.sky; m.phase = 'rec'; m.t = 0; m.v = 0; u.stealth = 0; u.vx = Math.cos(a) * 300; u.vy = Math.sin(a) * 300; o.vx -= Math.cos(a) * 110; o.vy -= Math.sin(a) * 110; if (!held) return;
     if (sky && !m.top) { u.trip = u.stun = Math.max(u.stun, BOUNCE); u.vz = -JUMP.fast; u.fast = true; u.skim = u.airT = u.ride = 0; u.melee = null; u.hold = 0; this.events.push({ type: 'cc', id: u.id, kind: 'Knocked down' }); }

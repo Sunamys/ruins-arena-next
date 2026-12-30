@@ -1,6 +1,6 @@
-// Films a movement as the game shows it: node tools/anim/film.cjs draw elf behind   (build first; needs ffmpeg). Side, front or behind; once at its true speed twice over, then four times slower.
+// Films a movement as the game shows it: node tools/anim/film.cjs draw elf behind   (build first; needs ffmpeg). Side, front or behind; once at its true speed twice over, then four times slower. flow is Arthur's quick cuts, one picture to a frame of the game.
 const { open, out } = require('../page.cjs'), fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
-const [move = 'draw', cls = 'elf', from = 'behind'] = process.argv.slice(2), N = 96, dir = fs.mkdtempSync(path.join(out, 'film-'));
+const [move = 'draw', cls = 'elf', from = 'behind'] = process.argv.slice(2), N = move === 'flow' ? 156 : 96, dir = fs.mkdtempSync(path.join(out, 'film-'));
 (async () => { const { b, p } = await open({ width: 700, height: 500 }); await p.evaluate(() => { game().view.draw = () => {}; });
   const all = await p.evaluate(([m, c, away, n]) => { const o = []; game().view.strip(document.createElement('canvas'), c, m, n, undefined, away, 2, one => o.push(one.toDataURL('image/jpeg', 0.92))); return o; }, [move, cls, { side: 0, front: -1.2, behind: 1.25 }[from], N]); await b.close();
   const still = 24, list = [...Array(still).fill(0), ...all.keys(), ...Array(still).fill(N - 1), ...all.keys(), ...Array(still).fill(N - 1), ...[...all.keys()].flatMap(i => [i, i, i, i])]; list.forEach((k, i) => fs.writeFileSync(path.join(dir, `${String(i).padStart(4, '0')}.jpg`), Buffer.from(all[k].split(',')[1], 'base64')));

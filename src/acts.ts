@@ -4,8 +4,9 @@ export const LIMBS = ['pelvis', 'spine', 'chest', 'head', 'upper.L', 'upper.R', 
 /** Numbers to a frame: the pelvis (3), the sword (1), then four for each bone. */
 export const ROW = 4 + LIMBS.length * 4, FPS = 60;
 /** `strike`, `rec` and `tail` are the frames where the blow lands, where she comes out of it, and where what follows it begins: that part plays only if she is left to finish it. */
-export interface Act { frames: number; strike: number; rec: number; tail: number; data: Int16Array }
-export const unpack = (o: { frames: number; strike: number; rec: number; tail: number; data: string }): Act => { const s = atob(o.data), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return { ...o, data: new Int16Array(b.buffer) }; };
+export interface Act { frames: number; strike: number; rec: number; tail: number; data: Int16Array; /** Arthur's sword in both his hands, from his chest: where it is (3) and how it is turned (4), for each frame. */ hilt?: Int16Array }
+const numbers = (t: string) => { const s = atob(t), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new Int16Array(b.buffer); };
+export const unpack = (o: { frames: number; strike: number; rec: number; tail: number; data: string; hilt?: string }): Act => { const { data, hilt, ...rest } = o; return { ...rest, data: numbers(data), ...(hilt ? { hilt: numbers(hilt) } : {}) }; };
 /** How things lie in her hands and at her hip, in the space of the hand and of the pelvis. The sword's own space has its blade along Y and its edge along X. The rig in Blender uses the same (`tools/anim/bones.ts`). */
 const at = (x: number, y: number, z: number, q: T.Quaternion) => new T.Matrix4().compose(new T.Vector3(x, y, z), q, new T.Vector3(1, 1, 1)), about = (a: number) => new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), a);
 export const GRIP = at(0.2, -6.6, -1.3, about(-Math.PI * 0.68)), BOW = at(0.2, -6.6, 1.3, about(-Math.PI / 2)).multiply(new T.Matrix4().makeTranslation(-20, 0, 1.5));
@@ -15,13 +16,14 @@ export const SHEATH = (() => { const y = new T.Vector3(-0.242, -0.938, -0.247).n
 const A = new T.Quaternion(), B = new T.Quaternion(), S = 32767, I = new T.Quaternion();
 /** One act being played. When it begins anew before the last one ended, the difference is carried over and dies away, so nothing jumps. */
 export class Player {
-  pos = new T.Vector3(); /** How far the sword is out. */ out = 0; q = LIMBS.map(() => new T.Quaternion()); /** How much of the body it has, 0 to 1, and how much of the legs. */ w = 0; legs = 0; frame = 0; act: Act | null = null;
-  private off = LIMBS.map(() => new T.Quaternion()); private slip = new T.Vector3(); private left = 0;
+  pos = new T.Vector3(); /** How far the sword is out. */ out = 0; q = LIMBS.map(() => new T.Quaternion()); /** How much of the body it has, 0 to 1, and how much of the legs. */ w = 0; legs = 0; frame = 0; act: Act | null = null; /** Arthur's sword, from his chest. */ hilt = new T.Vector3(); lies = new T.Quaternion();
+  private off = LIMBS.map(() => new T.Quaternion()); private slip = new T.Vector3(); private left = 0; private offHilt = new T.Quaternion(); private slipHilt = new T.Vector3();
   /** Begin at frame `from`, out of however the body is lying now. */
-  start(act: Act, from = 0) { const on = this.act && this.w > 0.02, was = this.q.map(o => o.clone()), at = this.pos.clone(); this.act = act; this.frame = from; this.left = 0; this.read(); if (on) { this.q.forEach((o, i) => this.off[i]!.copy(was[i]!).multiply(A.copy(o).invert())); this.slip.copy(at).sub(this.pos); this.left = 1; } }
-  step(dt: number) { this.left = Math.max(0, this.left - dt / 0.13); this.read(); if (this.left > 0) { const k = this.left * this.left * (3 - 2 * this.left); this.q.forEach((o, i) => o.premultiply(A.copy(I).slerp(this.off[i]!, k))); this.pos.addScaledVector(this.slip, k); } }
+  start(act: Act, from = 0) { const on = this.act && this.w > 0.02, was = this.q.map(o => o.clone()), at = this.pos.clone(), held = this.hilt.clone(), lay = this.lies.clone(); this.act = act; this.frame = from; this.left = 0; this.read(); if (on) { this.q.forEach((o, i) => this.off[i]!.copy(was[i]!).multiply(A.copy(o).invert())); this.slip.copy(at).sub(this.pos); this.offHilt.copy(lay).multiply(A.copy(this.lies).invert()); this.slipHilt.copy(held).sub(this.hilt); this.left = 1; } }
+  step(dt: number) { this.left = Math.max(0, this.left - dt / 0.13); this.read(); if (this.left > 0) { const k = this.left * this.left * (3 - 2 * this.left); this.q.forEach((o, i) => o.premultiply(A.copy(I).slerp(this.off[i]!, k))); this.pos.addScaledVector(this.slip, k); this.lies.premultiply(A.copy(I).slerp(this.offHilt, k)); this.hilt.addScaledVector(this.slipHilt, k); } }
   private read() {
     const a = this.act; if (!a) return; const f = Math.max(0, Math.min(a.frames - 1, this.frame)), i = Math.min(a.frames - 2, Math.floor(f)), h = f - i, d = a.data, p = i * ROW, n = p + ROW, mix = (k: number) => d[p + k]! + (d[n + k]! - d[p + k]!) * h;
     this.pos.set(mix(0), mix(1), mix(2)).divideScalar(256); this.out = mix(3) / S; this.q.forEach((o, j) => { const k = 4 + j * 4; A.set(d[p + k]!, d[p + k + 1]!, d[p + k + 2]!, d[p + k + 3]!).normalize(); B.set(d[n + k]!, d[n + k + 1]!, d[n + k + 2]!, d[n + k + 3]!).normalize(); o.copy(A.slerp(B, h)); });
+    const s = a.hilt; if (s) { const p = i * 7, n = p + 7, at = (k: number) => (s[p + k]! + (s[n + k]! - s[p + k]!) * h) / 256; this.hilt.set(at(0), at(1), at(2)); A.set(s[p + 3]!, s[p + 4]!, s[p + 5]!, s[p + 6]!).normalize(); B.set(s[n + 3]!, s[n + 4]!, s[n + 5]!, s[n + 6]!).normalize(); this.lies.copy(A.slerp(B, h)); }
   }
 }
