@@ -28,9 +28,16 @@ import magdaleneCrit from '../src/acts/magdalene_crit.ts';
 import magdaleneRound from '../src/acts/magdalene_round.ts';
 import magdaleneThrust from '../src/acts/magdalene_thrust.ts';
 import { ARTS, STAFF, artOf, recovery, windUp, type Art, type Cls, HEFT, MELEE, Match, WEAPON, idle, type Unit } from '../src/sim.ts';
+import lilithShoot from '../src/acts/lilith_shoot.ts';
+import lilithStar from '../src/acts/lilith_star.ts';
+import lilithStand from '../src/acts/lilith_stand.ts';
+import lilithWalk from '../src/acts/lilith_walk.ts';
+import lilithRun from '../src/acts/lilith_run.ts';
+import { REAL, bends } from '../tools/joints.ts';
 const DT = 1 / 60, elf = () => skeleton('elf');
 /** One quick blow after another, `gap` seconds apart, and then some peace. */
 const swing = (u: Unit, i: number, n: number, gap: number) => { const t = i * DT, k = Math.floor(t / gap), q = t - k * gap, { wind, rec } = MELEE.light; if (k >= n || q > wind + 0.1 + rec) { u.melee = null; return; } const phase = q < wind ? 'wind' : q < wind + 0.1 ? 'strike' : 'rec'; if (u.melee?.phase !== phase) u.jab = k % 3; if (u.melee?.phase !== phase) u.melee = { kind: 'light', phase, t: 0, hit: [], len: 0.1, dir: 0 }; u.melee.t = q - (phase === 'wind' ? 0 : phase === 'strike' ? wind : wind + 0.1); };
+test('no joint of Lilith’s bends past what a real body can do', () => { for (const [n, c] of Object.entries({ lilithAway, lilithDraw, lilithFall, lilithRise, lilithSmite, lilithThrust, lilithCounter, lilithCrit, lilithSweep, lilithShoot, lilithStar, lilithStand, lilithWalk, lilithRun })) for (const [k, { v, f }] of Object.entries(bends(unpack(c)))) assert.ok(v <= REAL[k.split(' ')[0] as keyof typeof REAL], `${n}: ${k} ${v.toFixed(0)} at ${f}`); });
 test('a movement from Blender comes out whole', () => { for (const c of [lilithDraw, lilithFall, lilithRise, lilithThrust, lilithSmite, lilithAway, arthurWheel, arthurGiant, arthurCleave, arthurBroadr, arthurBroadl, arthurCounter, arthurCrit, arthurFool, arthurLunge, arthurUnder, lilithCounter, lilithCrit, lilithSweep, magdaleneBack, magdaleneCounter, magdaleneCrit, magdaleneRound, magdaleneThrust]) { const a = unpack(c); assert.equal(a.data.length, a.frames * ROW); assert.ok(0 < a.strike && a.strike < a.rec && a.rec < a.tail && a.tail < a.frames); for (let f = 0; f < a.frames; f++) for (let j = 0; j < LIMBS.length; j++) { const k = f * ROW + 4 + j * 4, l = Math.hypot(...a.data.subarray(k, k + 4)) / 32767; assert.ok(Math.abs(l - 1) < 0.01, `${LIMBS[j]} at ${f}`); } } });
 test('Lilith draws, cuts and sheathes without a joint jumping, standing, running or cutting again at once', () => { for (const [v, n, gap] of [[0, 1, 1], [0, 3, 0.4], [260, 3, 0.45], [-150, 2, 0.57]] as const) {
   const u = bystander('elf', { vx: v }), b = elf(), p = new Motion(b, 'elf', 1), joints = { pelvis: b.pelvis, chest: b.chest, head: b.head, elbow: b.fore[1], shoulder: b.upper[1], knee: b.shin[0] }, was: Record<string, T.Quaternion> = {}; for (let i = 0; i < 60; i++) p.step(u, DT);

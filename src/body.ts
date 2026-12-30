@@ -5,7 +5,7 @@ import { LINE, elbow, fist, swingTo, through, turnOf, within } from './grip.ts';
 import { AIR, type Loose } from './breeze.ts';
 import { COLS, Cloth, ROWS, net } from './cloth.ts';
 import { BLADE, GUARD, SHORT } from './saber.ts';
-import { BOW, FPS, GRIP, LIMBS, Player, SHEATH, HOOK, unpack } from './acts.ts';
+import { BOW, FPS, LIMBS, gripped, Player, SHEATH, HOOK, unpack } from './acts.ts';
 import lilithStand from './acts/lilith_stand.ts';
 import lilithWalk from './acts/lilith_walk.ts';
 import lilithRun from './acts/lilith_run.ts';
@@ -362,7 +362,7 @@ export class Motion {
     if (aw > 0) for (const i of [0, 1] as const) { const s = i ? 'R' : 'L'; b.upper[i].quaternion.slerp(act.q[LIMB[`upper.${s}`]]!, aw); b.fore[i].quaternion.slerp(act.q[LIMB[`fore.${s}`]]!, aw); b.hand[i].quaternion.slerp(act.q[LIMB[`hand.${s}`]]!, aw); b.clav[i].quaternion.identity().slerp(b.upper[i].quaternion, 0.24); }
     { // The sword hangs in its sheath until her hand has it, and the bow stays in the other.
       const hand = (i: 0 | 1) => { Mj.copy(Mc); for (const o of [b.upper[i], b.fore[i], b.hand[i]]) Mj.multiply(basis.compose(o.position, o.quaternion, ONE)); return Mj; }, put = (o: T.Bone, m: T.Matrix4, k: number) => { m.decompose(v1, Cq, v2); o.position.lerp(v1, k); o.quaternion.slerp(Cq, k); };
-      put(b.axe, Hh.copy(Mp).multiply(basis.compose(b.sheath!.position, b.sheath!.quaternion, ONE)).multiply(SWORD), 1); const out = aw * act.out; if (out > 0) { put(b.axe, hand(1).multiply(GRIP), out); this.solid(b.axe, u, GUARD + BLADE, 0, out); } if (aw > 0) put(b.gun, hand(0).multiply(BOW), aw);
+      put(b.axe, Hh.copy(Mp).multiply(basis.compose(b.sheath!.position, b.sheath!.quaternion, ONE)).multiply(SWORD), 1); const out = aw * act.out; if (out > 0) { const held = hand(1).multiply(gripped(SLID, act.grip)); /* Two edges: it comes out whichever way round is nearer. */ if (out < 1 && v1.setFromMatrixColumn(held, 0).dot(v2.set(1, 0, 0).applyQuaternion(b.axe.quaternion)) < 0) held.multiply(SLID.makeRotationY(Math.PI)); put(b.axe, held, out); this.solid(b.axe, u, GUARD + BLADE, 0, out); } if (aw > 0) put(b.gun, hand(0).multiply(BOW), aw);
       // While any of the blade is in the sheath, the sheath tilts with it, and what does not fit in stays hidden.
       let inside = 0, d = 0; if (out > 0) { basis.compose(b.axe.position, b.axe.quaternion, ONE); v1.setFromMatrixPosition(Hh).sub(v2.setFromMatrixPosition(basis)); const way = v2.setFromMatrixColumn(basis, 1); d = v1.dot(way); const lean = way.angleTo(v3.setFromMatrixColumn(Hh, 1)), side = Math.sqrt(Math.max(0, v1.lengthSq() - d * d)), fade = (x: number, a: number, z: number) => 1 - ease((x - a) / (z - a)); inside = fade(d, 30, 38) * fade(lean, 0.75, 1.1) * fade(side, 22, 30) * fade(-d, 2, 8);
         if (inside > 0) { d = Math.max(0, d); basis.multiply(SLID.makeTranslation(0, d, 0)).multiply(WORN).premultiply(Mj.copy(Mp).invert()); put(b.sheath!, basis, inside); } }
