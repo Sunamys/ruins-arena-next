@@ -6,3 +6,5 @@ godot/game/art
 godot/game/sound
 *.gd.uid
 *.gdshader.uid
+godot/arena/game/rules
+godot/arena/game/.godot
