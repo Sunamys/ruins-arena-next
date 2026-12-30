@@ -203,9 +203,9 @@ export const KICK = { near: 18, up: 520, out: 300, rim: 62, into: 0.35, clear: 1
 export const WALLWAVE = { window: 0.12, near: 36, rise: 150, gravity: 0.25 };
 /** What `kicked` holds after a kick off the bank; anything lower is a stone. */
 const EDGE = 120;
-/** Mantle: jump at a wall whose top is within `reach` of the feet, about head height, and you climb onto it instead of kicking off. The climb takes `time` seconds behind a small shield that soaks `ward` damage and costs nothing if it breaks. */
+/** Mantle: press jump at a wall whose top is within `reach` of the feet, about head height, and keep it held for `hold` seconds, and you climb onto it; let go sooner and you kick off or jump, as the owner asked. The climb takes `time` seconds behind a small shield that soaks `ward` damage and costs nothing if it breaks. */
 /** The Orc is too heavy for that: he hauls himself up in `slow` seconds, with no shield. */
-export const MANTLE = { reach: 60, time: 0.3, slow: 0.6, ward: 80, in: 23 };
+export const MANTLE = { hold: 0.1, /** Rising this far past the edge while it waits is no reason to jump. */ over: 45, reach: 60, time: 0.3, slow: 0.6, ward: 80, in: 23 };
 /** Melee during a climb: a blow that clears the top of the stone as you come over the edge, at the share `at` of the climb. It meets every enemy standing up there within `r` and throws them away from you at `push`, and up at `lift`; if they come down off the stone, they land hard. Each class has its own. Arthur's sword also cuts, the Elf's gives back her dash, and the Human's heals friends up there for `heal`. */
 export const VAULT = { at: 0.5, level: 46, time: 0.42 }, VAULTS: Record<Cls, { name: string; text: string; dmg: number; r: number; push: number; lift: number; heal: number }> = {
   orc: { name: 'Storm the wall', text: 'Sweep everyone off the top as you climb up. They bleed.', dmg: 34 * HARM, r: 150, push: 760, lift: 190, heal: 0 },
@@ -260,7 +260,7 @@ export const ASSIST = 8;
 
 export interface Unit {
   id: number; /** The side they are on: 0 or 1, or in a free for all a side of their own, with the same number as their `id`. */ team: number; cls: Cls;  bot: boolean; /** An empty slot: nobody plays it, and it never spawns. */ out: boolean; name: string; x: number; y: number; vx: number; vy: number; aim: number;
-  z: number; vz: number; air: boolean; jumps: number; squat: number; land: number; fast: boolean; climb: { z1: number; t: number; x0: number; y0: number; z0: number; x1: number; y1: number; /** The blow over the edge: 1 when it is on its way, 2 when it has landed. */ cut: number } | null; ward: number; wardHp: number; /** Seconds left of a perfect block. */ perf: number; /** Seconds until a perfect block is possible again. */ rest: number; skim: number; wave: number; /** Skidding along a wall. */ ride: number; /** Seconds left to wavedash after a wall jump. */ off: number; /** Has used up the wall's wavedash. */ rode: boolean; after: number; dashNext: boolean; kicked: number; tilt: number; broken: number;  
+  z: number; vz: number; air: boolean; jumps: number; squat: number; /** How long jump has been held. */ held: number; /** Above 0 while a press beside an edge waits to see whether it is held, and climbs. */ grab: number; land: number; fast: boolean; climb: { z1: number; t: number; x0: number; y0: number; z0: number; x1: number; y1: number; /** The blow over the edge: 1 when it is on its way, 2 when it has landed. */ cut: number } | null; ward: number; wardHp: number; /** Seconds left of a perfect block. */ perf: number; /** Seconds until a perfect block is possible again. */ rest: number; skim: number; wave: number; /** Skidding along a wall. */ ride: number; /** Seconds left to wavedash after a wall jump. */ off: number; /** Has used up the wall's wavedash. */ rode: boolean; after: number; dashNext: boolean; kicked: number; tilt: number; broken: number;  
   hp: number; ult: number; calm: number; alive: boolean; respawn: number; safe: number;
   cd: Record<'q' | 'e' | 'r' | 'dash' | 'air' | 'block', number>; gcd: number;
   cast: { slot: Slot; t: number; dur: number; tx: number; ty: number } | null;
@@ -353,7 +353,7 @@ export class Match {
   spawn(u: Unit) {
     const want = this.next[u.id]; if (want && want !== u.cls) { u.cls = want; u.ult = 0; }
     const c = def(u), i = this.units.filter(o => o.team === u.team).indexOf(u), x0 = 300 + i % 3 * 80; let x = u.team ? W - x0 : x0, y = 780 + (i / 3 | 0) * 95 - i % 3 * 40; if (this.ffa) ({ x, y } = this.corner(u)); // team 1 lines up as the reflection of team 0
-    Object.assign(u, { x, y, vx: 0, vy: 0, aim: Math.atan2(H / 2 - y, W / 2 - x), hp: c.hp, calm: 9, alive: true, respawn: 0, safe: SAFE, flung: 0, spin: 0, spun: 0, claim: 0, blade: 0, cd: { q: 0, e: 0, r: 0, dash: 0, air: 0, block: 0 }, gcd: 0, cast: null, melee: null, hold: 0, jab: 0, form: 3, jabT: 0, want: 0, pend: false, block: 0, pOn: false, pT: 9, stam: 1, z: 0, vz: 0, air: false, jumps: 1, squat: 0, land: 0, fast: false, climb: null, ward: 0, wardHp: 0, perf: 0, rest: 0, skim: 0, wave: 0, ride: 0, off: 0, rode: false, after: 0, dashNext: false, kicked: -1, tilt: 0, broken: 0, flow: 0, low: false, slide: 0, stun: 0, root: 0, slow: 0, hex: 0, volley: 0, sleep: 0, stealth: 0, trip: 0, ultT: 0, rush: 0, rushDir: 0, dashT: 0, airT: 0, venom: 0, venomBy: -1, bleed: 0, bleedN: 0, bleedBy: -1, deep: false, drN: 0, drT: 0, ammo: c.gun.mag, reload: 0, fireCd: 0, prev: idle() } satisfies Partial<Unit>);
+    Object.assign(u, { x, y, vx: 0, vy: 0, aim: Math.atan2(H / 2 - y, W / 2 - x), hp: c.hp, calm: 9, alive: true, respawn: 0, safe: SAFE, flung: 0, spin: 0, spun: 0, claim: 0, blade: 0, cd: { q: 0, e: 0, r: 0, dash: 0, air: 0, block: 0 }, gcd: 0, cast: null, melee: null, hold: 0, jab: 0, form: 3, jabT: 0, want: 0, pend: false, block: 0, pOn: false, pT: 9, stam: 1, z: 0, vz: 0, air: false, jumps: 1, squat: 0, held: 0, grab: 0, land: 0, fast: false, climb: null, ward: 0, wardHp: 0, perf: 0, rest: 0, skim: 0, wave: 0, ride: 0, off: 0, rode: false, after: 0, dashNext: false, kicked: -1, tilt: 0, broken: 0, flow: 0, low: false, slide: 0, stun: 0, root: 0, slow: 0, hex: 0, volley: 0, sleep: 0, stealth: 0, trip: 0, ultT: 0, rush: 0, rushDir: 0, dashT: 0, airT: 0, venom: 0, venomBy: -1, bleed: 0, bleedN: 0, bleedBy: -1, deep: false, drN: 0, drT: 0, ammo: c.gun.mag, reload: 0, fireCd: 0, prev: idle() } satisfies Partial<Unit>);
     // Somebody may have raised a standing stone on the spot: then they come back on top of it.
     for (const f of this.fields) if (f.kind === 'slab' && inside({ kind: 'sarsen', lo: 0, top: SLAB.top, capped: false, x: f.x, y: f.y, w: SLAB.w, d: SLAB.d, a: f.a ?? 0 }, x, y, 10)) u.z = Math.max(u.z, slabTop(f));
     this.events.push({ type: 'spawn', id: u.id });
@@ -486,17 +486,20 @@ export class Match {
     const can = free && u.root <= 0 && u.rush <= 0 && (!u.melee || (u.melee.kind === 'heavy' && u.melee.phase === 'wind')), up = (v: number, again: boolean) => { u.vz = v; u.air = true; u.fast = false; u.slide = u.airT = u.ride = 0; this.events.push({ type: 'jump', id: u.id, again }); };
     if (u.rush > 0 && !u.air && free && edge('jump')) { up(RIDE.jump, false); return; }
     if (u.squat > 0) { u.squat = Math.max(0, u.squat - DT); if (!can) u.squat = 0; else if (!u.squat) { const v = Math.hypot(u.vx, u.vy); const top = def(u).speed * (1 + FLOW.speed) * DASHJUMP.top, k = v > top || (v > def(u).speed && dashed(u) < DASHJUMP.late + JUMP.squat) ? top / v : 1; u.vx *= k; u.vy *= k; up(i.jump ? JUMP.full : JUMP.short, false); } return; }
-    if (edge('jump') && can) { if (!u.air) u.squat = JUMP.squat;
-      else if (!u.melee && (this.mantle(u, i) || this.kick(u, i))) u.slide = 0;
+    // Climbing wants the key held for a moment. Beside an edge in reach, the press waits that long to see which it is: let go sooner and it is a jump.
+    u.held = i.jump ? Math.min(1, u.held + DT) : 0; const grabs = u.air && !u.melee, press = edge('jump'); let now = press;
+    if (u.grab > 0 || press && can && grabs) { const over = u.grab > 0 ? MANTLE.over : 0; u.grab = 0; if (can && grabs) { if (i.jump && u.held >= MANTLE.hold && this.mantle(u, i)) { u.slide = 0; return; } if (i.jump && this.mantle(u, i, 0.3, over)) { u.grab = MANTLE.hold; return; } now = true; } }
+    if (now && can) { if (!u.air) u.squat = JUMP.squat;
+      else if (!u.melee && this.kick(u, i)) u.slide = 0;
       else if (u.jumps > 0) { u.jumps--; const l = Math.hypot(i.mx, i.my); if (l > 0.1) { const v = Math.max(Math.hypot(u.vx, u.vy) * /* A second jump the way one is going keeps it all, and one back the other way about half. */ (0.775 + 0.225 * (i.mx * u.vx + i.my * u.vy) / (l * (Math.hypot(u.vx, u.vy) || 1))), def(u).speed * 0.8); u.vx = i.mx / l * v; u.vy = i.my / l * v; } up(JUMP.again, true); } }
-    // Up the wall and still holding into it: climb on by itself.
-    else if (can && !u.melee && u.air && (u.kicked >= 0 || u.jumps === 0) && u.ride <= 0 && !u.cast && u.hold <= 0 && this.mantle(u, i, -0.5)) u.slide = 0;
+    // Up the wall, still holding into it and the jump held: climb on by itself.
+    else if (can && u.held >= MANTLE.hold && !u.melee && u.air && (u.kicked >= 0 || u.jumps === 0) && u.ride <= 0 && !u.cast && u.hold <= 0 && this.mantle(u, i, -0.5)) u.slide = 0;
     if (u.air && edge('crouch') && free && u.vz < 150 && !u.fast) { u.airT = 0; u.fast = true; u.vz = -JUMP.fast; }
   }
   /** Start climbing if a wall top is near enough to grab. Holding away from the wall means a kick is wanted. */
-  private mantle(u: Unit, i: Input, most = 0.3) {
+  private mantle(u: Unit, i: Input, most = 0.3, /** Only see whether there is one, also for someone this far above it. */ look = -1) {
     const l = Math.hypot(i.mx, i.my) || 1;
-    for (const w of STONES) { if (w.capped || u.z >= w.top || w.top - u.z > MANTLE.reach) continue; const e = edgeOf(w, u.x, u.y), ox = u.x - e.x, oy = u.y - e.y, d = Math.hypot(ox, oy); if (d < 0.001 || d > R + KICK.near || (i.mx * ox + i.my * oy) / l / d > most) continue;
+    for (const w of STONES) { if (w.capped || u.z >= w.top + Math.max(0, look) || w.top - u.z > MANTLE.reach) continue; const e = edgeOf(w, u.x, u.y), ox = u.x - e.x, oy = u.y - e.y, d = Math.hypot(ox, oy); if (look > 0 && d < 0.001 && u.z >= w.top) return true; if (d < 0.001 || d > R + KICK.near || (i.mx * ox + i.my * oy) / l / d > most) continue; if (look >= 0) return true;
       const { x: x1, y: y1 } = edgeOf(w, u.x, u.y, MANTLE.in); u.climb = { t: 0, x0: u.x, y0: u.y, z0: u.z, z1: w.top, x1, y1, cut: 0 }; if (u.cls !== 'orc') { u.ward = MANTLE.time; u.wardHp = MANTLE.ward; u.block = 0.05; } u.cast = null; u.hold = 0; u.vx = u.vy = u.vz = 0; u.fast = false; u.skim = u.airT = u.ride = 0; this.events.push({ type: 'mantle', id: u.id }); return true; }
     return false;
   }
@@ -565,7 +568,7 @@ export class Match {
   }
   /** The stone Arthur has raised, once it is up and while he can still get to the sword. */
   waiting(u: Unit): Field | null { return u.cls !== 'orc' ? null : this.fields.find(f => f.kind === 'slab' && f.by === u.id && SLAB.time - f.t >= SLAB.rise && f.t > SLAB.sink + 0.1 && dist(f, u) <= CLAIM.range) ?? null; }
-  private reach(u: Unit) { if (u.root > 0) return this.deny(u, 'Rooted'); if (roofAt(u.x, u.y, u.z) < 900) return this.deny(u, 'No room above you'); if (u.pOn) this.lower(u); Object.assign(u, { claim: CLAIM.fly + CLAIM.draw, cast: null, melee: null, hold: 0, rush: 0, squat: 0, slide: 0, wave: 0, ride: 0, airT: 0, dashT: 0, safe: 0, stealth: 0, reload: 0, air: true, fast: false }); this.events.push({ type: 'claim', id: u.id }); }
+  private reach(u: Unit) { if (u.root > 0) return this.deny(u, 'Rooted'); if (roofAt(u.x, u.y, u.z) < 900) return this.deny(u, 'No room above you'); if (u.pOn) this.lower(u); Object.assign(u, { claim: CLAIM.fly + CLAIM.draw, cast: null, melee: null, hold: 0, rush: 0, squat: 0, held: 0, grab: 0, slide: 0, wave: 0, ride: 0, airT: 0, dashT: 0, safe: 0, stealth: 0, reload: 0, air: true, fast: false }); this.events.push({ type: 'claim', id: u.id }); }
   /** On his way to the sword, over whatever stands between, and pulling it out. */
   private crest(u: Unit, f: Field) { let high = SLAB.top + 30; const n = Math.ceil(dist(u, f) / 14) || 1; for (const w of STONES) for (let i = 0; i <= n; i++) { const x = u.x + (f.x - u.x) * i / n, y = u.y + (f.y - u.y) * i / n, e = edgeOf(w, x, y, -R); if (e.x === x && e.y === y) { high = Math.max(high, w.top + 6); break; } } return high; }
   private claim(u: Unit) {

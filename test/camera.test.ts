@@ -12,7 +12,7 @@ const film = (y: number, yaw: number, f: (i: number) => Partial<Input>, x = L.x,
 };
 test('the camera stays calm on wall skids and climbs, and never hides the player', () => {
   for (const s of [1, -1]) { const y = L.y + s * (L.d / 2 + R + 6); for (const yaw of [0, Math.PI, -U * s, -U * s * 0.6]) {
-    const along = Math.cos(yaw) < -0.5 ? -1 : 1, ride = film(y, yaw, i => ({ jump: i < 1, mx: along, dash: i === 4 }), L.x, 110), climb = film(y, yaw, i => i < 40 ? { jump: i < 1, my: -s } : {}, L.x, 150); assert.ok(ride.events.includes('ride') && climb.events.includes('mantle'));
+    const along = Math.cos(yaw) < -0.5 ? -1 : 1, ride = film(y, yaw, i => ({ jump: i < 1, mx: along, dash: i === 4 }), L.x, 110), climb = film(y, yaw, i => i < 40 ? { jump: i < 12, my: -s } : {}, L.x, 150); assert.ok(ride.events.includes('ride') && climb.events.includes('mantle'));
     for (const r of [ride, climb]) assert.ok(r.near > HIDE + 1 && r.jump < 30, `side ${s} yaw ${yaw}: nearest ${r.near}, jump ${r.jump}`); } }
 });
 test('the camera looks over the outer bank instead of being pushed in by it', () => { const r = film(2290, 0, () => ({ mx: 1 }), 700, 0); assert.ok(r.near > FAR * 0.9 && r.jump < 10, `${r.near} ${r.jump}`); });

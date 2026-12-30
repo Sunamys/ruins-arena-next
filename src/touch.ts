@@ -39,7 +39,7 @@ export function lay(cls: Cls, keys: [Action, HTMLElement][]) {
 }
 /** How to play, in words for fingers. */
 export const LESSONS: [string, string[]][] = [
-  ['Move', ['Your left thumb walks, anywhere on that side.', 'Drag on the right to look around. You can drag from a button too, and aim while you shoot.', 'Tap jump again in the air for a second jump, and push into a wall to climb it.', 'Crouch during a dash to slide.']],
+  ['Move', ['Your left thumb walks, anywhere on that side.', 'Drag on the right to look around. You can drag from a button too, and aim while you shoot.', 'Tap jump again in the air for a second jump, and hold it at the top of a wall to climb on.', 'Crouch during a dash to slide.']],
   ['Fight', ['The big button shoots. Aim for the head.', 'Arthur does it all with his sword.', 'Tap melee for a quick blow, or hold it for a heavy one.', 'In the air it is a special attack.']],
   ['Block', ['Hold the shield to block. Friends inside are safe too.', 'It is open at the back, and breaks when the gold bar runs out.']],
   ['Abilities', ['The top row is your abilities. The last is your ultimate, which charges as you fight.', 'Hold the book in the corner to read yours.']],

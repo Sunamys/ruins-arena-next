@@ -81,7 +81,7 @@ export class Brain {
       if (!u.air && !u.squat && !u.climb) { this.press = 0; if (g > 16) { i.mx = gx / g; i.my = gy / g; return; } i.mx = p.nx; i.my = p.ny; i.jump = !u.prev.jump; return; }
       i.mx = p.nx; i.my = p.ny; if (u.squat > 0) { i.jump = true; return; } if (u.climb) return;
       // Hold for the full height, let go near the top, and press again there: that grabs the edge, or kicks up the wall, or spends the second jump.
-      this.press -= dt; const reach = p.s.top - u.z <= MANTLE.reach; if (u.vz > 260 && !(reach && u.vz < 420)) i.jump = u.kicked < 0; else if (this.press <= 0 && (reach ? close : u.vz < 70)) { i.jump = !u.prev.jump; if (i.jump) this.press = 0.12; }
+      this.press -= dt; const reach = p.s.top - u.z <= MANTLE.reach; if (u.vz > 260 && !(reach && u.vz < 420)) i.jump = u.kicked < 0; else if (reach && close) /* A fresh press, and then held to climb. */ i.jump = !u.prev.jump || u.grab > 0 || u.kicked >= 0 || !u.jumps; else if (this.press <= 0 && !reach && u.vz < 70) { i.jump = !u.prev.jump; if (i.jump) this.press = 0.12; }
       return;
     }
     // Up on top.
