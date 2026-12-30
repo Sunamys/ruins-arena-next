@@ -1,4 +1,4 @@
-import { NIGHT, KICK, MANTLE, type Stone, LAKE, CLAIM, SLAB, FIXED, VENOM, room, CLASSES, FLOW, H, LEDGE, MELEE, BLOCK, R, RIM, STONES, WHEEL, VAULT, VAULTS, W, edgeOf, idle, meleeLunge, meleeReach, muzzle, sees, turn, weakSide, windUp, type Input, type Match, type Unit } from './sim.ts';
+import { ARTS, chainOf, STANCE, NIGHT, KICK, MANTLE, type Stone, LAKE, CLAIM, SLAB, FIXED, VENOM, room, CLASSES, FLOW, H, LEDGE, MELEE, BLOCK, R, RIM, STONES, WHEEL, VAULT, VAULTS, W, edgeOf, idle, meleeLunge, meleeReach, muzzle, sees, turn, weakSide, windUp, type Input, type Match, type Unit } from './sim.ts';
 /** Bots plan on the ground, in cells this wide. Small enough to find the gaps between turned stones. */
 export const CELL = 20;
 const GW = W / CELL, GH = H / CELL, N = GW * GH, mid = (k: number) => (k + 0.5) * CELL;
@@ -101,6 +101,7 @@ export class Brain {
       const spots: [number, number, number, number][] = []; for (const f of [-1, 1]) { for (const e of s.lo ? [-1, 1] : [0]) spots.push([e * Math.min(66, s.w / 2 - 20), f * (s.d / 2 + gap), 0, -f]); if (!s.lo) spots.push([f * (s.w / 2 + gap), 0, -f, 0]); }
       for (const [a, b, na, nb] of spots) { const x = s.x + a * c - b * n, y = s.y + a * n + b * c, d = Math.hypot(x - u.x, y - u.y); if (d >= best || Math.hypot(x - W / 2, y - H / 2) > RIM - R - 6 || !open[cell(x, y)] || (d > 20 && !clear(u, x, y))) continue; best = d; this.perch = { s, x, y, nx: na * c - nb * n, ny: na * n + nb * c, t: 0, up: false, hunt, stay: hunt ? 5 : 3 + m.rnd() * 4 }; } }
   }
+  /** Seconds left of going down into Arthur's stance. */ private kneel = 0;
   private plan(m: Match, u: Unit): Input {
     const i: Input = { ...idle(), aim: u.aim, crouch: !this.cover && this.side > 0 && (u.slide > 0 || u.cd.dash > FLOW.dashCd - 0.35) }; if (!u.alive) { this.cover = null; return i; } const dt = 1 / 60; if (this.hop > 0) { this.hop -= dt; i.jump = true; } if (this.wavy > 0) { this.wavy--; if (this.wavy === 5) i.jump = true; if (this.wavy === 1) i.dash = true; }
     const D = (o: { x: number; y: number }) => Math.hypot(o.x - u.x, o.y - u.y), foes = m.units.filter(o => o.team !== u.team && o.alive && o.stealth <= 0 && o.safe <= 0 && D(o) < 860 && sees(u, o));
@@ -134,6 +135,13 @@ export class Brain {
     // Under fire with shields down, sometimes turn bullets back instead of trading.
     if (this.guard <= 0 && u.stam > 0.7 && !u.cast && !u.melee && u.calm < 0.3 && u.hp < CLASSES[u.cls].hp * 0.6 && foe.fireCd > 0 && m.rnd() < 0.012 * this.skill) this.guard = 0.7 + m.rnd() * 0.8;
     if (u.volley > 0) { i.aim = to; return i; }
+    // Answer a blow that has just been blocked, before anything else.
+    if (u.riposte > 0 && !u.melee && !apart && d < ARTS[u.cls].counter!.reach + 40 && m.rnd() < 0.08 * this.skill) { this.guard = 0; i.melee = !u.prev.melee; i.aim = to; return i; }
+    // Someone whose block is broken: go up to them for a critical hit.
+    if (foe.broken > 0.15 && foe.stun > 0 && !u.melee && !u.cast && !u.air && !apart && d < 260) { this.guard = this.melee = 0; i.aim = to; i.mx = ax; i.my = ay; if (m.helpless(u)) i.melee = !u.prev.melee; return i; }
+    // Arthur goes down into his stance before a raised block, and cuts it up from below.
+    if (this.kneel > 0) { this.kneel -= dt; i.crouch = true; i.aim = to; i.mx = ax; i.my = ay; i.melee = u.fool >= STANCE && !u.melee && !u.prev.melee; if (u.melee) this.kneel = 0; return i; }
+    if (u.cls === 'orc' && foe.block > 0 && d < 125 && !apart && !u.air && !u.melee && !u.cast && u.blade <= 0 && this.wait <= 0 && !weakSide(foe, u) && m.rnd() < 0.03 * this.skill) { this.kneel = 0.45; this.wait = 1.2; }
     if (this.guard > 0) { this.guard -= dt; i.block = u.stam > 0.25; i.aim = to; return i; }
     // The great barrier: hold it up on the way in and between swings, for whoever is standing in it.
     if (u.ultT > 0 && u.stam > 0.12 && !u.melee && this.melee <= 0 && d > 150) { i.block = true; return i; }
@@ -141,7 +149,7 @@ export class Brain {
     const guarded = foe.block > 0;
     this.wait -= dt;
     /* Arthur's quick blows go by direction: at close quarters now and then the neutral one, and otherwise the one that carries him in. */ const stride = () => { if (u.cls !== 'orc') return; const still = this.plain && d < 85; i.mx = still ? 0 : ax; i.my = still ? 0 : ay; }; if (u.hold > 0) stride();
-    if (this.combo && u.melee?.kind === 'light' && u.melee.phase === 'rec' && u.melee.hit.length && u.jab < MELEE.chain - 1) { i.light = true; stride(); return i; }
+    if (this.combo && u.melee?.kind === 'light' && u.melee.phase === 'rec' && u.melee.hit.length && u.jab < chainOf(u) - 1) { i.light = true; stride(); return i; }
     // Jump in with the class's air attack, and follow a landed one with another.
     if (this.sky > 0) { this.sky -= dt; if (u.air && !u.melee && u.spring <= 0 && u.vz < 205 && d < (u.cls === 'elf' ? u.z > foe.z + 40 ? 58 : 0 : u.cls === 'orc' ? 190 : 95)) { this.sky = u.cls === 'elf' ? 1.1 : 0; i.light = true; i.aim = to; stride(); i.slope = Math.min(u.cls === 'orc' ? 0.6 : 0, (foe.z + 28 - u.z - 21) / Math.max(30, d)); return i; } if (u.air || this.hop > 0) { if (u.cls === 'elf') { i.mx = ax; i.my = ay; } return i; } }
     if (this.melee > 0) { this.melee -= dt; i.melee = true; return i; }
