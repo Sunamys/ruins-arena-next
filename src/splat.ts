@@ -3,7 +3,7 @@ import * as T from 'three';
 /** Paint thrown at whoever is hit, in place of plain puffs: every weapon has paint of its own, so a hit also says who made it. `splat` is flung from a full brush, `stroke` is the brush itself drawn across them. */
 export type Paint = 'arthur' | 'lilith' | 'magdalene' | 'leaf'; export type Mark = 'splat' | 'stroke';
 /** Dark where it dries, the color itself, a second one that runs into it, and wet light on top. */
-export const PAINT: Record<Paint, [string, string, string, string]> = { arthur: ['#4d0a12', '#b81c22', '#e8a52c', '#ffd9a0'], lilith: ['#0c3b33', '#1f8a62', '#8fcf6a', '#eefbe6'], magdalene: ['#6b2a10', '#e0952a', '#d9566a', '#fff3c4'], leaf: ['#6a2608', '#f0a01e', '#ffd84e', '#fffbe0'] };
+export const PAINT: Record<Paint, [string, string, string, string]> = { arthur: ['#4d0a12', '#b81c22', '#e8a52c', '#ffd9a0'], lilith: ['#1c2550', '#7f97d6', '#e4ebfb', '#ffffff'], magdalene: ['#6b2a10', '#e0952a', '#d9566a', '#fff3c4'], leaf: ['#6a2608', '#f0a01e', '#ffd84e', '#fffbe0'] };
 const N = 256, C = N / 2, KINDS = 3, kept = new Map<string, T.Texture>(), any = Math.random, pick = <A>(a: readonly A[]) => a[Math.floor(any() * a.length)]!;
 
 /** A blot thrown from a full brush: one flowing edge that runs out in uneven fingers, more of them and longer to one side, with beads let go beyond their tips. */
