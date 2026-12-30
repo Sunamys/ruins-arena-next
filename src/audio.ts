@@ -58,7 +58,8 @@ function say(name: string, vol: number, { rate = 1, loose = 0.03, wait = 0, wet 
 }
 /** The fight steps back, so that what you just did is all you hear. */
 function hush(to: number, hold: number) { if (!ctx) return; const g = world.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, 0.012); g.setTargetAtTime(1, t + hold, 0.22); }
-let healed = -9, tinged = -9, tings = 0, struck = -9, headed = -9;
+/** Seconds until the wall of Final Dawn is loudest in each recording of it going by. */ export const PASS = [1.5, 0.6] as const;
+let rasped = -9, healed = -9, tinged = -9, tings = 0, struck = -9, headed = -9;
 /** The game's theme: the six notes that open its own song (`music.ts`), E G B, F sharp A D. It is only ever hinted at. Magdalene's shots breathe it, a note each; the harp says its first half when your side gains on the Grail, and all of it when you win. Nothing else plays it, or it would stop being subtle. */
 const THEME = [659.3, 784, 987.8, 740, 880, 1174.7]; let said = 0, spoke = -9;
 /** What a hit of yours sounds like: the weapon that made it, carried through to whoever it struck, as the owner asked in place of notes that climbed a scale with every hit. Arthur's bites like a blade, with a low hum of its steel; Lilith's arrow thumps home, wood and all, with a glint of silver; Magdalene's light touches them and rings the note her shot just breathed, an octave up. `w` is how hard it was. The steel and silver keep to one note each, both in the theme. */
@@ -127,15 +128,17 @@ export const sfx = {
   charge(n: number, _c: string, v: number) { say('tense', (0.24 + n * 0.08) * v, { n: n - 1, loose: 0 }); },
   smash(p: number, c: string, v: number) { say('gale', (0.5 + 0.4 * p) * v, { rate: 1.12 - 0.22 * p }); if (c === 'orc') say('steelswish', 0.4 * v, { rate: 0.8 }); },
   /** A blow landing. Light: flesh and a cut, deeper along the chain. Heavy: everything at once, and the fight falls silent for it. */
-  strike(h: boolean, c: string, n: number, v: number, own = false) {
+  strike(h: boolean, c: string, n: number, v: number, own = false, /** What Arthur's sword bites into. */ on = 'cloth') {
     if (!ctx) return; const t = ctx.currentTime; if (t - struck < 0.03) return; struck = t;
-    if (h) { say('smack', 0.95 * v, { own, wet: 0.35 }); if (c === 'orc') say('cut', 0.6 * v, { own, rate: 0.85 }); if (own) { hush(0.35, 0.16); } return; }
-    say('flesh', (0.62 + 0.09 * n) * v, { own, rate: 1.1 - n * 0.07 }); if (c === 'orc') say('cut', 0.5 * v, { own });
+    const steel = c === 'orc' && (on === 'mail' || on === 'ivory');
+    if (h) { say('smack', (steel ? 0.6 : 0.95) * v, { own, wet: 0.35 }); if (steel) say(on === 'mail' ? 'mailsmash' : 'plate', 1.05 * v, { own, rate: on === 'mail' ? 1 : 0.8, wet: 0.25 }); else if (c === 'orc') say('cut', 0.6 * v, { own, rate: 0.85 }); if (own) { hush(0.35, 0.16); } return; }
+    say('flesh', (0.62 + 0.09 * n) * (steel ? 0.55 : 1) * v, { own, rate: 1.1 - n * 0.07 }); if (steel) say(on === 'mail' ? 'mail' : 'plate', 0.85 * v, { own, rate: 1.06 - n * 0.05 }); else if (c === 'orc') say('cut', 0.5 * v, { own });
   },
   /** Your light going through someone, the `k`th in line. Enemies ring by `touch` already, so only those behind the first add a splinter of light; a friend gets the note of the shot with no knock to it. */
   through(k: number, friend: boolean, wait: number) { if (!ctx) return; const n = ctx.currentTime - spoke < 0.4 ? said + 5 : ctx.currentTime - spoke > 2.5 ? 0 : said, f = THEME[n % 6]! / 880; if (friend) { say('lumen', 0.75, { rate: f * 2, loose: 0, wait: wait + 0.03, wet: 0.4, holy: 0.15, own: true }); return; } say('on-light', k ? 0.3 : 0.16, { rate: 1.25 + 0.08 * Math.min(3, k), wait, wet: 0.3, own: true }); if (k) say('glass', 0.11, { rate: f * 880 / 523.3 * 1.5, loose: 0, wait, wet: 0.35, own: true }); },
   sample() { say('glass', 0.4, { own: true, loose: 0 }); },
   /** A sword's point meets the ground. */ earth(hard: boolean, v: number) { say('earth', (hard ? 0.95 : 0.6) * v, { rate: hard ? 0.92 : 1.05 }); },
+  /** His sword on a stone, its edge drawn along one, and through the grass. */ rock(hard: boolean, v: number) { say('rock', (hard ? 1 : 0.7) * v, { rate: hard ? 0.9 : 1.04, wet: 0.25 }); }, rasp(v: number) { if (!ctx || ctx.currentTime - rasped < 0.2) return; rasped = ctx.currentTime; say('rasp', 0.6 * v, { loose: 0.08 }); }, mow(v: number) { say('mow', 0.9 * v, { loose: 0.08 }); },
   hit(v: number) { say('flesh', 0.3 * v, { rate: 1.25 }); },
   mark() { say('thock', 0.45, { rate: 1.2, own: true }); },
   /** A kill: a drop in the chest, and a chord on harp, glass and voices that lands home. Kills in a row add notes on the end. */
@@ -145,8 +148,8 @@ export const sfx = {
   dead() { hush(0.2, 0.9); say('dead', 0.85, { own: true, loose: 0, holy: 0.35 }); },
   /** A full charge biting into a block. */ crush(v: number) { say('crush', 0.8 * v); },
   /** Double-edged Faith. */ edge(v: number) { say('faith', 0.8 * v, { loose: 0.005, holy: 0.3 }); }, /** Dark Night. */ night(v: number) { say('night', 0.85 * v, { loose: 0, holy: 0.4 }); },
-  /** Her lesser heals. They come in a run, so only the first of a run is heard. */ mercy(v: number) { if (!ctx || ctx.currentTime - healed < 1.2) return; healed = ctx.currentTime; say('grace', 0.22 * v, { loose: 0, rate: 1.26, holy: 0.35 }); },
-  /** Pray, and Final Dawn's healing: holy, but quiet. */ grace(v: number) { say('grace', 0.5 * v, { loose: 0, holy: 0.35 }); }, dawn(v: number) { say('dawn', 0.95 * v, { loose: 0, holy: 0.4 }); },
+  /** Her lesser heals. They come in a run, so only the first of a run is heard. */ mercy(v: number) { if (!ctx || ctx.currentTime - healed < 1.2) return; healed = ctx.currentTime; say('mercy', 0.6 * v, { loose: 0.01, holy: 0.3 }); },
+  /** Pray, and Final Dawn's healing: holy, but quiet. */ grace(v: number) { say('grace', 0.5 * v, { loose: 0, holy: 0.35 }); }, /** Final Dawn: the light gathers, and is full as the ring breaks loose. */ dawn(v: number) { say('sunrise', 0.95 * v, { loose: 0, holy: 0.4, wait: 0.2 }); }, /** Its wall comes by. */ sunpass(n: number) { say('sunpass', 0.8, { n, loose: 0, holy: 0.2, own: true }); },
   crash(v: number) { say('crash', 0.9 * v, { wet: 0.35 }); }, cast(v: number) { say('breath', 0.55 * v); }, big(v: number) { say('thud', 0.7 * v); say('volley', 0.7 * v, { holy: 0.15 }); },
   /** Hengroen comes: he neighs over a horn, bells on the bridle, and hooves, da-da-dum. */
   horse(v: number) { say('horn', (real.has('neigh') ? 0.35 : 0.55) * v, { loose: 0, holy: 0.25 }); say('neigh', 0.9 * v, { wait: 0.05, wet: 0.25 }); for (let k = 0; k < 4; k++) for (const [n, w] of [0, 0.075, 0.16].entries()) { say('hoof', (n === 2 ? 0.75 : 0.5) * v, { n: n + 3 * (k % 2), rate: [1.05, 1.12, 0.94][n]!, wait: 0.03 + k * 0.29 + w }); if (n === 2) say('bridle', 0.4 * v, { wait: 0.03 + k * 0.29 + w }); } },

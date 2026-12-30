@@ -41,6 +41,14 @@ TAKES = {
   'mailstep': (.083, [hit('mail', t, .004, .42, fall=.6) for t in (.63, 1.86, 3.2, 4.43, 5.9, 7.16)]),
   'steelswish': (.2, [hit('swing', t, .05, .36, rise=.02, fall=.5) for t in (.68, 1.57, 2.66, 3.72, 4.8, 5.87, 6.72, 7.42)]),
   'cut': (.29, [hit('cut', t, .003, .5, fall=.6) for t in (1.12, 3.22, 5.76)]),
+  # Arthur's sword on everything it can meet. On mail it bites and then grates along the rings.
+  'mail': (.36, [lay(hit('mail-cut', 1.26, .003, .6, fall=.6), bit('mail-cut', 6.58, 6.95, .03, .5), .08, .5), hit('mail-cut', 4.17, .003, .5, fall=.5), lay(end(tune(hit('mail-cut', 1.26, .003, .6, fall=.6), .92), .6), bit('mail-cut', 4.2, 4.6, .03, .6), .07, .45)]),
+  'mailsmash': (.5, [hit('mail-smash', .7, .003, 1, fall=.6), hit('mail-smash', 1.97, .004, 1.5, fall=.6)]),
+  'plate': (.33, [hit('plate-cut', t, .003, .7, fall=.6) for t in (1.35, 2.54, 3.85, 5.07, 6.27)]),
+  'rock': (.35, [hit('stone-cut', t, .003, .8, fall=.6) for t in (.22, 1.63, 3.19, 4.83)]),
+  'rasp': (.2, [bit('stone-scrape', a, a + .45, .03, .5) for a in (.95, 1.75, 2.6, 4.1)]),
+  'earth': (.36, [hit('earth', t, .003, .75, fall=.6) for t in (.19, 2.96, 5.95)]),
+  'mow': (.12, [thin(bit('mow', a, b, .03, .5), 500) for a, b in ((.2, .5), (2.38, 2.82), (4.5, 4.9))]),
   'bow': (.25, [hit('bow', t, .003, .6, fall=.7) for t in (.96, 6.19)]),
   'land': (.4, [hit('land', t, .003, .55, fall=.6) for t in (1.65, 5.18)]),
   'climb': (.17, [lay(hit('climb', t, .003, .3, fall=.6), s, .1, a) for t, s, a in zip((.32, 2.46, 4.2), scrape, (3, 2.2, 2.2))]),
@@ -87,7 +95,10 @@ TAKES = {
   # Magic.
   'plunge': (.5, [bit('plunge', .02, 2.8, .005, .4)]), 'draw': (.23, [bit('draw', .15, 1.6, .02, .5)]), 'legend': (.49, [bit('legend', 0, 3.6, .002, .4)]), 'storm': (.48, [bit('storm', .5, 2.7, .12, .5)]),
   'shield': (.35, [hit('shield', .25, .003, 1, fall=.8)]), 'knights': (.27, [bit('knights', .08, 3.7, .1, .4)]), 'breath': (.21, [bit('breath', .1, .95, .03, .7)]),
-  'faith': (.46, [bit('faith', .02, 2.7, .003, .4)]), 'night': (.5, [lay(bit('hush', 3.2, 3.95, .6, .03) * 1.6, toll, .72, 1)]), 'grace': (.31, [bit('grace', .1, 3.8, .15, .35)]),
+  'faith': (.46, [bit('faith', .02, 2.7, .003, .4)]), 'night': (.5, [lay(bit('hush', 3.2, 3.95, .6, .03) * 1.6, toll, .72, 1)]), 'grace': (.31, [tune(bit('prayer', .15, 4.9, .1, .35), 1.019)]),
+  'mercy': (.2, [bit('mercy', .86, 2.9, .05, .5)]), 'sunrise': (.54, [tune(bit('sunrise', 0, 4.4, .005, .5), 1.006)]),
+  # The wall of light going by: the first is heard coming, the second is for whoever stands near. `PASS` in audio.ts says when each is loudest.
+  'sunpass': (.4, [bit('sunpass', 1.3, 5.5, .3, .4), bit('sunpass', 2.3, 5.5, .12, .5)]),
   'dawn': (.54, [bit('dawn', .12, 4.8, .01, .4)]), 'volley': (.45, [bit('volley', .2, 1.9, .06, .5)]), 'wings': (.32, [bit('wings', .25, 1.8, .05, .5)]),
   # The story of a fight, and the book.
   'kill': (.52, [bit('kill', 0, 2.6, .001, .5)]), 'assist': (.25, [bit('assist', 0, 1.5, .001, .6)]), 'dead': (.5, [bit('dead', .15, 3.3, .003, .45)]),

@@ -10,7 +10,7 @@ const BITS = { ours: ['#ffd65a', '#fff6d8', '#f7a08c', '#fffdf6', '#d9a6e2'].map
 const TOP = 150, BACK = 260;
 
 export class Dawn {
-  readonly g = new T.Group(); /** Seconds since it was cast, and which one it is. */ age = 0; id = -1; was = 0; private front: T.Mesh<T.BufferGeometry, T.ShaderMaterial>; private rose: T.Mesh<T.BufferGeometry, T.ShaderMaterial>; private rays: T.Mesh<T.BufferGeometry, T.ShaderMaterial>; private owed = 0;
+  readonly g = new T.Group(); /** Seconds since it was cast, and which one it is. */ age = 0; id = -1; was = 0; /** Whose going by has been heard. */ told = -1; private front: T.Mesh<T.BufferGeometry, T.ShaderMaterial>; private rose: T.Mesh<T.BufferGeometry, T.ShaderMaterial>; private rays: T.Mesh<T.BufferGeometry, T.ShaderMaterial>; private owed = 0;
   constructor() {
     const M = (u: Record<string, T.IUniform>, vertexShader: string, fragmentShader: string) => new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { time: { value: 0 }, on: { value: 1 }, a: { value: C('#fff') }, b: { value: C('#fff') }, c: { value: C('#fff') }, d: { value: C('#fff') }, ...u }, vertexShader, fragmentShader: GLSL(fragmentShader) });
     { // The wall and the wash behind it, in one: `part` 0 stands up at the front, 1 lies behind it.

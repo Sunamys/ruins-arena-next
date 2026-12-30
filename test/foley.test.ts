@@ -17,3 +17,8 @@ test('every sound has a recorded one, and a block has the glass in its four stat
   // Takes follow one another in the file and never run into the next. The whole glass rings longest.
   let at = 0.2; for (const [name, takes] of Object.entries(CUTS)) for (const [from, long] of takes) { assert.ok(from >= at && long > 0.05, name); at = from + long; } const ring = (n: number) => CUTS[`pane${n}`]![0]![1]; assert.ok(ring(0) > ring(1) * 1.4 && ring(0) > ring(3) * 1.4);
 });
+
+test('everything the game says has a recording', () => {
+  const code = readFileSync(new URL('../src/audio.ts', import.meta.url), 'utf8'), said = new Set([...code.matchAll(/say\(([^,]*?),/g)].flatMap(m => [...m[1]!.matchAll(/(?<!== )'([\w-]+)'/g)].map(q => q[1]!)));
+  assert.ok(said.size > 40); for (const n of said) assert.ok(CUTS[n]?.length || CUTS[`${n}0`]?.length || CUTS[`${n}sword`]?.length, n);
+});
