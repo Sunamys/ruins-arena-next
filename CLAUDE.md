@@ -152,7 +152,13 @@ Everything asked for so far is done, pushed and live; nothing is half built. Rea
 
 ## After every change
 
-1. `npx tsc --noEmit`, `npm test` and `npm run build`.
+**RULE: test by the size of the change** (the owner, 30 December 2026, to use less of their Claude allowance):
+- **Small change** (a number, a color, a text, a sound, one effect or one movement): `npx tsc --noEmit`, `npm run build`, only the test files that touch it, and one picture if it can be seen.
+- **Big change** (rules of the fight, the map, sizes, online play or its packing, controls, bots, or many things at once): everything in steps 1 and 2, with `tools/keys.cjs`, `tools/online.cjs` and bot matches where they apply.
+- **Only notes or pictures for the owner:** no tests. Leave the play link alone if the game did not change.
+- In doubt, count it as big. Say in the report which checks were left out.
+
+1. `npx tsc --noEmit`, `npm test` and `npm run build` (small change: as above).
 2. Look at it and measure it with the scripts below. You cannot hear sounds, so say so and ask the owner to listen.
 3. Commit and push to `main`. The owner asked for no pull requests.
 4. The web version, https://sunamys.github.io/ruins-arena-next/, deploys itself from `main`. Check that the page is about 8 MB; about 5 KB means the raw source was published, because the Pages source was set to a branch instead of GitHub Actions.
