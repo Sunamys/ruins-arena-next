@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { Motion, bystander, drawn, skeleton } from '../src/body.ts';
-import { THUMB } from '../src/acts.ts';
+import { BRACE, LIMB_AT, Motion, NOCK, bystander, drawn, skeleton } from '../src/body.ts';
+import { HOOK } from '../src/acts.ts';
 import { CLASSES, type Unit } from '../src/sim.ts';
 /** Lilith with her bow: standing, walking, running and shooting run into one another. */
 const DT = 1 / 60, CD = CLASSES.elf.gun.cd, at = (o: T.Object3D) => o.getWorldPosition(new T.Vector3());
@@ -15,9 +15,14 @@ test('nothing of her jumps from standing to walking, running, shooting and back'
   for (const [k, d] of Object.entries(most)) assert.ok(d < (k.startsWith('hand') || k.startsWith('elbow') ? 17 : k.startsWith('knee') ? 12 : 4), `${k} went ${d.toFixed(1)} in one frame: ${JSON.stringify(most)}`);
 });
 test('at full draw the arrow lies on the line it will fly, wherever she looks and however she goes', () => {
-  for (const tilt of [-1.2, 0, 1.2]) for (const [vx, vy, air] of [[0, 0, false], [270, 0, false], [0, 230, false], [-190, 0, false], [100, 0, true]] as const) { const { b, p, run } = her({ tilt, vx, vy, air, z: air ? 60 : 0 }); run(CD * 3, { fireCd: 0.001 }); run(1, { fireCd: CD }); const m = b.gun.matrixWorld, way = new T.Vector3(1, 0, 0).transformDirection(m), flies = new T.Vector3(1, tilt, 0).normalize(), off = way.angleTo(flies) * 57.3, thumb = THUMB.clone().applyMatrix4(b.hand[1].matrixWorld).distanceTo(at(b.barrels)), said = `tilt ${tilt}, going ${vx} ${vy}${air ? ' in the air' : ''}`; assert.ok(p.shot.w > 0.99, said); assert.ok(off < 6, `${said}: ${off.toFixed(1)} degrees off`); assert.ok(thumb < 1.5, `${said}: the string is ${thumb.toFixed(1)} from her thumb`); }
+  for (const tilt of [-1.2, 0, 1.2]) for (const [vx, vy, air] of [[0, 0, false], [270, 0, false], [0, 230, false], [-190, 0, false], [100, 0, true]] as const) { const { b, p, run } = her({ tilt, vx, vy, air, z: air ? 60 : 0 }); run(CD * 3, { fireCd: 0.001 }); run(1, { fireCd: CD }); const m = b.gun.matrixWorld, way = new T.Vector3(1, 0, 0).transformDirection(m), flies = new T.Vector3(1, tilt, 0).normalize(), off = way.angleTo(flies) * 57.3, hook = HOOK.clone().applyMatrix4(b.hand[1].matrixWorld).distanceTo(at(b.barrels)), said = `tilt ${tilt}, going ${vx} ${vy}${air ? ' in the air' : ''}`; assert.ok(p.shot.w > 0.99, said); assert.ok(off < 6, `${said}: ${off.toFixed(1)} degrees off`); assert.ok(hook < 1.5, `${said}: the string is ${hook.toFixed(1)} from her fingers`); }
 });
-test('she looses, takes the next arrow and draws it to her ear before the next one may fly', () => {
-  const { b, run } = her(); run(1); const x: number[] = []; run(CD, { fireCd: CD }); run(CD, { fireCd: CD }, () => x.push(b.barrels.position.x)); assert.ok(x[3]! > 8.9, `string let go: ${x[3]}`); assert.ok(x[x.length - 1]! < -10, `drawn: ${x[x.length - 1]}`); const up = b.spare!.filter(o => o.scale.x > 0.9).length; assert.equal(up, 3); run(4); assert.ok(b.spare!.every(o => o.scale.x < 0.01), 'no arrows in her hand in peace'); assert.ok(b.barrels.scale.x < 0.01); assert.ok(at(b.hand[1]).y < 70, 'her arm hangs again');
+test('she looses, takes the next arrow and draws it to her chin before the next one may fly', () => {
+  const { b, run } = her(); run(1); const x: number[] = [], own: number[] = []; run(CD, { fireCd: CD }); run(CD, { fireCd: CD }, () => { x.push(b.barrels.position.x); own.push(b.spare!.scale.x); }); assert.ok(x[3]! > BRACE - 0.1, `string let go: ${x[3]}`); assert.ok(x[x.length - 1]! < -16, `drawn: ${x[x.length - 1]}`);
+  assert.ok(own[4]! < 0.1 && own[13]! > 0.9 && own[20]! < 0.1, 'the next arrow comes in her hand and goes onto the string'); run(4); assert.ok(b.spare!.scale.x < 0.01, 'no arrow in her hand in peace'); assert.ok(b.barrels.scale.x < 0.01); assert.ok(at(b.hand[1]).y < 70, 'her arm hangs again');
+});
+test('at full draw her hand is under her chin, wherever she looks, and the string has bent the bow and not stretched', () => {
+  for (const tilt of [-0.9, 0, 0.9]) { const { b, run } = her({ tilt }); run(CD * 3, { fireCd: 0.001 }); run(1, { fireCd: CD }); const nock = at(b.barrels), chin = new T.Vector3(7, 0.5, 0).applyMatrix4(b.head.matrixWorld), off = nock.distanceTo(chin); assert.ok(off < 5, `tilt ${tilt}: the string is ${off.toFixed(1)} from her chin`);
+    for (const i of [0, 1] as const) { const d = i ? -1 : 1, tip = new T.Vector3(BRACE - 20, d * (NOCK - LIMB_AT), 0).applyMatrix4(b.limbs![i].matrixWorld), long = tip.distanceTo(nock); assert.ok(Math.abs(long - NOCK) < 2, `half of the string is ${long.toFixed(1)} long, not ${NOCK}`); } }
 });
 test('her feet stay put while she stands and shoots', () => { const { b, run } = her(); run(1.5, { fireCd: CD }); const size = drawn('elf'), was = [at(b.foot[0]), at(b.foot[1])]; for (let i = 0; i < 3; i++) run(CD, { fireCd: CD }, () => [0, 1].forEach(k => assert.ok(at(b.foot[k as 0 | 1]).distanceTo(was[k]!) * size < 1.2, `foot ${k}`))); });

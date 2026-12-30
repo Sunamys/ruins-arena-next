@@ -5,15 +5,15 @@ walk    one whole stride, upright and easy: the hips turn with the leg that goes
 run     the same, leaning in, the arms closer and the bow held level beside her
 shoot   from one loose to the next, 36 frames or 0.6 s: see below
 star    Starfall: two short draws, one after the other, the left arm never coming down
-fetch   three new arrows brought up from her side, spread between the fingers, and the first of them drawn
+fetch   a new arrow brought up from her side, nocked and drawn
 
-The shooting is after "Arab Archery", a manuscript of about 1500 (Faris and Elmer, 1945):
-- the oblique stance, the mark in line with the left shoulder (XXXI);
-- the string drawn with the thumb, and spare arrows held in the same hand by the little, ring and middle fingers (XV, XLV);
-- both hands loose at once and part, so that the shoulder blades come together (XX);
-- the next arrow is pushed up by the palm, taken by finger and thumb, and nocked before the breast with the eyes on the mark (XIV, XLV);
-- the draw goes to the shoulder joint (XVIII, one of several there), both arms and the arrow in one level line (XIX), and she looses at full draw without stopping (XX).
-That it all runs together without a halt is how the game times it, 0.6 s to a shot.
+The shooting is Olympic recurve archery, as World Archery teaches it (Press Sheet 3, "A guide to recurve technique", 2016):
+- the stance close to right angles to the target, feet as wide as the shoulders, upright, the face turned to the target;
+- three fingers on the string, one above the arrow and two below;
+- the bow comes up on its mark first, and the elbow draws back in line with the arrow, with the muscles of the back;
+- the anchor: the hand sits under the chin and the string touches lips and nose;
+- the loose: the fingers let go, the hand runs on back along the neck, and the bow, which is not gripped, tips forward out of the hand.
+An Olympic archer takes several seconds over all this. She has 0.6, so it runs together without a halt, and what is held is the anchor.
 
 In stand and the ways of walking the legs are only here to be looked at: the game places the feet itself. 60 frames a second.
 """
@@ -32,20 +32,23 @@ class Bow(Rig):
         for _ in range(2): bpy.context.view_layer.update(); self.hand(f, s, at, self.turn(f'fore.{s}') @ Matrix.Rotation(curl[0], 3, 'Z') @ Matrix.Rotation(curl[1], 3, 'Y'), elbow, False)
         self.hand(f, s, at, self.turn(f'fore.{s}') @ Matrix.Rotation(curl[0], 3, 'Z') @ Matrix.Rotation(curl[1], 3, 'Y'), elbow)
     def pull(self, f, at, along, thumb, elbow):
-        """The hand that draws: `at` is where the string lies in the crook of the thumb, `along` the way the fingers point, `thumb` the side the thumb is on."""
+        """The hand that draws: `at` is where the arrow is nocked between her fingers, `along` the way they point, `thumb` the side the thumb is on. Without `at` the hand is on the string where it hangs at rest."""
+        if at is None: self.sc.frame_set(math.floor(f), subframe=f % 1); at = self.at('bow') + self.turn('bow') @ V((7, 0, 0))
+        if isinstance(at, Chin): self.sc.frame_set(math.floor(f), subframe=f % 1); at = self.at('head') + self.turn('head') @ V(at)
         y = -V(along).normalized(); x = V(thumb); x = (x - y * x.dot(y)).normalized(); m = Matrix((x, y, x.cross(y))).transposed()
-        self.sc.frame_set(math.floor(f), subframe=f % 1); self.hand(f, 'R', V(at) - m @ V(THUMB), m, elbow)
+        self.sc.frame_set(math.floor(f), subframe=f % 1); self.hand(f, 'R', V(at) - m @ V(HOOK), m, elbow)
     def loop(self, *who):
         """The end runs on into the beginning."""
         for c in self.curves():
             if any(f'"{n}"' in c.data_path for n in who): c.modifiers.new('CYCLES')
 
 
-THUMB = (1.6, -6.2, -0.6)      # the crook of her right thumb, from the wrist: the same in src/acts.ts
+HOOK = (1.5, -7.6, -1.5)      # where the arrow is nocked between the first finger and the second, from the wrist: the same in src/acts.ts
+class Chin(tuple): """A place measured from where her neck begins, turned with her head."""
 ALL = ('pelvis', 'spine', 'chest', 'head', 'foot_ik.L', 'foot_ik.R', 'shin_pole.L', 'shin_pole.R', 'hand_ik.L', 'hand_ik.R', 'fore_pole.L', 'fore_pole.R')
 
 
-def play(end, hips, chest, head, left, right, bow, hand, held=None, every=1, loop=True, strike=1, rec=2, tail=None, handle='AUTO_CLAMPED'):
+def play(end, hips, chest, head, left, right, bow, hand, held=None, every=1, loop=True, wing=None, strike=1, rec=2, tail=None, handle='AUTO_CLAMPED'):
     R = Bow(sys.argv[1], NAME, end)
     def yaw(f):
         a = max(k for k in hips if k <= f); b = min(k for k in hips if k >= f); return hips[a].get('yaw', 0) if a == b else hips[a].get('yaw', 0) + (hips[b].get('yaw', 0) - hips[a].get('yaw', 0)) * (f - a) / (b - a)
@@ -55,11 +58,14 @@ def play(end, hips, chest, head, left, right, bow, hand, held=None, every=1, loo
     R.ease('spine', handle=handle)
     for f, k in chest.items(): R.bend(f, 'chest', *k)
     R.ease('chest', handle=handle)
+    for f, k in (wing or {}).items(): R.shoulder(f, *k)
+    if wing: R.ease('upper.R', handle=handle)
     for f, k in head.items(): R.bend(f, 'head', *k)
     R.ease('head', handle=handle)
     for s, feet in (('L', left), ('R', right)):
         for f, (x, z, *k) in feet.items(): R.foot(f, s, x, z, **(k[0] if k else {}))
     for f, k in bow.items(): R.bow(f, *k, raked=MOVE in ('shoot', 'star', 'fetch'))
+    R.ease('hand_ik.L', 'fore_pole.L', handle=handle)
     for f, (kind, *k) in hand.items(): (R.pull if kind == 'pull' else lambda f, *k: R.hang(f, 'R', *k))(f, *k)
     R.ease('foot_ik.L', 'foot_ik.R', 'shin_pole.L', 'shin_pole.R', 'hand_ik.L', 'hand_ik.R', 'fore_pole.L', 'fore_pole.R', handle=handle)
     for f, o in (held or {0: 0, end: 0}).items(): R.string(f, o)
@@ -105,34 +111,37 @@ if MOVE in ('walk', 'run'):
         hand = {f: ('hang', (4 + 10.5 * c(f, .05), 59.8 + 2 * c(f, .05) - 1.4 * c(f, .05, 2) + .8 * c(f, .1, 2), 16.8 - 1.8 * c(f, .05)), (-.9, 0, .4), (.15, 0)) for f in T}
     play(N, hips, chest, head, {f: foot(f, 'L') for f in range(0, N + 1)}, {f: foot(f, 'R') for f in range(0, N + 1)}, bow, hand, every=2, handle='AUTO')
 
-# ---- Shooting. The arrow flies straight ahead; the game turns both arms up and down with her aim.
-EL, OUT = (-.1, -.7, -.7), (-1, .2, .3)
-FL, FR = (9, -8.5, dict(yaw=-.1)), (-9.5, 8.5, dict(yaw=-.75, y=0))
-STAVE, AHEAD = (0, 1, .1), (1, 0, 0); SHOULDER = (-5.8, 91.2, 8)
-# Her bow arm is all but straight at full draw, the bone of it behind the bow, and only a little bent while the next arrow goes on.
-FULL = ((47.2, 88.8, 5), STAVE, EL, AHEAD); DRAWN = ('pull', SHOULDER, (1, -.05, -.12), (-.1, .55, -.83), OUT)
+# ---- Shooting. The arrow flies straight ahead; the game turns both arms up and down with her aim, about her neck.
+EL, OUT = (-.1, -.7, -.7), (-1, .1, .45)
+FL, FR = (8.5, -3.5, dict(yaw=-.8)), (-9, 4.5, dict(yaw=-1.2))
+STAVE, AHEAD = (0, 1, .04), (1, 0, 0); H = 99.1; Z = 1.4
+ANCHOR = Chin((6.9, -1.6, Z)); UNDER, TOP = (.93, .1, -.36), (.05, 1, .1)
+# At full draw the bow arm is all but straight, the bone of it behind the bow; the right shoulder is drawn in toward her spine.
+FULL = ((45.6, H - 1.6, Z), STAVE, EL, AHEAD); DRAWN = ('pull', ANCHOR, UNDER, TOP, OUT); IN, OFF = (0, -3.4, -5.2), (0, 0, 0)
 if MOVE == 'shoot':
     play(36,
-         {0: dict(x=1, y=-3.4, yaw=-.52), 3: dict(x=.2, y=-3.0, yaw=-.55), 12: dict(x=0, y=-4.4, yaw=-.47, pitch=.02), 24: dict(x=.6, y=-3.9, yaw=-.5, pitch=.01), 36: dict(x=1, y=-3.4, yaw=-.52)},
-         {0: (-1.42, -.03, 0), 3: (-1.48, -.06, .02), 8: (-1.1, .02, .01), 14: (-.78, .07, 0), 22: (-1.08, .02, 0), 30: (-1.39, -.02, 0), 36: (-1.42, -.03, 0)},
-         {0: (-.05, .06, .1), 4: (-.03, .02, .05), 14: (0, .04, .02), 26: (-.02, .03, .04), 36: (-.05, .06, .1)}, {0: FL, 36: FL}, {0: FR, 36: FR},
-         {0: FULL, 2.5: ((47.2, 88.4, 3.6), (.1, 1, .1), EL, (1, -.02, 0)), 8: ((44, 87.4, -1), (.2, 1, .2), EL, (1, -.1, -.08)), 14: ((44.2, 86, -3.4), (.16, 1, .3), EL, (1, -.12, -.1)), 19: ((44.2, 86.8, -2), (.08, 1, .22), EL, (1, -.06, -.06)), 25: ((46.2, 88.4, 3), STAVE, EL, AHEAD), 31: FULL, 36: FULL},
-         # the loose opens the arm back past the ear; the palm pushes the next arrow up on its way to the string
-         {0: DRAWN, 2.5: ('pull', (-11.5, 91.8, 11), (.95, .1, .2), (-.1, .7, -.7), OUT), 6: ('pull', (-5, 90, 13), (.95, -.05, -.1), (0, .75, -.65), (-.9, 0, .6)), 11: ('pull', (20, 87.6, 7), (.93, -.25, -.3), (.1, .75, -.65), (-.7, -.2, .7)), 14.5: ('pull', (32.4, 86.8, -1.4), (.95, -.2, -.3), (0, .6, -.8), (-.6, -.1, .8)), 18: ('pull', (32.2, 87.2, -.2), (.96, -.16, -.25), (0, .6, -.8), (-.65, -.05, .75)), 24: ('pull', (12, 89.8, 6.6), (1, -.06, -.45), (-.05, .57, -.82), (-.75, -.08, .6)), 29.5: ('pull', (-4.2, 91.1, 8), (1, -.05, -.12), (-.1, .55, -.83), OUT), 36: DRAWN},
-         held={0: 0, 1: 0, 15: 1, 36: 1})
+         {0: dict(x=0, y=-1.5, yaw=-.95), 4: dict(x=-.4, y=-1.4, yaw=-.97), 13: dict(x=-.2, y=-1.9, yaw=-.9, pitch=.01), 24: dict(x=.1, y=-1.7, yaw=-.93), 36: dict(x=0, y=-1.5, yaw=-.95)},
+         {0: (-1.36, -.03, 0), 4: (-1.42, -.05, -.01), 13: (-1.02, .03, 0), 18: (-1.0, .03, 0), 25: (-1.2, 0, 0), 31: (-1.35, -.03, 0), 36: (-1.36, -.03, 0)},
+         {0: (-.02, 0, 0), 5: (-.02, -.02, 0), 14: (0, .07, 0), 22: (-.01, .03, 0), 30: (-.02, 0, 0), 36: (-.02, 0, 0)}, {0: FL, 36: FL}, {0: FR, 36: FR},
+         # the bow tips forward when the arrow is gone, comes back level and a little lower for the next one, and goes up on its mark before she draws
+         {0: FULL, 2: ((46, H - 1.8, Z), (.12, 1, .04), EL, (1, -.12, 0)), 5: ((45.6, H - 3.6, Z), (.5, 1, .04), EL, (1, -.5, 0)), 8: ((44.4, H - 5.6, Z - .4), (.42, 1, .06), EL, (1, -.42, 0)), 13: ((42.6, H - 7.4, Z - .8), (.06, 1, .12), EL, (1, -.06, -.03)), 17: ((42.8, H - 6.6, Z - .6), (0, 1, .1), EL, (1, 0, -.02)), 22: ((44.6, H - 1.4, Z), STAVE, EL, AHEAD), 28: FULL, 36: FULL},
+         {0: DRAWN, 1.5: ('pull', Chin((3.6, -1.8, 3.4)), (.95, .06, -.3), TOP, OUT), 4: ('pull', Chin((-1.5, -1.6, 7.6)), (.95, .1, -.2), (.05, 1, .1), (-1, .3, .4)), 6: ('pull', Chin((-1, -3, 9.4)), (.95, .1, -.2), (.05, 1, 0), (-.95, .1, .5)),
+          10: ('pull', (18, 91, 11), (.96, -.05, -.3), (.05, 1, 0), (-.7, -.35, .6)), 14.5: ('pull', None, (.96, 0, -.28), (0, 1, .05), (-.6, -.3, .75)), 18: ('pull', None, (.96, 0, -.28), (0, 1, .05), (-.7, -.15, .7)), 22: ('pull', (28, H, Z), (.96, .02, -.3), (0, 1, .05), (-.85, .1, .6)), 26: ('pull', (13.5, H + .1, Z), (.95, .06, -.33), TOP, (-.95, .3, .45)), 29.5: ('pull', Chin((7.3, -1.6, Z)), UNDER, TOP, OUT), 36: DRAWN},
+         held={0: 0, 1: 0, 15: 1, 36: 1}, wing={0: IN, 4: (0, -1.2, -4.4), 9: OFF, 20: OFF, 29.5: IN, 36: IN})
 if MOVE == 'star':
-    short = lambda x: ('pull', (x, 88.4 - .1 * x, 7.4 - .08 * x), (1, -.03, -.55), (-.1, .55, -.83), (-1, .05, .4)); arm = lambda x, y, z: ((x, y, z), STAVE, EL, AHEAD)
+    short = lambda x: ('pull', (x, H - 1.4, Z), (.95, .04, -.33), TOP, (-.95, .3, .45)); arm = lambda x, y: ((x, y - 2.8, Z), STAVE, EL, AHEAD)
     play(12,
-         {0: dict(x=2, y=-6, yaw=-.5, pitch=.03), 3: dict(x=1.7, y=-6.3, yaw=-.5, pitch=.03), 6: dict(x=2, y=-6, yaw=-.5, pitch=.03), 9: dict(x=1.7, y=-6.3, yaw=-.5, pitch=.03), 12: dict(x=2, y=-6, yaw=-.5, pitch=.03)},
-         {0: (-1.06, .02, 0), 3: (-1.0, .05, 0), 6: (-1.06, .02, 0), 9: (-1.0, .05, 0), 12: (-1.06, .02, 0)}, {0: (-.03, .05, .04), 12: (-.03, .05, .04)},
-         {0: (13, -9, dict(yaw=-.05)), 12: (13, -9, dict(yaw=-.05))}, {0: (-13, 9.5, dict(yaw=-.75)), 12: (-13, 9.5, dict(yaw=-.75))},
-         {0: arm(46.4, 86.2, 4.6), 1.5: arm(46.8, 86, 4.4), 3: arm(46.2, 85.8, 4.4), 6: arm(46.4, 86.2, 4.6), 7.5: arm(46.8, 86, 4.4), 9: arm(46.2, 85.8, 4.4), 12: arm(46.4, 86.2, 4.6)},
-         {0: short(10), 1: short(7), 2.8: short(25), 6: short(10), 7: short(7), 8.8: short(25), 12: short(10)}, held={0: 0, 3: 1, 6: 0, 9: 1, 12: 0}, handle='AUTO')
+         {0: dict(x=1, y=-3.4, yaw=-.85), 3: dict(x=.7, y=-3.7, yaw=-.85), 6: dict(x=1, y=-3.4, yaw=-.85), 9: dict(x=.7, y=-3.7, yaw=-.85), 12: dict(x=1, y=-3.4, yaw=-.85)},
+         {0: (-1.2, .02, 0), 3: (-1.13, .04, 0), 6: (-1.2, .02, 0), 9: (-1.13, .04, 0), 12: (-1.2, .02, 0)}, {0: (-.02, .02, 0), 12: (-.02, .02, 0)},
+         {0: (12, -5, dict(yaw=-.7)), 12: (12, -5, dict(yaw=-.7))}, {0: (-12.5, 6, dict(yaw=-1.15)), 12: (-12.5, 6, dict(yaw=-1.15))},
+         {0: arm(45, H), 1.5: arm(45.4, H - .3), 3: arm(44.9, H - .4), 6: arm(45, H), 7.5: arm(45.4, H - .3), 9: arm(44.9, H - .4), 12: arm(45, H)},
+         {0: short(12), 1: short(9), 2.8: short(28), 6: short(12), 7: short(9), 8.8: short(28), 12: short(12)}, held={0: 0, 3: 1, 6: 0, 9: 1, 12: 0}, handle='AUTO')
 if MOVE == 'fetch':
     play(96,
-         {0: dict(x=.2, y=-3, yaw=-.55), 20: dict(x=-.5, y=-4.6, z=1, yaw=-.3, pitch=.02), 40: dict(x=-.5, y=-4.8, z=1, yaw=-.3, pitch=.03), 64: dict(x=0, y=-4.4, yaw=-.45, pitch=.02), 96: dict(x=1, y=-3.4, yaw=-.52)},
-         {0: (-1.36, -.05, .02), 18: (-.5, .06, .06), 34: (-.42, .1, .1), 48: (-.55, .08, .04), 66: (-.76, .07, 0), 82: (-1.06, .02, 0), 91: (-1.38, -.02, 0), 96: (-1.42, -.03, 0)},
-         {0: (-.02, 0, .03), 20: (-.12, .1, .02), 34: (-.2, .16, .04), 50: (-.06, .12, .02), 66: (0, .04, .02), 96: (-.05, .06, .1)}, {0: FL, 96: FL}, {0: FR, 96: FR},
-         {0: ((47.2, 88.4, 3.6), (.1, 1, .1), EL, (1, -.02, 0)), 18: ((31, 80, -9), (.35, .92, .1), (-.3, -.8, -.5), (.92, -.35, 0)), 40: ((29, 77, -10), (.42, .9, .1), (-.3, -.75, -.55), (.9, -.42, 0)), 62: ((44.2, 86, -3.4), (.16, 1, .3), EL, (1, -.12, -.1)), 72: ((44.2, 86.8, -2), (.08, 1, .22), EL, (1, -.06, -.06)), 84: ((46.2, 88.4, 3), STAVE, EL, AHEAD), 96: FULL},
-         {0: ('pull', (-11.5, 91.8, 11), (.95, .1, .2), (-.1, .7, -.7), OUT), 12: ('pull', (5, 82, 19), (.75, -.62, .2), (.55, .7, -.4), (-.85, -.1, .5)), 24: ('hang', (-.5, 60.5, 20.5), (-.85, .1, .5), (.15, 0)), 32: ('hang', (-3, 60, 20.5), (-.85, .1, .5), (.35, 0)), 44: ('pull', (15, 74, 17), (.86, .15, -.45), (.1, .85, -.5), (-.75, -.45, .5)), 54: ('pull', (19, 82, 7), (.93, -.05, -.35), (0, .75, -.65), (-.65, -.3, .7)), 62: ('pull', (29.4, 86.6, -.4), (.95, -.2, -.3), (0, .6, -.8), (-.6, -.1, .8)), 70: ('pull', (29.2, 87.2, .8), (.96, -.16, -.25), (0, .6, -.8), (-.65, -.05, .75)), 81: ('pull', (12, 89.8, 6.6), (1, -.06, -.45), (-.05, .57, -.82), (-.75, -.08, .6)), 89: ('pull', (-4.2, 91.1, 8), (1, -.05, -.12), (-.1, .55, -.83), OUT), 96: DRAWN},
-         held={0: 0, 63: 1, 96: 1}, every=2, loop=False)
+         {0: dict(x=-.4, y=-1.4, yaw=-.97), 20: dict(x=-.6, y=-2.4, z=.6, yaw=-.75, pitch=.02), 40: dict(x=-.6, y=-2.6, z=.6, yaw=-.75, pitch=.03), 64: dict(x=-.2, y=-1.9, yaw=-.9, pitch=.01), 96: dict(x=0, y=-1.5, yaw=-.95)},
+         {0: (-1.42, -.05, -.01), 18: (-.85, .04, .05), 34: (-.75, .07, .08), 48: (-.85, .06, .03), 66: (-1.0, .03, 0), 82: (-1.2, 0, 0), 90: (-1.35, -.03, 0), 96: (-1.36, -.03, 0)},
+         {0: (-.02, -.02, 0), 20: (-.12, .08, .02), 34: (-.2, .16, .04), 50: (-.06, .12, .02), 66: (0, .07, 0), 90: (-.02, 0, 0), 96: (-.02, 0, 0)}, {0: FL, 96: FL}, {0: FR, 96: FR},
+         {0: ((45.6, H - 3.6, Z), (.5, 1, .04), EL, (1, -.5, 0)), 18: ((33, 83, -7), (.4, .92, .08), (-.3, -.8, -.5), (.92, -.4, 0)), 40: ((31, 80, -8), (.42, .9, .08), (-.3, -.75, -.55), (.9, -.42, 0)), 60: ((42.6, H - 7.4, Z - .8), (.06, 1, .12), EL, (1, -.06, -.03)), 71: ((42.8, H - 6.6, Z - .6), (0, 1, .1), EL, (1, 0, -.02)), 79: ((44.6, H - 1.4, Z), STAVE, EL, AHEAD), 87: FULL, 96: FULL},
+         {0: ('pull', Chin((-1.5, -1.6, 7.6)), (.95, .1, -.2), (.05, 1, .1), (-1, .3, .4)), 12: ('pull', (4, 84, 18), (.75, -.6, .1), (.5, .75, -.1), (-.85, -.1, .5)), 24: ('hang', (-.5, 60.5, 20.5), (-.85, .1, .5), (.15, 0)), 32: ('hang', (-3, 60, 20.5), (-.85, .1, .5), (.35, 0)), 44: ('pull', (14, 76, 17), (.9, .1, -.3), (.05, .97, 0), (-.75, -.45, .5)), 53: ('pull', (23, 86, 9), (.95, .02, -.3), (0, 1, 0), (-.65, -.35, .7)),
+          62: ('pull', None, (.96, 0, -.28), (0, 1, .05), (-.6, -.3, .75)), 72: ('pull', None, (.96, 0, -.28), (0, 1, .05), (-.7, -.15, .7)), 79: ('pull', (28, H, Z), (.96, .02, -.3), (0, 1, .05), (-.85, .1, .6)), 85: ('pull', (13.5, H + .1, Z), (.95, .06, -.33), TOP, (-.95, .3, .45)), 89: ('pull', Chin((7.3, -1.6, Z)), UNDER, TOP, OUT), 96: DRAWN},
+         held={0: 0, 62: 0, 63: 1, 96: 1}, wing={0: (0, -1.2, -4.4), 14: OFF, 76: OFF, 89: IN, 96: IN}, every=2, loop=False)

@@ -1,9 +1,9 @@
 """Lilith's bow, from the owner's picture (bow.webp; bow_nostring.webp is what Meshy was given, since the game draws the string): Meshy made it (task 01a2c62a-f9d3-7569-932b-b032147cc927, 20 credits), and this fits and packs it into src/bow.ts.
   python tools/lilith/bow.py model.glb     makes parts/bow.npz and parts/bow.webp from the model, with Blender: the good side on both sides, and lighter
   python tools/lilith/bow.py               packs those (numpy, scipy, pillow)
-Its tips stand where the loosed string is (x = 9), its grip where her fist is (x = 20): TALL sets how big it is."""
+Its tips stand where the loosed string is (x = 7), its grip where her fist is (x = 20): TALL sets how big it is."""
 import sys,os,io,json,zlib,base64,numpy as np; from PIL import Image
-H=os.path.dirname(os.path.abspath(__file__)); D=H+'/parts'; TALL,FAT=70.,1.2; WANT=2600
+H=os.path.dirname(os.path.abspath(__file__)); D=H+'/parts'; TALL,FAT=88.,1.0; WANT=2600
 if len(sys.argv)>1:
     import bpy,bmesh
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=sys.argv[1]); o=[x for x in bpy.data.objects if x.type=='MESH'][0]; bpy.context.view_layer.objects.active=o; o.select_set(True); bpy.ops.object.transform_apply()
@@ -13,7 +13,7 @@ if len(sys.argv)>1:
     V=np.array([v.co for v in d.vertices]); F=np.array([list(p.vertices) for p in d.polygons]); U=np.empty(len(d.loops)*2,np.float32); d.uv_layers[0].data.foreach_get('uv',U); V[abs(V[:,1])<2e-4,1]=0; np.savez_compressed(D+'/bow.npz',V=V,F=F,U=U.reshape(-1,3,2)); Image.open('/tmp/bow_paint.png').convert('RGB').resize((1024,1024),Image.LANCZOS).save(D+'/bow.webp',quality=94); print('half',len(V),len(F))
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import breadth_first_order,connected_components
 s=np.load(D+'/bow.npz'); V,F,U=s['V'],s['F'],s['U']; key,j=np.unique(np.column_stack([F.ravel(),np.round(U.reshape(-1,2)*32000)]),axis=0,return_inverse=True); P=V[key[:,0].astype(int)]; u=key[:,1:]/32000; f=j.reshape(-1,3)
-grip=abs(P[:,2])<.02; at=(P[grip,0].min()+P[grip,0].max())/2; tip=P[abs(P[:,2])>.47,0].mean(); deep=11/(at-tip); print('grip',at.round(4),'tip',tip.round(4),'across',round(deep,1),'tall',TALL)
+grip=abs(P[:,2])<.02; at=(P[grip,0].min()+P[grip,0].max())/2; tip=P[abs(P[:,2])>.47,0].mean(); deep=13/(at-tip); print('grip',at.round(4),'tip',tip.round(4),'across',round(deep,1),'tall',TALL)
 Q=np.stack([20+(P[:,0]-at)*deep,P[:,2]*TALL,-1.5+P[:,1]*TALL*FAT],1); n=len(Q); R=Q.copy(); R[:,2]=-3-Q[:,2]; Q=np.vstack([Q,R]); u=np.vstack([u,u]); f=np.vstack([f,f[:,::-1]+n]); a,b,c=Q[f[:,0]],Q[f[:,1]],Q[f[:,2]]
 if np.einsum('ij,ij->i',a,np.cross(b,c)).sum()<0: f=f[:,::-1]
 blob=b''; head={}

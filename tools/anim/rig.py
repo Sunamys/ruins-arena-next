@@ -98,6 +98,9 @@ class Rig:
     def bend(self, f, n, yaw=0, pitch=0, roll=0):
         """The spine, the chest or the head, measured from the way she faces and not from what it hangs on."""
         self.sc.frame_set(math.floor(f), subframe=f % 1); self.pose(n, self.at(n), lean(yaw, pitch, roll)); self.pin(n, f, 'rotation_quaternion')
+    def shoulder(self, f, x=0, y=0, z=0):
+        """Her right shoulder drawn in from where it is at rest, in the chest's own directions: the blade of it slides toward her spine at full draw."""
+        self.sc.frame_set(math.floor(f), subframe=f % 1); c = self.pb['chest'].matrix.copy(); at = self.at('chest') + self.turn('chest') @ (self.rest['upper.R'] - self.rest['chest'] + V((x, y, z))); self.put('upper.R', at); self.pb['upper.R'].keyframe_insert('location', frame=f, group='upper.R'); self.wings = True
     def foot(self, f, s, x, z, y=0, yaw=0, toe=0, knee=None):
         """Where an ankle is, `y` above where it stands on the ground; `yaw` turns the toes to her left, `toe` lifts them, and `knee` is the way the knee points."""
         self.sc.frame_set(math.floor(f), subframe=f % 1); y += self.rest[f'foot.{s}'].y; self.pose(f'foot_ik.{s}', (x, y, z), Quaternion(UP, yaw) @ Quaternion(RIGHT, toe)); self.pin(f'foot_ik.{s}', f, 'location', 'rotation_quaternion')
@@ -132,7 +135,7 @@ class Rig:
     def drawn(self, f, out): self.held.influence = 1 - out; self.held.keyframe_insert('influence', frame=f)
 
     def string(self, f, held):
-        """Whether her thumb has the string of the bow."""
+        """Whether her fingers have the string of the bow."""
         self.ob['string'] = float(held); self.ob.keyframe_insert('["string"]', frame=f)
 
     def curves(self):
@@ -156,17 +159,17 @@ class Rig:
             for a, b, k in (('upper', 'fore', 3.6), ('fore', 'hand', 3), ('thigh', 'shin', 5.4), ('shin', 'foot', 4)): rod(f'{a}.{s}', r[f'{a}.{s}'], r[f'{b}.{s}'], k)
             rod(f'hand.{s}', r[f'hand.{s}'], r[f'hand.{s}'] + V((0, -5, 0)), 2.8); rod(f'foot.{s}', r[f'foot.{s}'] + V((-3, -2, 0)), r[f'foot.{s}'] + V((9, -3, 0)), 2.6)
         g = Matrix.Translation(r['hand.R']) @ self.mat('grip'); rod('sword', g @ V((0, 5, 0)), g @ V((0, 50, 0)), 1.4, steel, 0.3); rod('sword', g @ V((0, -6, 0)), g @ V((0, 4, 0)), 1.1); b = Matrix.Translation(r['hand.L']) @ self.mat('bow')
-        for d in (-1, 1): rod('bow', b @ V((20, 0, -1.5)), b @ V((14, 33 * d, -1.5)), 1.3); rod('bow', b @ V((14, 33 * d, -1.5)), b @ V((8, 53 * d, -1.5)), 1)
+        for d in (-1, 1): rod('bow', b @ V((20, 0, -1.5)), b @ V((16, 24 * d, -1.5)), 1.3); rod('bow', b @ V((16, 24 * d, -1.5)), b @ V((7, 40.9 * d, -1.5)), 1)
 
     # ---- Out to the game.
     def save(self, out, blend, strike, rec, tail, every=1, what='sword'):
         """`every`: only each so many frames go to the game, which fills in the rest. `what` the hand held: with the bow, the fourth number of a row is whether she has the string."""
-        names = [b['name'] for b in self.d['bones']]; rows = []; worst = {}; tip = None; fast = []; keen = []
+        names = [b['name'] for b in self.d['bones']]; rows = []; wing = []; worst = {}; tip = None; fast = []; keen = []
         for f in range(0, self.len + 1, every):
             self.sc.frame_set(f); w = {n: self.turn(n) for n in names}; p = self.at('pelvis') * 256; o = 1 - self.held.influence if what == 'sword' else next(c for c in self.curves() if 'string' in c.data_path).evaluate(f); row = [round(p.x), round(p.y), round(p.z), round(max(0, min(1, o)) * 32767)]
             for n in names:
                 q = ((w[self.up[n]].transposed() if self.up[n] else Matrix.Identity(3)) @ w[n]).to_quaternion(); q = -q if rows and sum(a * b for a, b in zip((q.x, q.y, q.z, q.w), rows[-1][len(row):len(row) + 4])) < 0 else q; row += [round(c * 32767) for c in (q.x, q.y, q.z, q.w)]
-            rows.append(row)
+            rows.append(row); g = self.turn('chest').transposed() @ (self.at('upper.R') - self.at('chest')) - (self.rest['upper.R'] - self.rest['chest']); wing += [round(c * 256) for c in g]
             for s in 'LR':
                 fore = -(w[f'fore.{s}'].col[1]); wrist = math.degrees(fore.angle(-(w[f'hand.{s}'].col[1]))); miss = (self.at(f'hand.{s}') - self.at(f'hand_ik.{s}')).length; foot = (self.at(f'foot.{s}') - self.at(f'foot_ik.{s}')).length
                 for k, v in ((f'wrist {s}', wrist), (f'hand {s} off', miss), (f'foot {s} off', foot)):
@@ -179,6 +182,7 @@ class Rig:
         rows and what == 'bow' and print('seam:', max(abs(a - b) for a, b in zip(rows[0][4:], rows[-1][4:])) / 32767); print('worst:', '  '.join(f'{k} {v:.1f} at {f}' for k, (v, f) in worst.items())); print('edge off its way:', keen) if keen else None; print('tip or hand, m/s:', ' '.join(f'{v:.0f}' for v in fast))
         import struct
         data = base64.b64encode(struct.pack(f'<{len(rows) * len(rows[0])}h', *[max(-32768, min(32767, v)) for r in rows for v in r])).decode()
-        open(out, 'w').write(f'// Made in Blender by tools/anim/make.sh {self.name}. Do not edit it by hand.\nexport default {{ frames: {len(rows)}, strike: {strike}, rec: {rec}, tail: {tail},{f" every: {every}," if every > 1 else ""} data: \'{data}\' }};\n')
+        wings = f", wing: '{base64.b64encode(struct.pack(f'<{len(wing)}h', *wing)).decode()}'" if getattr(self, 'wings', False) else ''
+        open(out, 'w').write(f'// Made in Blender by tools/anim/make.sh {self.name}. Do not edit it by hand.\nexport default {{ frames: {len(rows)}, strike: {strike}, rec: {rec}, tail: {tail},{f" every: {every}," if every > 1 else ""} data: \'{data}\'{wings} }};\n')
         if blend: self.sc.frame_set(0); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(blend), compress=True)
         print(out, os.path.getsize(out), 'bytes')

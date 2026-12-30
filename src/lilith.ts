@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { skeleton, type Bones } from './body';
+import { BRACE, LIMB_AT, NOCK, skeleton, type Bones } from './body';
 import { INKS, cloth } from './art';
 import { hex } from './paint';
 import { saber } from './saber';
@@ -18,7 +18,6 @@ function holds(bones: Bones) {
 function nape(g: T.BufferGeometry) {
   const p = g.attributes.position!, ix = g.index!, out: number[] = [], v = [0, 1, 2].map(() => new T.Vector3()); for (let i = 0; i < ix.count; i += 3) { v.forEach((q, j) => q.fromBufferAttribute(p, ix.getX(i + j))); const there = v.every(q => q.x < -3 && q.x > -8 && q.y > 90 && q.y < 104 && Math.abs(q.z) < 4); if (!there || Math.max(v[0]!.distanceTo(v[1]!), v[1]!.distanceTo(v[2]!), v[2]!.distanceTo(v[0]!)) < 1.2) out.push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); } g.setIndex(out);
 }
-/** Where the string is tied, near the tips of the bow. */ const NOCK = { x: 9, y: 32.5 };
 /** She is heavy to put together, so it is done once: after that every Lilith shares the same shapes, with paints of her own. */
 let made: { g: T.BufferGeometry; m: number }[] | null = null;
 
@@ -36,10 +35,11 @@ export function buildLilith(team: 0 | 1): Figure {
   for (const i of [0, 1] as const) { add(bones.grip.open[i], piece('hand', 'V', !i).clone(), glove); add(bones.grip.shut[i], piece('hand', 'S', !i).clone(), glove); }
 
   // Her bow, from the owner's picture (`tools/lilith/bow.py`): pale limbs with the phases of the moon in gold, a silver moon over the grip. The string and the arrow ride on `barrels`, so they can be drawn and loosed.
-  const X: [number, number, number] = [0, 0, -Math.PI / 2]; add(gun, strung.piece('bow').clone(), bow);
-  for (const d of [1, -1]) { const s0 = new T.CylinderGeometry(0.32, 0.32, NOCK.y, 5, 8), o = new T.Vector3(NOCK.x, NOCK.y * d, -1.5), n0 = o.length(); s0.translate(0, NOCK.y / 2, 0); s0.scale(1, n0 / NOCK.y, 1); s0.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), o.clone().normalize())); const line = add(gun, s0, white), home = gun.position.y; line.userData.hold = (_: number, v: number): Hold => { const k = Math.min(1, Math.abs(v - home) / NOCK.y); return ([[gun, k], [barrels, 1 - k]] as Hold).filter(q => q[1] > 0.002); }; }
+  const X: [number, number, number] = [0, 0, -Math.PI / 2], home = gun.position.y, limb = (v: number) => bones.limbs![v > home ? 0 : 1]; add(gun, strung.piece('bow').clone(), bow).userData.hold = (_: number, v: number): Hold => { const k = Math.min(1, Math.max(0, (Math.abs(v - home) - LIMB_AT) / 24)), on = k * k * (3 - 2 * k); return ([[gun, 1 - on], [limb(v), on]] as Hold).filter(q => q[1] > 0.002); };
+  // Each half of the string goes straight from the tip of a limb to her fingers.
+  for (const d of [1, -1]) { const o = new T.Vector3(BRACE, NOCK * d, -1.5), n0 = o.length(), s0 = new T.CylinderGeometry(0.32, 0.32, n0, 5, 1); s0.translate(0, n0 / 2, 0); s0.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), o.normalize())); add(gun, s0, white).userData.hold = (_: number, v: number): Hold => Math.abs(v - home) > NOCK / 2 ? [[limb(home + d), 1]] : [[barrels, 1]]; }
   { const hip = new T.Group(); hip.applyMatrix4(SHEATH); hip.position.sub(bones.sheath!.position); bones.sheath!.add(hip); saber(add, bones.axe, bones.steel!, hip, { steel: parts[6]!, gold, hide, dark: parts[7]! }); }
   /** An arrow from its nock, along X. */ const arrow = (to: T.Object3D, long = 40, y = 0, z = 0) => { add(to, new T.CylinderGeometry(0.42, 0.42, long, 6), wood, long / 2, y, z, X); add(to, new T.OctahedronGeometry(1.5), gold, long + 1.5, y, z, [0, 0, 0], [2.4, 0.5, 1]); for (const q of [0, 2.09, 4.19]) add(to, new T.BoxGeometry(5.5, 1.1, 0.24), parts[6]!, 5, y + Math.cos(q) * 0.8, z + Math.sin(q) * 0.8, [q, 0, 0]); };
-  arrow(barrels, 53); /* Long enough to reach past the grip when she draws to her shoulder. */ /* Three more between the fingers of the hand that draws, a little fanned. */ bones.spare!.forEach((o, i) => { const g = new T.Group(); g.position.set(-0.2 - i * 0.9, -4.6, -1.2); g.rotation.set(0, 0, -Math.PI / 2 - 0.16 - i * 0.07); g.rotateY((i - 1) * 0.05); o.add(g); arrow(g); });
+  arrow(barrels, 46); /* And the one in her hand on its way there. */ { const g = new T.Group(); g.rotation.set(0, 0, -Math.PI / 2); bones.spare!.add(g); arrow(g, 46); }
   const f = weld(bones, ring, mats, 0.26, undefined, { parts, keep: q => { made = q; for (const o of q) if (o.m < 0) nape(o.g); } }); return f;
 }
