@@ -69,7 +69,7 @@ These are the usual keys. **Key bindings**, on the start screen and in the Esc m
 - `src/view.ts`: effects, aiming and radar.
 - `src/camera.ts`: the follow camera.
 - `src/pad.ts`: gamepads.
-- `src/foley.ts`: every sound, modelled from struck, blown, plucked and dripping things; `src/bake.ts` makes them in a worker, and `src/audio.ts` mixes them. The gust of wind is the one sound that is a file (`src/sounds`).
+- `src/sounds`: every sound, made with ElevenLabs, cut and tuned by `tools/sounds/cut.py`. `src/audio.ts` mixes them. `src/foley.ts` makes older ones by code (in a worker, `src/bake.ts`), which play until the recorded ones are ready.
 - `src/music.ts`: the match tune, mixed in code (switched off for now: `TUNE` in `src/audio.ts`).
 - `src/keys.ts`: which key does what, saved in the browser.
 - `src/icons.ts`: the icons, all stained glass.

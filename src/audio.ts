@@ -4,9 +4,10 @@ import { AIR } from './breeze';
 import Bake from './bake?worker&inline';
 import airy from './sounds/gust.mp3?inline';
 import recorded from './sounds/foley.mp3?inline';
-import { CUTS } from './sounds/foley';
+import meadow from './sounds/plain.mp3?inline';
+import { CUTS, MONO } from './sounds/foley';
 
-// ---- The mixing desk. Sounds are made in `foley.ts`; here they are placed, sent through the stones, and balanced.
+// ---- The mixing desk. Sounds come from ElevenLabs (`sounds`), or from `foley.ts` until those are ready; here they are placed, sent through the stones, and balanced.
 let ctx: AudioContext | undefined, /** Everything. */ out: GainNode, /** The fight around you, which steps back for a moment when you land something big. */ world: GainNode, /** What is yours: your hits, your kills, the book. */ mine: GainNode, /** Short echoes off standing stones. */ henge: ConvolverNode, /** A long, high nave, for what is holy. */ nave: ConvolverNode, bed: GainNode | null = null, muted = false;
 /** Fading noise that darkens as it dies, after a few clear echoes: the sound of a place. */
 function place(c: AudioContext, len: number, power: number, echoes: readonly number[], dark: number) { const ir = c.createBuffer(2, Math.ceil(c.sampleRate * len), c.sampleRate); for (let e = 0; e < 2; e++) { const h = ir.getChannelData(e); let low = 0; for (let i = 0; i < h.length; i++) { const q = i / h.length; low += (Math.random() * 2 - 1 - low) * (dark - dark * 0.8 * q); h[i] = low * (1 - q) ** power * Math.min(1, i / (c.sampleRate * 0.012)); } echoes.forEach((t, n) => { const at = Math.floor((t + (e ? 0.0031 : 0) * (n % 2 ? 1 : -1)) * c.sampleRate); for (let i = 0; i < 90; i++) h[at + i]! += (Math.random() * 2 - 1) * 0.9 / (n + 1.5) * (1 - i / 90); }); } const v = c.createConvolver(); v.buffer = ir; return v; }
@@ -27,18 +28,19 @@ export function setMuted(m: boolean) { muted = m; if (ctx) out.gain.value = gain
 export function setVolume(v: number) { volume = v * v; if (ctx) out.gain.value = gain(); level(); }
 
 // ---- The shelf of finished sounds. A worker fills it from the moment the page opens; where a page may not have one, they are made here, a few at a time.
-const shelf = new Map<string, { raw: Take | null; buf: AudioBuffer | null }>(), total = Object.values(BOOK).reduce((n, b) => n + b[0], 1); let alone = true;
-const store = (name: string, n: number, raw: Take) => shelf.set(name + n, { raw, buf: null });
+const /** The recorded ones, once unpacked. */ real = new Map<string, AudioBuffer[]>(), shelf = new Map<string, { raw: Take | null; buf: AudioBuffer | null }>(), total = Object.values(BOOK).reduce((n, b) => n + b[0], 1); let alone = true;
+const store = (name: string, n: number, raw: Take) => shelf.set(name + n, { raw: real.has(name) ? null : raw, buf: null });
 async function byHand() { alone = true; const rest = () => new Promise<void>(f => setTimeout(f, 12)); for (const k in BOOK) for (let n = 0; n < BOOK[k]![0]; n++) { if (!shelf.has(k + n)) { store(k, n, take(k, n)); await rest(); } } if (!shelf.has('plain0')) store('plain', 0, await plain(rest)); }
 try { const w = new Bake(); alone = false; w.onmessage = (e: MessageEvent<{ name: string; n: number; t: Take }>) => { store(e.data.name, e.data.n, e.data.t); if (shelf.size >= total) w.terminate(); }; setTimeout(() => { if (!shelf.size && !alone) { w.terminate(); void byHand(); } }, 9000); w.onerror = e => { e.preventDefault?.(); if (!alone) void byHand(); }; } catch { void byHand(); }
 /** How much of the shelf is filled, 0 to 1, for the opening page. */ export const tuned = () => Math.min(1, shelf.size / total);
 function shelved(name: string, n: number): AudioBuffer | null { let s = shelf.get(name + n); if (!s) { if (!alone && !(ctx instanceof OfflineAudioContext)) return null; store(name, n, take(name, n)); s = shelf.get(name + n)!; } if (!s.buf) { const b = ctx!.createBuffer(s.raw!.length, s.raw![0]!.length, SR); s.raw!.forEach((c, i) => b.copyToChannel(c as Float32Array<ArrayBuffer>, i)); s.buf = b; s.raw = null; } return s.buf; }
 
-/** Real-world sounds from ElevenLabs, as the owner asked, in place of the ones of the same name made by code, which still play until these are ready or where a browser cannot read them. Take a name out of `CUTS` (`tools/sounds/cut.py`) to have the old one back. */
-const real = new Map<string, AudioBuffer[]>(), unpack = (url: string) => Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), q => q.charCodeAt(0)).buffer;
+/** The game's sounds, made with ElevenLabs as the owner asked, in place of the ones of the same name made by code, which still play until these are ready or where a browser cannot read them. Take a name out of `CUTS` (`tools/sounds/cut.py`) to have the old one back. */
+const unpack = (url: string) => Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), q => q.charCodeAt(0)).buffer;
 async function record(c: AudioContext) {
   const b = await c.decodeAudioData(unpack(recorded)), all = [...Array(b.numberOfChannels).keys()].map(i => b.getChannelData(i)); let on = 0; while (on < b.sampleRate * 0.25 && Math.abs(all[0]![on]!) < 0.3) on++; const shift = on / b.sampleRate - 0.1; if (Math.abs(shift) > 0.12) return;
-  for (const [name, takes] of Object.entries(CUTS)) real.set(name, takes.map(([at, long]) => { const from = Math.round((at + shift) * b.sampleRate), t = c.createBuffer(all.length, Math.round(long * b.sampleRate), b.sampleRate); all.forEach((x, i) => t.copyToChannel(x.slice(from, from + t.length), i)); return t; }));
+  for (const [name, takes] of Object.entries(CUTS)) { const ears = MONO.includes(name) ? all.slice(0, 1) : all; real.set(name, takes.map(([at, long]) => { const from = Math.round((at + shift) * b.sampleRate), t = c.createBuffer(ears.length, Math.round(long * b.sampleRate), b.sampleRate); ears.forEach((x, i) => t.copyToChannel(x.slice(from, from + t.length), i)); return t; })); }
+  for (const name in BOOK) if (real.has(name)) for (let n = 0; n < BOOK[name]![0]; n++) { const s = shelf.get(name + n); if (s) s.raw = s.buf = null; } // Nobody will ask for these again, so they need not fill the memory.
 }
 
 /** Where the next sounds come from: left to right (-1 to 1), and how far (0 near to 1 at the edge of hearing). `view.ts` sets it before each event. */
@@ -58,12 +60,13 @@ function say(name: string, vol: number, { rate = 1, loose = 0.03, wait = 0, wet 
 function hush(to: number, hold: number) { if (!ctx) return; const g = world.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, 0.012); g.setTargetAtTime(1, t + hold, 0.22); }
 /** Notes for your own hits: C major pentatonic, so any run of them is in tune with itself, the kill's chord and the music. */
 const SCALE = [523.3, 587.3, 659.3, 784, 880, 1046.5, 1174.7, 1318.5]; let run = 0, slot = 0, ended = -9, tinged = -9, tings = 0, struck = -9, headed = -9;
-/** What each weapon's hits ring on: Arthur's iron, Lilith's silver, Magdalene's glass. */ const NOTE: Record<string, [string, number]> = { orc: ['iron', 1], elf: ['silver', 1], human: ['glass', 1] };
+/** What each weapon's hits ring on: Arthur's iron, Lilith's silver, Magdalene's glass. The recorded ones ring an octave higher. */ const NOTE: Record<string, [string, number]> = { orc: ['iron', 1], elf: ['silver', 1], human: ['glass', 1] };
 /** The glass note of a hit, which climbs while hits keep coming, then plays around the top. */
 function climb(gun: string, vol: number, w: number, step = 1) { if (!ctx) return; const t = ctx.currentTime; if (t - ended > 1.3) run = 0; ended = t; const top = SCALE.length, n = run < top ? run : top - 3 + [1, 0, 2, 1, 2, 0][(run - top) % 6]!; run += step; slot = Math.max(t, slot + 0.034); if (slot - t > 0.2) { slot -= 0.034; return; } const [name, k] = NOTE[gun]!; say(name, vol * (0.75 + 0.45 * w), { rate: SCALE[n]! / 1046.5 * k, loose: 0.002, wait: slot - t, wet: 0.2, own: true }); }
 
 /** The plain itself: wind, grass and larks, under everything, and quieter behind the menu. */
-function plainly(on: boolean, close: boolean) { if (!ctx) return; if (on && !bed) { if (!shelf.has('plain0')) return; const b = shelved('plain', 0); if (!b) return; const s = ctx.createBufferSource(); bed = ctx.createGain(); bed.gain.value = 0; s.buffer = b; s.loop = true; s.connect(bed).connect(out); s.start(); } bed?.gain.setTargetAtTime(on ? close ? 0.2 : 0.11 : 0, ctx.currentTime, 0.8); }
+let field: Promise<AudioBuffer | null> | null = null; const ROUND = 18;
+function plainly(on: boolean, close: boolean) { if (!ctx) return; const c = ctx; if (on && !field) { field = c.decodeAudioData(unpack(meadow)).catch(() => null); void field.then(b => { const old = b ? null : shelved('plain', 0); if (!b && !old) { field = null; return; } const s = c.createBufferSource(), g = c.createGain(); g.gain.value = 0; s.buffer = b ?? old; s.loop = true; /* The clip goes round every 18 seconds and holds one more, so that what a browser adds at the ends is never heard. */ if (b) { s.loopStart = 0.4; s.loopEnd = 0.4 + ROUND; } const calm = c.createGain(); calm.gain.value = b ? 0.25 : 1; s.connect(calm).connect(g).connect(out); s.start(); bed = g; }); } bed?.gain.setTargetAtTime(on ? close ? 0.2 : 0.11 : 0, c.currentTime, 0.8); }
 
 /** The breeze when it picks up. The usual one is too light to hear; a gust swells over the plain, airy and with no rustle of grass in it, just loud enough to notice, in time with what the hair and the grass do (`breeze.ts`). Under a roof there is none. It was made with ElevenLabs and picked by the owner. It begins as the wind rises, swells with it, and is a little higher or lower each time. */
 let wind: Promise<AudioBuffer | null> | null = null, gust: { g: GainNode; s: AudioBufferSourceNode } | null = null, risen = false;
@@ -101,11 +104,11 @@ export const sfx = {
   shot(c: string, v: number, cut = 0) {
     if (c === 'orc') say('slash', (cut > 3 ? 1 : cut === 3 ? 0.7 : 0.55) * v, { rate: [1.1, 1.15, 1.05, 0.95, 0.78, 0.8][cut]!, wet: 0.24 }); else if (c === 'elf') say('bow', 1.1 * v, { wet: 0.12 }); else say('beam', 0.6 * v, { holy: 0.2 });
   },
-  /** A blow on a raised block, which is painted glass: whatever struck it is heard striking it. `n` is how hard it was, and `worn`, 0 to 1, how near the glass is to breaking: the ring goes out of it, it sags, and the cracks take over. `light` is for shots and storms, which come many at a time. */
+  /** A blow on a raised block, which is painted glass: whatever struck it is heard striking it, and then the glass answers. `n` is how hard it was, and `worn`, 0 to 1, how near the glass is to breaking: the ring goes out of it, it sags, and the cracks take over. `light` is for shots and storms, which come many at a time. */
   pane(what: string, n: number, worn: number, v: number, light = false) {
     if (!ctx) return; const t = ctx.currentTime; if (light) { if (t - tinged > 0.05) { tinged = t; tings = 0; } if (tings > 2) return; }
     const w = Math.min(1, n / 60), many = light ? 1 / (1 + tings * 0.4) : 1, wait = light ? tings++ * 0.03 : 0, state = worn < 0.2 ? 0 : worn < 0.48 ? 1 : worn < 0.75 ? 2 : 3, loud = (light ? 0.34 + 0.18 * w : 0.52 + 0.3 * w) * v * many;
-    say('on-' + what, loud, { n: state, rate: (light ? 1.1 : 1.04) - 0.1 * w - 0.05 * worn, loose: 0.02, wait, wet: 0.3 }); if (state) say('crackle', loud * (0.28 + 0.55 * worn), { n: state - 1 + (Math.random() < 0.5 ? 3 : 0), rate: light ? 1.12 : 1, loose: 0.06, wait: wait + 0.006, wet: 0.2 });
+    if (real.has('pane0')) { say('on-' + what, loud * 0.75, { rate: 1.05 - 0.1 * w, wait, wet: 0.15 }); say('pane' + state, loud * (0.8 + 0.2 * w), { rate: (light ? 1.12 : 1.05) - 0.1 * w - 0.04 * worn, wait: wait + 0.002, wet: 0.3 }); } else say('on-' + what, loud, { n: state, rate: (light ? 1.1 : 1.04) - 0.1 * w - 0.05 * worn, loose: 0.02, wait, wet: 0.3 }); if (state) say('crackle', loud * (0.28 + 0.55 * worn), { n: state - 1 + (Math.random() < 0.5 ? 3 : 0), rate: light ? 1.12 : 1, loose: 0.06, wait: wait + 0.006, wet: 0.2 });
   },
   perfect(v: number) { say('perfect', 0.8 * v, { loose: 0, holy: 0.2, own: v > 0.98 }); if (v > 0.98) hush(0.5, 0.12); },
   /** The small shield of a climb gives way. */ deflect(v: number) { say('shatter', 0.4 * v, { rate: 1.35, wet: 0.2 }); },
@@ -136,7 +139,7 @@ export const sfx = {
   /** Pray, and Final Dawn's healing: holy, but quiet. */ grace(v: number) { say('grace', 0.5 * v, { loose: 0, holy: 0.35 }); }, dawn(v: number) { say('dawn', 0.95 * v, { loose: 0, holy: 0.4 }); },
   crash(v: number) { say('crash', 0.9 * v, { wet: 0.35 }); }, cast(v: number) { say('breath', 0.55 * v); }, big(v: number) { say('thud', 0.7 * v); say('volley', 0.7 * v, { holy: 0.15 }); },
   /** Hengroen comes: he neighs over a horn, bells on the bridle, and hooves, da-da-dum. */
-  horse(v: number) { say('horn', (real.has('neigh') ? 0.25 : 0.55) * v, { loose: 0, holy: 0.25 }); say('neigh', 0.9 * v, { wait: 0.05, wet: 0.25 }); for (let k = 0; k < 4; k++) for (const [n, w] of [0, 0.075, 0.16].entries()) { say('hoof', (n === 2 ? 0.75 : 0.5) * v, { n: n + 3 * (k % 2), rate: [1.05, 1.12, 0.94][n]!, wait: 0.03 + k * 0.29 + w }); if (n === 2) say('bridle', 0.4 * v, { wait: 0.03 + k * 0.29 + w }); } },
+  horse(v: number) { say('horn', (real.has('neigh') ? 0.35 : 0.55) * v, { loose: 0, holy: 0.25 }); say('neigh', 0.9 * v, { wait: 0.05, wet: 0.25 }); for (let k = 0; k < 4; k++) for (const [n, w] of [0, 0.075, 0.16].entries()) { say('hoof', (n === 2 ? 0.75 : 0.5) * v, { n: n + 3 * (k % 2), rate: [1.05, 1.12, 0.94][n]!, wait: 0.03 + k * 0.29 + w }); if (n === 2) say('bridle', 0.4 * v, { wait: 0.03 + k * 0.29 + w }); } },
   /** The Lady of the Lake: water gathering, then her hand closing. */ lake(v: number, caught: boolean) { say(caught ? 'plunge' : 'water', (caught ? 0.85 : 1) * v, { holy: 0.12 }); },
   /** He leaps for the hilt. */ claim(v: number) { say('draw', 0.7 * v, { wet: 0.3 }); say('wind', 0.4 * v); }, /** The light drawn out of the stone. */ excalibur(v: number) { say('legend', v, { loose: 0, wet: 0.3, holy: 0.3 }); say('burst', 0.7 * v, { wet: 0.25 }); },
   /** Arthur storms a wall. */ storm(v: number) { say('storm', 0.85 * v, { wet: 0.35 }); },
@@ -146,7 +149,7 @@ export const sfx = {
   /** One bolt of the Elf's ultimate, climbing the scale as the volley goes on. */ star(n: number, v: number) { say('star', 0.62 * v, { n: Math.floor(n / 2) % 6, loose: 0.004 }); },
   sweep(v: number) { say('spin', 0.8 * v); }, mantle(v: number) { say('climb', 0.6 * v); }, wave(v: number) { say('skim', 0.5 * v, { rate: 1.15 }); }, kick(v: number) { say('kick', 0.6 * v); }, airdash(v: number) { say('dash', 0.6 * v); },
   jump(again: boolean, v: number) { say(again ? 'lift' : 'hop', 0.5 * v); }, land(hard: number, v: number) { say('land', (0.3 + hard * 0.55) * v, { rate: 1.15 - hard * 0.25 }); },
-  /** The block breaks: a great painted window coming down, the biggest sound a block makes. */ shatter(v: number) { say('shatter', 1.25 * v, { wet: 0.35 }); say('on-stone', 0.5 * v, { n: 3, rate: 0.85, wet: 0.2 }); },
+  /** The block breaks: a great painted window coming down, the biggest sound a block makes. */ shatter(v: number) { say('shatter', 1.25 * v, { wet: 0.35 }); say(real.has('pane3') ? 'pane3' : 'on-stone', 0.5 * v, { n: real.has('pane3') ? undefined : 3, rate: 0.85, wet: 0.2 }); },
   /** A foot set down on grass or stone; mail chinks a little on Arthur. */ step(rock: boolean, c: string, v: number) { say(rock ? 'slab' : 'grass', 0.4 * v, { rate: c === 'orc' ? 0.88 : 1.06, loose: 0.07, wet: rock ? 0.14 : 0.03 }); if (c === 'orc') say('mailstep', 0.3 * v, { loose: 0.08, wet: 0.02 }); },
   /** The book: a page turned, a quill on vellum, a seal pressed, and the drum before a fight. */ page() { say('page', 0.7, { own: true, wet: 0.05 }); }, quill() { say('quill', 0.5, { own: true, loose: 0.08, wet: 0.03 }); }, seal() { say('seal', 0.7, { own: true, holy: 0.15 }); }, drum(v = 1) { say('drum', 0.8 * v, { own: true, wet: 0.3, holy: 0.15 }); },
 };

@@ -15,6 +15,22 @@ def hit(n, near, before, long, **k):
     """A blow somewhere near that second: found by its loudest moment, or a late start would make the game feel slow."""
     if n not in C: C[n] = clip(n)
     a = int((near - .12) * SR); e = np.convolve(np.abs(C[n][a:a + int(.3 * SR)]).max(1), np.ones(96) / 96, 'same'); on = (a + np.argmax(e > e.max() * .25)) / SR; return bit(n, on - before, on - before + long, **k)
+def tune(x, k):
+    """The same sound k times as fast, and so as high."""
+    at = np.arange(0, len(x) - 1, k); return np.stack([np.interp(at, np.arange(len(x)), x[:, c]) for c in (0, 1)], 1)
+def end(x, long, fall=.5): x = x[:int(long * SR)].copy(); f = int(fall * len(x)); x[-f:] *= (np.cos(np.linspace(0, np.pi, f)) * .5 + .5)[:, None]; return x
+C6 = 1046.5; UP = (1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2) # do re mi sol la do
+note = lambda n, hz, long, a=0, to=2 * C6: end(tune(bit(n, a, 9, .002, .05), to / hz), long, .7)
+harp = bit('more', .03, 2, .002, .1); chime = bit('cue', .02, 1.9, .002, .1); toll = bit('toll', .03, 3.95, .003, .35)
+def run(x, notes, gap, long): # one note played as a short run
+    y = np.zeros((1, 2)); 
+    for i, k in enumerate(notes): y = lay(y, tune(x, k), i * gap + .0001, 1)
+    return end(y, long, .6)
+def soft(x, k):
+    """The knock itself held down to k of what it was, so that what rings after it is heard."""
+    e = np.ones(len(x)); n = int(.05 * SR); e[:n] = k; e[n:2 * n] = np.linspace(k, 1, n); return x * e[:, None]
+ringing = lambda k, long: soft(end(tune(hit('shield', .25, .003, 2.6, fall=.3), k), long, .9), .35) # a great pane struck, and how long it goes on
+def rattle(n, a, b, amp, at=.05): return lambda x: lay(x, bit(n, a, b, .03, .6), at, amp)
 scrape = [bit('climb', 4.9, 5.55, .08), bit('climb', 5.7, 6.3, .08), bit('climb', 4.95, 5.45, .08)]
 # name: loudest 50 ms of the sound made by code (measured with take() of src/foley.ts), and the takes.
 TAKES = {
@@ -31,15 +47,62 @@ TAKES = {
   'water': (.28, [bit('lake', .3, 2.05, .05, .25)]),
   'quake': (.33, [bit('quake', .07, 2.4, .004, .4)]),
   'burst': (.4, [bit('burst', .16, 2.3, .004, .4)]),
+  # The block is a painted window. `pane0` to `pane3` are how it answers, from whole to nearly gone; each `on-` is only what strikes it.
+  'pane0': (.36, [lay(soft(hit('pane0', t, .003, 1.9, fall=.8), .45), ringing(k, 1.9), 0, 1.5) for t, k in ((1.89, 1), (6.37, .944))]),
+  'pane1': (.34, [lay(soft(hit('pane1', t, .003, .95, fall=.7), .7), ringing(k, .5), 0, .8) for t, k in ((1.54, .84), (4.73, .8), (6.28, .87))]),
+  'pane2': (.33, [rattle('pane2', 5.05, 5.8, .8)(hit('pane2', t, .003, .5)) for t in (.96, 1.6, 2.2)]),
+  'pane3': (.32, [hit('pane3', t, .003, .95, fall=.6) for t in (.82, 3.18, 5.45)]),
+  'on-sword': (.26, [hit('on-sword', t, .003, .5, fall=.7) for t in (.22, 1.46)]),
+  'on-wind': (.26, [hit('on-wind', t, .003, .5, fall=.7) for t in (.93, 3.82)]),
+  'on-arrow': (.24, [hit('on-arrow', t, .003, .22, fall=.6) for t in (.69, 1.5, 3.02, 3.7)]),
+  'on-light': (.24, [bit('on-light', a, a + .55, .01, .7) for a in (.56, 2.5, 4.15)]),
+  'on-bow': (.26, [hit('on-bow', .31, .003, .4, fall=.7)]),
+  'on-kick': (.27, [hit('on-kick', t, .003, .35, fall=.6) for t in (.37, 2.27, 3.61, 4.99)]),
+  'on-staff': (.26, [hit('on-staff', t, .003, .4, fall=.6) for t in (.06 + .06, 2.94, 3.59)]),
+  'on-wings': (.24, [hit('on-wings', t, .02, .3, fall=.6) for t in (.68, 2.3, 3.4)]),
+  'on-hoof': (.28, [hit('on-hoof', t, .003, .4, fall=.6) for t in (1.06, 3.45, 4.38)]),
+  'on-water': (.26, [hit('on-water', t, .01, .55, fall=.6) for t in (.6, 1.45, 2.76)]),
+  'on-stone': (.27, [hit('on-stone', t, .003, .28, fall=.6) for t in (.49, 1.82, 2.39)]),
+  'crackle': (.13, [bit('crackle', a, a + .4, .003, .5) for a in (1.68, 4.05, 2.5, 5.0, 3.78, 2.85)]),
+  'perfect': (.27, [bit('perfect', .12, 2.5, .002, .4)]), 'crush': (.6, [bit('crush', .1, 1.6, .003, .6)]), 'shatter': (.48, [bit('shatter', .26, 3.1, .003, .35)]),
+  # Hits, weapons and movement. The notes that hits ring on are tuned to C.
+  'thock': (.3, [hit('thock', t, .003, .2, fall=.6) for t in (.73, 2.18)]), 'pop': (.38, [hit('pop', .37, .003, .4, fall=.6)]),
+  'glass': (.4, [note('glass', 2514, 1.1, .095)]), 'silver': (.34, [note('silver', 2098, 1.1)]), 'iron': (.34, [note('iron', 2086, 1)]), 'more': (.3, [end(tune(harp, UP[k] * 523.25 / 521.5), 1.3) for k in range(4)]),
+  'flesh': (.37, [hit('flesh', t, .004, .3, fall=.6) for t in (.76, 2.6, 4.31)]), 'smack': (.52, [hit('smack', t, .003, .46, fall=.5) for t in (.55, 2.58)]),
+  'slash': (.42, [bit('slash', a, a + .42, .05, .5) for a in (1.78, 2.32, 2.85, 3.5)]), 'beam': (.38, [bit('beam', .5, 2.1, .003, .75)]),
+  'star': (.24, [end(tune(bit('star', 0, 1.6, .001, .1), k), .45) for k in UP]), 'swish': (.22, [bit('swish', t - .1, t + .14, .03, .5) for t in (.64, 2.4, 4.38, 5.16)]),
+  'wind': (.21, [bit('wind', .95, 1.95, .45, .45)]), 'gale': (.56, [bit('gale', .93, 1.75, .03, .5), bit('gale', 1.92, 2.9, .03, .6)]),
+  'cue': (.29, [run(chime, (.749, 1.1225, 1.498), .12, 1.1)]), 'tense': (.28, [end(tune(bit('tense', 0, 1.45, .002, .1), k), .5) for k in (1, 9 / 8, 5 / 4, 3 / 2)]),
+  'slab': (.12, [hit('slab', t, .003, .2, fall=.6) for t in (.79, 1.46, 2.12, 2.77, 3.45, 4.08)]), 'hop': (.17, [hit('hop', t, .01, .26, fall=.6) for t in (1.03, 2.84)] + [bit('hop', 4.13, 4.42, .04, .6)]),
+  'lift': (.18, [bit('lift', a, a + .55, .03, .6) for a in (.26, 1.74)]), 'dash': (.23, [bit('dash', t - .03, t + .27, .02, .7) for t in (.38, 1.5, 2.62, 3.96)]),
+  'skim': (.155, [bit('skim', a, a + .65, .04, .6) for a in (.7, 1.6, 2.5)]), 'kick': (.18, [hit('kick', t, .003, .24, fall=.6) for t in (.22, 1.29, 1.96, 2.62)]),
+  'wing': (.25, [bit('wing', a, a + .5, .08, .5) for a in (.56, 2.22, 3.7)]), 'bridle': (.14, [bit('bridle', a, a + .32, .01, .6) for a in (.9, 1.27, 1.57)]),
+  'horn': (.38, [tune(bit('horn', .09, 2.4, .02, .3), 261.63 / 310.9)]), 'spin': (.25, [bit('spin', a, a + .75, .03, .4) for a in (.22, 1.32)]),
+  'crash': (.49, [hit('crash', t, .003, .95, fall=.6) for t in (.49, 2.83)]), 'thud': (.64, [bit('thud', .59, 1.9, .003, .7)]),
+  # Magic.
+  'plunge': (.5, [bit('plunge', .02, 2.8, .005, .4)]), 'draw': (.23, [bit('draw', .15, 1.6, .02, .5)]), 'legend': (.49, [bit('legend', 0, 3.6, .002, .4)]), 'storm': (.48, [bit('storm', .5, 2.7, .12, .5)]),
+  'shield': (.35, [hit('shield', .25, .003, 1, fall=.8)]), 'knights': (.27, [bit('knights', .08, 3.7, .1, .4)]), 'breath': (.21, [bit('breath', .1, .95, .03, .7)]),
+  'faith': (.46, [bit('faith', .02, 2.7, .003, .4)]), 'night': (.5, [lay(bit('hush', 3.2, 3.95, .6, .03) * 1.6, toll, .72, 1)]), 'grace': (.31, [bit('grace', .1, 3.8, .15, .35)]),
+  'dawn': (.54, [bit('dawn', .12, 4.8, .01, .4)]), 'volley': (.45, [bit('volley', .2, 1.9, .06, .5)]), 'wings': (.32, [bit('wings', .25, 1.8, .05, .5)]),
+  # The story of a fight, and the book.
+  'kill': (.52, [bit('kill', 0, 2.6, .001, .5)]), 'assist': (.25, [bit('assist', 0, 1.5, .001, .6)]), 'dead': (.5, [bit('dead', .15, 3.3, .003, .45)]),
+  'ours': (.27, [run(harp, (3 / 4, 1, 5 / 4, 3 / 2), .1, 1.5)]), 'theirs': (.24, [run(end(toll, 1.6, .6), (3 / 2, 6 / 5, 1), .15, 1.7)]), 'no': (.14, [bit('no', .39, .85, .004, .4)]),
+  'quill': (.05, [hit('quill', t, .003, .09, fall=.5) for t in (.56, 1.21, 1.88, 2.65, 3.41, 4.47)]), 'seal': (.32, [hit('seal', .53, .004, 1, fall=.6)]), 'drum': (.45, [hit('drum', t, .003, .7, fall=.5) for t in (1.02, 2.03, 3.04)]),
 }
+# One ear is enough for what is over in a moment, and takes half the memory.
+MONO = {n for n, (_, t) in TAKES.items() if max(len(q) for q in t) < .6 * SR} | {'pane1', 'pane2', 'pane3'}
 x = [np.zeros((int(.1 * SR), 2))]; n = int(.005 * SR); x.append(np.repeat((.8 * np.sin(np.arange(n) / SR * 2 * np.pi * 1000))[:, None], 2, 1)); x.append(np.zeros((int(.3 * SR) - len(x[0]) - n, 2))); at = .3; where = {}
 for name, (want, takes) in TAKES.items():
     where[name] = []
     for t in takes:
+        if name in MONO: t = np.repeat(t.mean(1)[:, None], 2, 1)
         t = t * (want / level(t)); hi = np.abs(t).max(); 
         if hi > .9: t = np.where(np.abs(t) > .55, np.sign(t) * (.55 + .38 * np.tanh((np.abs(t) - .55) / .38)), t)
         where[name].append([round(at, 3), round(len(t) / SR, 3)]); print(name.ljust(11), f'{len(t) / SR:.2f} s  peak {hi:.2f}  level {level(t):.3f}'); t = np.vstack([t, np.zeros((int(np.ceil((len(t) / SR + .06) * 1000) / 1000 * SR) - len(t), 2))]); x.append(t); at += len(t) / SR
 raw = np.vstack(x).astype(np.float32).tobytes()
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-i', '-', '-c:a', 'libmp3lame', '-b:a', '112k', '-joint_stereo', '1', '-map_metadata', '-1', f'{OUT}/foley.mp3'], input=raw, check=True)
-open(f'{OUT}/foley.ts', 'w').write('// Made by tools/sounds/cut.py: where each take begins in foley.mp3 and how long it is, in seconds. A short tone at 0.1 s shows how far a browser shifts the file.\nexport const CUTS: Record<string, [at: number, long: number][]> = ' + json.dumps(where) + ';\n')
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-i', '-', '-c:a', 'libmp3lame', '-b:a', '80k', '-joint_stereo', '1', '-map_metadata', '-1', f'{OUT}/foley.mp3'], input=raw, check=True)
+open(f'{OUT}/foley.ts', 'w').write('// Made by tools/sounds/cut.py: where each take begins in foley.mp3 and how long it is, in seconds. A short tone at 0.1 s shows how far a browser shifts the file.\nexport const CUTS: Record<string, [at: number, long: number][]> = ' + json.dumps(where) + ';\n/** Those that sound the same in both ears. */\nexport const MONO = ' + json.dumps(sorted(MONO)) + ';\n')
 print(f'{at:.1f} s', os.path.getsize(f'{OUT}/foley.mp3'))
+# The plain: LOOP seconds that go round, with a little more at both ends, since a browser may shift the file.
+LOOP, X = 18, 2; p = clip('plain') if 'plain' not in C else C['plain']; n = LOOP * SR; m = X * SR; a = p[19200:19200 + n + m]; q = np.linspace(0, 1, m)[:, None]; y = a[:n].copy(); y[:m] = a[:m] * np.sqrt(q) + a[n:n + m] * np.sqrt(1 - q); y *= .0226 / np.sqrt((y ** 2).mean()); y = np.vstack([y, y[:SR]]) * 4
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-i', '-', '-c:a', 'libmp3lame', '-b:a', '64k', '-ar', '32000', '-joint_stereo', '1', '-map_metadata', '-1', f'{OUT}/plain.mp3'], input=y.astype(np.float32).tobytes(), check=True); print('plain', np.abs(y).max(), os.path.getsize(f'{OUT}/plain.mp3'))
