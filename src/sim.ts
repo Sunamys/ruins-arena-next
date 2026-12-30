@@ -218,9 +218,9 @@ export const JUMP = { squat: 3 / 60, full: 60, burst: 0.55, quick: 4 / 60, short
 const BURST = Math.round(JUMP.full * JUMP.burst / JUMP.quick);
 /** The air is hardly faster than the ground, as the owner asked: whoever leaves the ground does so at no more than `top` times their fastest run, which is what a dash is worth in Ultimate. A jump during a ground dash, or up to `late` seconds after it, is a dash jump: it starts at that top speed. */
 export const DASHJUMP = { late: 0.12, top: 1.1 };
-/** Wavedash, as in Ultimate: dash within `height` of the ground while in the air and you angle into it, then skid. The press has to come after the jump: from the last `early` seconds of the squat until the feet are above `height`. Any higher and it is an air dash. For the first `lag` seconds of the skid the hands are not free (abilities are), and it runs out to almost nothing. It costs no cooldown. Crouching at any point in the skid, or up to `late` seconds after it, carries on into a slide at no less than `slide` speed. */
-export const WAVE = { height: 39, early: 2 / 60, lag: 10 / 60, drag: 1700, to: 120, late: 0.18, slide: 360 };
-/** Still landing out of a wavedash. */
+/** Wavedash, the one thing here that follows Melee and not Ultimate, as the owner chose: sliding while counting as standing still. Dash within `height` of the ground while in the air and you angle into it, then skid. The press has to come after the jump: from the last `early` seconds of the squat until the feet are above `height`. Any higher and it is an air dash. The hands are free all through it, blows and charges ride along on it, a raised block slides too, and a block let go of on the way is down at once; only the next jump waits for the first `lag` seconds, so that a chain of them does not leave running far behind. It costs no cooldown and needs none, unless it misses the ground. Crouching at any point in the skid, or up to `late` seconds after it, carries on into a slide at no less than `slide` speed. */
+export const WAVE = { height: 39, early: 2 / 60, lag: 15 / 60, drag: 1200, to: 120, late: 0.18, slide: 360 };
+/** Still landing out of a wavedash: too soon for the next jump. */
 export const lands = (u: Unit) => u.wave > 1 - WAVE.lag + 0.001;
 /** Wall jump: press jump in the air within `near` of a wall. You go where the keys point, at `out` speed and at least `clear` away from the wall, or up it when they point `into` it. It does not use up the double jump, but the same wall works only once until you land or kick off another. */
 export const KICK = { near: 18, up: rise(90), out: 300, rim: 62, into: 0.35, clear: 110 };
@@ -432,7 +432,7 @@ export class Match {
     if (u.ice > 0) { u.ice = Math.max(0, u.ice - DT); if (i.melee && !u.prev.melee) u.want = MELEE.early; if (u.perf > 0 && !u.melee) for (const s of ['q', 'e', 'r', 'c'] as const) if (i[s] && !u.prev[s]) { this.begin(u, s, i); break; } return; }
     const c = def(u), down = (v: number) => Math.max(0, v - DT);
     for (const k of ['q', 'e', 'r', 'dash', 'air', 'block'] as const) u.cd[k] = down(u.cd[k]);
-    const was = u.ultT; for (const k of ['gcd', 'stun', 'root', 'slow', 'hex', 'sleep', 'stealth', 'trip', 'ultT', 'fireCd', 'dashT', 'airT', 'block', 'safe', 'broken', 'land', 'skim', 'after', 'ward', 'off', 'perf', 'rest', 'drop', 'blade', 'again'] as const) { const had = u[k]; u[k] = down(u[k]); if (k === 'perf' && had > 0 && calls(u)) u.perf = Math.max(u.perf, PERFECT.table); }
+    const was = u.ultT; for (const k of ['gcd', 'stun', 'root', 'slow', 'hex', 'sleep', 'stealth', 'trip', 'ultT', 'fireCd', 'dashT', 'airT', 'block', 'safe', 'broken', 'land', 'skim', 'after', 'ward', 'off', 'perf', 'rest', 'drop', 'blade', 'again'] as const) { const had = u[k]; u[k] = down(u[k]); if (k === 'perf' && had > 0 && calls(u)) u.perf = Math.max(u.perf, PERFECT.table); /* A wavedash that found no ground was a dash after all. */ if (k === 'skim' && had > 0 && !u.skim && u.air) u.cd.dash = FLOW.dashCd; }
     if (was > 0 && !u.ultT) u.stam = Math.min(1, u.stam * GREAT.hp / BLOCK.hp); // what is left carries over
     if ((u.drT = down(u.drT)) === 0) u.drN = 0;
     u.calm += DT; if (u.calm > 8) u.hp = Math.min(c.hp, u.hp + this.cure(u, 12) * DT);
@@ -463,7 +463,7 @@ export class Match {
   private act(u: Unit, i: Input, edge: (k: keyof Input) => boolean) {
     const c = def(u);
     // Block: up for as long as the key is held and the charge lasts, on the ground or in the air.
-    if (i.block && !u.pOn && !lands(u) && /* Held during that cast, the key waits for the end of it. */ !(u.perf > 0 && calls(u)) && !u.melee && !u.rush && u.drop <= 0 && u.cd.block <= 0 && u.stam > 0.08) { u.pOn = true; u.pT = 0; if (u.bot && this.rnd() > PERFECT.bots) u.rest = PERFECT.early + 0.05; u.cast = null; u.hold = 0; }
+    if (i.block && !u.pOn && /* Held during that cast, the key waits for the end of it. */ !(u.perf > 0 && calls(u)) && !u.melee && !u.rush && u.drop <= 0 && u.cd.block <= 0 && u.stam > 0.08) { u.pOn = true; u.pT = 0; if (u.bot && this.rnd() > PERFECT.bots) u.rest = PERFECT.early + 0.05; u.cast = null; u.hold = 0; }
     if (u.pOn) { u.pT += DT; if (u.perf <= 0) u.stam -= DT / BLOCK.leak * BLOCK.hp / room(u); if (u.stam <= 0) { this.shatter(u); return; } if (!i.block && u.pT > BLOCK.min - 0.001) this.lower(u); else { u.block = 0.05; u.stealth = 0; } }
     else u.stam = Math.min(1, u.stam + DT / BLOCK.refill * BLOCK.hp / room(u));
     if (u.drop > 0) u.block = ready(u) ? 0.05 : 0; if (u.perf > 0) u.block = 0.05;
@@ -471,20 +471,20 @@ export class Match {
     const go = edge('dash') || (u.dashNext && u.air), up = u.air ? u.z - floorAt(u.x, u.y, u.z) : 0; if (u.air || !u.squat) u.dashNext = false;
     if (go && u.squat > 0) u.dashNext = u.dashNext || u.squat <= WAVE.early;
     else if (go && !u.rush) {
-      const gift = u.cls === AIRDASH.free, wait = u.cd.dash > 0, high = u.air && (up >= WAVE.height || (gift && wait && u.vz <= 0)), l = Math.hypot(i.mx, i.my), dx = l ? i.mx / l : Math.cos(u.aim), dy = l ? i.my / l : Math.sin(u.aim), able = u.root <= 0 && !u.melee;
+      const gift = u.cls === AIRDASH.free, wait = u.cd.dash > 0, high = u.air && (up >= WAVE.height || (gift && wait && u.vz <= 0)), low = u.air && !high, l = Math.hypot(i.mx, i.my), dx = l ? i.mx / l : Math.cos(u.aim), dy = l ? i.my / l : Math.sin(u.aim), able = u.root <= 0 && !u.melee;
       if (able && u.air && (high || u.off > 0) && this.wallWave(u, dx, dy)) u.cast = null; // needs no cooldown
       else if (gift && wait && u.air && !high && u.cd.air <= 0) u.dashNext = true; // too soon off the ground: hold on to the press until the feet are high enough
       else if (gift && high && u.cd.air > 0) this.deny(u, 'Air dash not ready');
-      else if (wait && !(gift && high)) this.deny(u, 'Dash not ready'); else if (u.root > 0) this.deny(u, 'Rooted');
+      else if (wait && !low && !(gift && high)) this.deny(u, 'Dash not ready'); else if (u.root > 0) this.deny(u, 'Rooted');
       else if (able) {
-        const v = FLOW.dash + FLOW.dashFlow * u.flow; u.vx = dx * v; u.vy = dy * v; u.flow = 1; if (gift && high) u.cd.air = AIRDASH.cd; else u.cd.dash = FLOW.dashCd; u.cast = null; if (u.air) u.fast = false;
+        const v = FLOW.dash + FLOW.dashFlow * u.flow; u.vx = dx * v; u.vy = dy * v; u.flow = 1; if (gift && high) u.cd.air = AIRDASH.cd; else if (!low) u.cd.dash = FLOW.dashCd; u.cast = null; if (u.air) u.fast = false;
         if (high) { u.vz = 0; u.airT = AIRDASH.time; this.events.push({ type: 'airdash', id: u.id }); } else { u.dashT = 0.2; if (u.air) { u.vz = -Math.max(300, up / 0.06); u.skim = 0.2; } }
       }
     }
     // Melee: tap for light, hold for heavy. The light key strikes at once, and again for as long as it is held.
     u.spree = u.cls === 'orc' && u.melee?.kind === 'light' && !u.melee.sky ? MELEE.keep : Math.max(0, u.spree - DT); u.jabT = Math.max(0, u.jabT - DT); u.want = Math.max(0, u.want - DT); if (edge('light') || (u.melee?.kind === 'light' && !(u.melee.sky && winds(u)) && !i.melee && u.prev.melee) || /* let go in the very moment a blow ended */ (u.pend && !u.melee && !i.melee)) u.want = MELEE.early; u.pend = i.melee && (u.pend || (!!u.melee && edge('melee')));
-    // A press during the squat of a jump waits for the feet to leave the ground, and so does one while landing out of a wavedash.
-    const off = u.squat > 0 || lands(u) || /* both keys at once */ (!u.air && edge('jump') && edge('melee')); if (off && edge('melee')) u.want = MELEE.early;
+    // A press during the squat of a jump waits for the feet to leave the ground.
+    const off = u.squat > 0 || /* both keys at once */ (!u.air && edge('jump') && edge('melee')); if (off && edge('melee')) u.want = MELEE.early;
     if (u.spin > 0) this.wheel(u);
     if (!off && !u.melee && !u.spin && !u.pOn && u.drop <= 0 && !u.rush && u.volley <= 0) {
       if (((u.want > 0 || i.light) && !u.hold) || (winds(u) && (u.air || spins(u)) && i.melee && (u.hold ? u.cls === 'human' : u.pend || edge('melee')))) { u.cast = null; u.pend = false; this.swing(u, 'light', i); }
@@ -498,7 +498,7 @@ export class Match {
     // Gun
     if (u.reload > 0) { u.reload -= DT; if (u.reload <= 0) { u.reload = 0; u.ammo = c.gun.mag; } }
     else if (!c.gun.endless && ((edge('reload') && u.ammo < c.gun.mag) || u.ammo <= 0)) u.reload = c.gun.reload;
-    if (i.fire && !busy && !lands(u) && !u.cast && !u.melee && u.reload <= 0 && u.fireCd <= 0 && u.ammo > 0) {
+    if (i.fire && !busy && !u.cast && !u.melee && u.reload <= 0 && u.fireCd <= 0 && u.ammo > 0) {
       const g = c.gun; /* As in Deadlock, what is shot in a slide costs nothing. */ if (!g.endless && u.slide <= 0) u.ammo--; u.fireCd = g.cd; u.stealth = 0; u.safe = 0;
       if (g.beam) this.lance(u, g.dmg, g.beam.heal, g.range, g.beam.size); else /* An arrow strays a little to every side. */ this.shoot(u, 'gun', (this.rnd() + this.rnd() - 1) * g.spread * bloom(u), g.speed * (0.96 + this.rnd() * 0.08), g.range, g.dmg, (this.rnd() + this.rnd() - 1) * g.spread * 0.6);
       if (u.cls === 'elf') this.recoil(u); else { u.vx -= Math.cos(u.aim) * 30; u.vy -= Math.sin(u.aim) * 30; }
@@ -578,7 +578,7 @@ export class Match {
     /* Whatever else moves them ends the quick start of a hop. */ if (u.spring > 0 && u.vz !== BURST) u.spring = 0;
     if (u.spring > 0) { u.spring -= DT; if (u.spring < DT / 2) { u.spring = 0; } }
     else { /* A full hop goes on from its quick start with just the speed for the rest of its height. */ if (u.vz === BURST) u.vz = rise(JUMP.full * (1 - JUMP.burst)); const most = u.fast ? JUMP.fast : JUMP.fall, g = u.airT > 0 || hangs(u) ? 0 : GRAVITY * (u.ride > 0 ? WALLWAVE.gravity : 1) * DT; /* Hurled down faster than people fall, they slow to that. */ u.vz = u.vz < -most ? Math.max(-JUMP.drop, Math.min(-most, u.vz + g)) : Math.max(-most, u.vz - g); }
-    const roof = roofAt(u.x, u.y, u.z) - tall(u); u.z += u.vz * DT; if (u.vz > 0 && u.z > roof) { u.z = Math.max(f, roof); u.vz = 0; } const g = floorAt(u.x, u.y, Math.max(u.z, u.z - u.vz * DT)); if (u.vz <= 0 && u.z <= g) { this.events.push({ type: 'land', id: u.id, v: -u.vz }); u.z = g; u.vz = u.spring = 0; u.air = u.fast = u.hop = false; u.jumps = 1; u.kicked = -1; u.rode = false; u.ride = 0; u.land = 0.12; if (u.flung > 0) this.crash(u, 0, 0); if (u.skim > 0 && this.free(u)) { u.skim = 0; u.wave = 1; u.dashT = 0; u.cd.dash = 0; this.events.push({ type: 'wave', id: u.id }); } }
+    const roof = roofAt(u.x, u.y, u.z) - tall(u); u.z += u.vz * DT; if (u.vz > 0 && u.z > roof) { u.z = Math.max(f, roof); u.vz = 0; } const g = floorAt(u.x, u.y, Math.max(u.z, u.z - u.vz * DT)); if (u.vz <= 0 && u.z <= g) { this.events.push({ type: 'land', id: u.id, v: -u.vz }); u.z = g; u.vz = u.spring = 0; u.air = u.fast = u.hop = false; u.jumps = 1; u.kicked = -1; u.rode = false; u.ride = 0; u.land = 0.12; if (u.flung > 0) this.crash(u, 0, 0); if (u.skim > 0 && this.free(u)) { u.skim = 0; u.wave = 1; u.dashT = u.drop = 0; this.events.push({ type: 'wave', id: u.id }); } }
   }
   /** The bow pushes back as an arrow leaves it. */
   private recoil(u: Unit) { u.vx -= Math.cos(u.aim) * 60; u.vy -= Math.sin(u.aim) * 60; }
@@ -881,7 +881,7 @@ export class Match {
   private move(u: Unit, i: Input, free: boolean) {
     const c = def(u), l = Math.hypot(i.mx, i.my), dx = l > 0.1 ? i.mx / l : 0, dy = l > 0.1 ? i.my / l : 0;
     const pace = Math.hypot(u.vx, u.vy); u.low = i.crouch && free && !u.air && !u.squat && u.root <= 0 && u.rush <= 0;
-    if (u.wave > 0 && (!free || u.air || u.squat > 0 || u.pOn || pace < WAVE.to)) u.wave = 0; if (u.wave > 0) u.after = WAVE.late; else if (!free || u.air || u.squat > 0 || u.pOn) u.after = 0;
+    if (u.wave > 0 && (!free || u.air || u.squat > 0 || pace < WAVE.to)) u.wave = 0; if (u.wave > 0) u.after = WAVE.late; else if (!free || u.air || u.squat > 0 || u.pOn) u.after = 0;
     const on = u.after > 0 && u.low && u.slide <= 0 && !u.melee && pace > 60; if (on) { const k = Math.max(1, WAVE.slide / pace); u.vx *= k; u.vy *= k; u.slide = DT + 1 - SLIDE.glide.land; u.wave = u.after = 0; this.events.push({ type: 'slide', id: u.id }); }
     else if (u.slide > 0 && (!u.low || u.pOn || pace < SLIDE.to)) u.slide = 0;
     else if (u.slide <= 0 && u.low && !u.pOn && !u.melee && u.dashT <= 0.1 && !u.squat && (pace > SLIDE.from && u.cd.dash > FLOW.dashCd - SLIDE.late || /* A jump out of a run lands with more than the air gives by itself. */ u.land > 0 && pace > Math.max(SLIDE.to, airSpeed(u)) + 10 || pace > c.speed * (1 + FLOW.speed) * SLIDE.run)) { /* It starts further on in its second of gliding, the less there was behind it. */ u.slide = DT + 1 - (u.cd.dash > FLOW.dashCd - SLIDE.late ? SLIDE.glide.dash : u.land > 0 ? SLIDE.glide.land : SLIDE.glide.run); u.wave = 0; this.events.push({ type: 'slide', id: u.id }); }
@@ -889,6 +889,8 @@ export class Match {
     else if (u.rush > 0) {
       u.rush -= DT; const pace = RIDE.speed; u.rushDir += Math.max(-RIDE.keen * DT, Math.min(RIDE.keen * DT, turn(u.rushDir, u.aim))); u.vx = Math.cos(u.rushDir) * pace; u.vy = Math.sin(u.rushDir) * pace; if (u.rush <= 0) { u.rush = 0; u.vx *= 0.3; u.vy *= 0.3; }
       this.ram(u);
+    } else if (u.wave > 0 && u.melee?.phase === 'strike' && u.melee.v) { // A blow out of a wavedash rides on it: its own step only adds what is missing, and a quick one struck while sliding back does not step in at all.
+      u.wave = Math.max(DT, u.wave - DT); const k = Math.max(0, 1 - WAVE.drag * DT / (pace || 1)), a = u.melee.dir! + veer(u.melee), x = Math.cos(a), y = Math.sin(a); u.vx *= k; u.vy *= k; const along = u.vx * x + u.vy * y, add = along < 0 && u.melee.kind === 'light' ? 0 : Math.max(0, u.melee.v - along); u.vx += x * add; u.vy += y * add;
     } else if (u.melee?.phase === 'strike' && u.melee.v) { const a = u.melee.dir! + veer(u.melee); u.vx = Math.cos(a) * u.melee.v; u.vy = Math.sin(a) * u.melee.v; } else if (hangs(u)) { u.vx *= 0.72; u.vy *= 0.72; }
     else if (u.blown > 0) { u.blown = Math.max(0, u.blown - DT); const k = Math.exp(-DT / LAUNCH.ease); u.vx *= k; u.vy *= k; }
     else if (u.wave > 0) { u.wave = Math.max(DT, u.wave - DT); const v = pace - WAVE.drag * DT, k = v / (pace || 1); u.vx *= k; u.vy *= k; u.flow = 1; }
