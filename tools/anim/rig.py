@@ -162,27 +162,44 @@ class Rig:
         for d in (-1, 1): rod('bow', b @ V((20, 0, -1.5)), b @ V((16, 24 * d, -1.5)), 1.3); rod('bow', b @ V((16, 24 * d, -1.5)), b @ V((7, 40.9 * d, -1.5)), 1)
 
     # ---- Out to the game.
+    def real(self, every, what):
+        """Both arms made anew by limbs.py, so that no joint goes past what a body can do while the sword keeps to its keys. The handles in the .blend stay as they were keyed. With the bow only the drawing arm is, and its fingers stay where they are on the string."""
+        import numpy as np, limbs
+        F = range(0, self.len + 1, every); got = {}; A = np.array; m = lambda q: A([list(r) for r in q])
+        for f in F:
+            self.sc.frame_set(f)
+            for n in ('chest', 'hand.L', 'hand.R'): got.setdefault(n, []).append(m(self.turn(n)))
+            for s in 'LR':
+                for n in ('upper', 'fore', 'hand'): got.setdefault(f'{n}.{s} at', []).append(list(self.at(f'{n}.{s}')))
+        g = {k: A(v) for k, v in got.items()}; r = {k: A(v) for k, v in self.rest.items()}; out = dict(turns={}, miss={}, gave={}); G = m(self.mat('grip'))
+        for s in 'LR' if what == 'sword' else 'R':
+            hold = G[:3, 3] if s == 'R' and what == 'sword' else A([1.5, -7.6, -1.5]) if s == 'R' else A([.2, -6.6, 1.3]); lies = G[:3, :3] if s == 'R' else np.eye(3); l1, l2 = np.linalg.norm(r[f'fore.{s}'] - r[f'upper.{s}']), np.linalg.norm(r[f'hand.{s}'] - r[f'fore.{s}'])
+            n = len(g['chest']) - 1; loop = (lambda x: np.concatenate([x[:-1], x[:-1], x])) if what == 'bow' else (lambda x: x)      # a shot goes round and round
+            up, fore, hand, rake, roll, gave, miss, at = [x[n:2 * n + 1] if what == 'bow' else x for x in limbs.solve(*[loop(g[k]) for k in (f'upper.{s} at', 'chest', f'hand.{s}', f'hand.{s} at', f'fore.{s} at')], l1, l2, hold, lies, s == 'R', s == 'R' and what == 'sword', 4 if what == 'bow' else .25)]; out['turns'] |= {f'upper.{s}': up, f'fore.{s}': fore, f'hand.{s}': hand}; out['gave'][s] = gave; out['miss'][s] = miss
+            if s == 'R': out['sword'] = hand @ limbs.rz(rake) @ lies @ limbs.ry(roll); out['fist'] = at; out['grip'] = [round(v * 2500) for k in zip(rake, roll) for v in k]
+        return out
     def save(self, out, blend, strike, rec, tail, every=1, what='sword'):
         """`every`: only each so many frames go to the game, which fills in the rest. `what` the hand held: with the bow, the fourth number of a row is whether she has the string."""
-        names = [b['name'] for b in self.d['bones']]; rows = []; wing = []; worst = {}; tip = None; fast = []; keen = []
+        names = [b['name'] for b in self.d['bones']]; rows = []; wing = []; worst = {}; tip = None; fast = []; keen = []; real = self.real(every, what) if what == 'sword' or self.name in ('lilith_shoot', 'lilith_star') else None
         for f in range(0, self.len + 1, every):
-            self.sc.frame_set(f); w = {n: self.turn(n) for n in names}; p = self.at('pelvis') * 256; o = 1 - self.held.influence if what == 'sword' else next(c for c in self.curves() if 'string' in c.data_path).evaluate(f); row = [round(p.x), round(p.y), round(p.z), round(max(0, min(1, o)) * 32767)]
+            self.sc.frame_set(f); w = {n: self.turn(n) for n in names}; real and w.update({n: Matrix(q[f // every].tolist()) for n, q in real['turns'].items()}); p = self.at('pelvis') * 256; o = 1 - self.held.influence if what == 'sword' else next(c for c in self.curves() if 'string' in c.data_path).evaluate(f); row = [round(p.x), round(p.y), round(p.z), round(max(0, min(1, o)) * 32767)]
             for n in names:
                 q = ((w[self.up[n]].transposed() if self.up[n] else Matrix.Identity(3)) @ w[n]).to_quaternion(); q = -q if rows and sum(a * b for a, b in zip((q.x, q.y, q.z, q.w), rows[-1][len(row):len(row) + 4])) < 0 else q; row += [round(c * 32767) for c in (q.x, q.y, q.z, q.w)]
             rows.append(row); g = self.turn('chest').transposed() @ (self.at('upper.R') - self.at('chest')) - (self.rest['upper.R'] - self.rest['chest']); wing += [round(c * 256) for c in g]
             for s in 'LR':
-                fore = -(w[f'fore.{s}'].col[1]); wrist = math.degrees(fore.angle(-(w[f'hand.{s}'].col[1]))); miss = (self.at(f'hand.{s}') - self.at(f'hand_ik.{s}')).length; foot = (self.at(f'foot.{s}') - self.at(f'foot_ik.{s}')).length
-                for k, v in ((f'wrist {s}', wrist), (f'hand {s} off', miss), (f'foot {s} off', foot)):
+                fore = -(w[f'fore.{s}'].col[1]); wrist = math.degrees(fore.angle(-(w[f'hand.{s}'].col[1]))); miss = float(real['miss'][s][f // every]) if real and s in real['miss'] else (self.at(f'hand.{s}') - self.at(f'hand_ik.{s}')).length; foot = (self.at(f'foot.{s}') - self.at(f'foot_ik.{s}')).length
+                for k, v in ((f'wrist {s}', wrist), (f'hand {s} off', miss), *([(f'{s} gave', float(real['gave'][s][f // every]))] if real and s in real['gave'] else []), (f'foot {s} off', foot)):
                     if v > worst.get(k, (0, 0))[0]: worst[k] = (v, f)
-            t = self.at('sword') + self.turn('sword').col[1] * 50 if what == 'sword' else self.at('hand.R')
+            S = Matrix(real['sword'][f // every].tolist()) if real else None; t = V(real['fist'][f // every].tolist()) + S.col[1] * 50 if what == 'sword' else self.at('hand.R')
             if tip is not None:
                 fast.append((t - tip).length * 60 / 40 / every)
-                if what == 'sword' and strike <= f <= rec + 1: g = t - tip; y = self.turn('sword').col[1]; g = g - y * g.dot(y); keen.append(round(math.degrees(g.angle(self.turn('sword').col[0])))) if g.length > 0.5 else None
+                if what == 'sword' and strike <= f <= rec + 1: g = t - tip; y = S.col[1]; g = g - y * g.dot(y); keen.append(round(math.degrees(min(g.angle(S.col[0]), g.angle(-S.col[0]))))) if g.length > 0.5 else None
             tip = t
         rows and what == 'bow' and print('seam:', max(abs(a - b) for a, b in zip(rows[0][4:], rows[-1][4:])) / 32767); print('worst:', '  '.join(f'{k} {v:.1f} at {f}' for k, (v, f) in worst.items())); print('edge off its way:', keen) if keen else None; print('tip or hand, m/s:', ' '.join(f'{v:.0f}' for v in fast))
         import struct
         data = base64.b64encode(struct.pack(f'<{len(rows) * len(rows[0])}h', *[max(-32768, min(32767, v)) for r in rows for v in r])).decode()
         wings = f", wing: '{base64.b64encode(struct.pack(f'<{len(wing)}h', *wing)).decode()}'" if getattr(self, 'wings', False) else ''
+        if real and what == 'sword': wings += f", grip: '{base64.b64encode(struct.pack(f'<{len(real['grip'])}h', *real['grip'])).decode()}'"
         open(out, 'w').write(f'// Made in Blender by tools/anim/make.sh {self.name}. Do not edit it by hand.\nexport default {{ frames: {len(rows)}, strike: {strike}, rec: {rec}, tail: {tail},{f" every: {every}," if every > 1 else ""} data: \'{data}\'{wings} }};\n')
         if blend: self.sc.frame_set(0); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(blend), compress=True)
         print(out, os.path.getsize(out), 'bytes')
