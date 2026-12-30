@@ -14,7 +14,7 @@ Everything asked for so far is done, pushed and live; nothing is half built. Rea
 - **To update the play link:** `publish_files` of the `claude-artifacts` server, slug `05244f18-3426-4361-90c8-78334411c39b`, `index.html` from `dist/index.html`, with the version that `list_files` gives as `base_version`. Call it updated, not published: it is private.
 - Work may be asked for while other work is running. Finish both, and answer for all of it at the end.
 - They/them for the owner, who prefers short, plain answers.
-- **The owner's own copy of the game is to be at `C:\ruins-arena-next`** (Windows; told on 30 December 2026 for future reference): use that path in any steps for their computer. A cloud session cannot see it.
+- **The owner's own copy of the game is to be at `C:\ruins-arena-next`** (Windows; told on 30 December 2026 for future reference): use that path in any steps for their computer. The Godot program (exe) is in that folder too. A cloud session cannot see it.
 
 ## The Godot test (30 December 2026)
 
