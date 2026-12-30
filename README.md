@@ -4,7 +4,7 @@ A 5v5 arena game for the browser with a watercolor look and a camera behind the 
 
 In the arena, both teams are wish seekers after the Holy Grail, which wanders among the stones of Stonehenge and flees from whoever follows it, a little slower than anyone runs. Your team gains progress for everyone near it, faster the closer they are, and both teams can gain at once. First to 100 points wins, or whoever has more after fourteen minutes. The opening page sets another score to win, from 25 to 300, and the clock follows it. Kills give no progress; they clear the way to the Grail.
 
-The menu also has a free for all, where everyone plays for themselves against up to nine bots or friends, and under Options the score to win, the number of bots, and a match without cooldowns (ultimates still have to be charged).
+The menu also has a free for all, where everyone plays for themselves against up to nine bots or friends, and under Options the score to win, the number of bots, and a match without cooldowns (ultimates are always ready too).
 
 ## Run it
 
