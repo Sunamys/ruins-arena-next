@@ -11,8 +11,11 @@ export const unpack = (o: { frames: number; strike: number; rec: number; tail: n
 const at = (x: number, y: number, z: number, q: T.Quaternion) => new T.Matrix4().compose(new T.Vector3(x, y, z), q, new T.Vector3(1, 1, 1)), about = (a: number) => new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), a);
 export const GRIP = at(0.2, -6.6, -1.3, about(-Math.PI * 0.68)), /* The grip is raked: her fist sits on it turned up and in by this much, so that hand and forearm run on in one line behind the bow. */ RAKE = [0.24, 0.16] as const, BOW = at(0.2, -6.6, 1.3, about(-Math.PI / 2 - RAKE[0]).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), RAKE[1]))).multiply(new T.Matrix4().makeTranslation(-20, 0, 1.5));
 /** Where the arrow is nocked on the string in her right hand, from the wrist: between the first finger and the second, in the hook of three fingers (`HOOK` in `tools/anim/lilith_bow.py`). */ export const HOOK = new T.Vector3(1.5, -7.6, -1.5);
-/** The sword in its sheath at her right hip, as the model wears it: measured from it (`tools/lilith/pack.py` takes the hilt off the sheath). */
-export const SHEATH = (() => { const y = new T.Vector3(-0.242, -0.938, -0.247).normalize(), x = new T.Vector3(0.732, -0.344, 0.588).addScaledVector(y, -y.dot(new T.Vector3(0.732, -0.344, 0.588))).normalize(), z = new T.Vector3().crossVectors(x, y); return new T.Matrix4().makeBasis(x, y, z).setPosition(0.21, 15.23, 13.35); })();
+const worn = (at: [number, number, number], along: [number, number, number], wide: [number, number, number]) => { const y = new T.Vector3(...along).normalize(), x = new T.Vector3(...wide); x.addScaledVector(y, -y.dot(x)).normalize(); return new T.Matrix4().makeBasis(x, y, new T.Vector3().crossVectors(x, y)).setPosition(...at); };
+/** Where the model itself wears her sword, measured from it (`tools/lilith/pack.py` takes the hilt off the sheath): behind her hip, where her arm went through it. */
+export const MODEL = worn([0.21, 15.23, 13.35], [-0.242, -0.938, -0.247], [0.732, -0.344, 0.588]);
+/** Where she wears it, from her pelvis: high on the right as Roman soldiers did, the hilt leaning forward over the front of her hip, where the hand finds it, and the sheath going back along the outside of her thigh. */
+export const SHEATH = worn([10.3, 12.5, 8.8], [-0.508, -0.819, 0.2], [0.81, -0.52, -0.255]);
 
 const A = new T.Quaternion(), B = new T.Quaternion(), S = 32767, I = new T.Quaternion();
 /** One act being played. When it begins anew before the last one ended, the difference is carried over and dies away, so nothing jumps. */
