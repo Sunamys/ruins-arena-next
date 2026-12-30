@@ -36,6 +36,10 @@ class Bow(Rig):
         if isinstance(at, Chin): self.sc.frame_set(math.floor(f), subframe=f % 1); at = self.at('head') + self.turn('head') @ V(at)
         y = -V(along).normalized(); x = V(thumb); x = (x - y * x.dot(y)).normalized(); m = Matrix((x, y, x.cross(y))).transposed()
         self.sc.frame_set(math.floor(f), subframe=f % 1); self.hand(f, 'R', V(at) - m @ V(HOOK), m, elbow)
+    def level(self, f, s, x, z, long):
+        """Where a wrist is, this far ahead and to the side, when the arm down to it is `long` of its whole length: 1 is dead straight."""
+        self.sc.frame_set(math.floor(f), subframe=f % 1); sh = self.at(f'upper.{s}'); most = long * ((self.rest[f'fore.{s}'] - self.rest[f'upper.{s}']).length + (self.rest[f'hand.{s}'] - self.rest[f'fore.{s}']).length)
+        return V((x, sh.y - math.sqrt(max(0, most ** 2 - (x - sh.x) ** 2 - (z - sh.z) ** 2)), z))
     def loop(self, *who):
         """The end runs on into the beginning."""
         for c in self.curves():
@@ -47,7 +51,7 @@ class Chin(tuple): """A place measured from where her neck begins, turned with h
 ALL = ('pelvis', 'spine', 'chest', 'head', 'foot_ik.L', 'foot_ik.R', 'shin_pole.L', 'shin_pole.R', 'hand_ik.L', 'hand_ik.R', 'fore_pole.L', 'fore_pole.R')
 
 
-def play(end, hips, chest, head, left, right, bow, hand, held=None, every=1, loop=True, wing=None, strike=1, rec=2, tail=None, handle='AUTO_CLAMPED'):
+def play(end, hips, chest, head, left, right, bow, hand, held=None, every=1, loop=True, wing=None, long=None, strike=1, rec=2, tail=None, handle='AUTO_CLAMPED'):
     R = Bow(sys.argv[1], NAME, end)
     def yaw(f):
         a = max(k for k in hips if k <= f); b = min(k for k in hips if k >= f); return hips[a].get('yaw', 0) if a == b else hips[a].get('yaw', 0) + (hips[b].get('yaw', 0) - hips[a].get('yaw', 0)) * (f - a) / (b - a)
@@ -63,8 +67,12 @@ def play(end, hips, chest, head, left, right, bow, hand, held=None, every=1, loo
     R.ease('head', handle=handle)
     for s, feet in (('L', left), ('R', right)):
         for f, (x, z, *k) in feet.items(): R.foot(f, s, x, z, **(k[0] if k else {}))
-    for f, k in bow.items(): R.bow(f, *k, raked=MOVE in ('shoot', 'star'))
+    for f, (at, *k) in bow.items():
+        R.bow(f, at, *k, raked=MOVE in ('shoot', 'star'))
+        for _ in range(3 if long else 0):  # hold the fist where the arm is as straight as it should be
+            R.sc.frame_set(math.floor(f), subframe=f % 1); w = R.at('hand_ik.L'); at = V(at) + V((0, R.level(f, 'L', w.x, w.z, long).y - w.y, 0)); R.bow(f, at, *k, raked=False)
     R.ease('hand_ik.L', 'fore_pole.L', handle=handle)
+    if long: hand = {f: (kind, tuple(R.level(f, 'R', at[0], at[2], long)), *k) for f, (kind, at, *k) in hand.items()}
     for f, (kind, *k) in hand.items(): (R.pull if kind == 'pull' else lambda f, *k: R.hang(f, 'R', *k))(f, *k)
     R.ease('foot_ik.L', 'foot_ik.R', 'shin_pole.L', 'shin_pole.R', 'hand_ik.L', 'hand_ik.R', 'fore_pole.L', 'fore_pole.R', handle=handle)
     for f, o in (held or {0: 0, end: 0}).items(): R.string(f, o)
@@ -101,15 +109,13 @@ if MOVE in ('walk', 'run'):
     hips = {f: dict(x=2 if go else 0, y=(-1.7 if go else -1) - (1.5 if go else -2) * c(f, mid + (.03 if go else 0), 2), z=-(.8 if go else 1.5) * c(f, mid), yaw=-.2 * c(f, -.02), pitch=lean * .6 + (.025 if go else .012) * c(f, .12, 2), roll=-(.05 if go else .06) * c(f, mid)) for f in T}
     chest = {f: ((.24 if go else .15) * c(f, .03), lean + (.02 if go else .012) * c(f, .16, 2), (.04 if go else .035) * c(f, mid + .04)) for f in T}
     head = {f: (.02 * c(f, .1), (-.07 if go else -.05) + .01 * c(f, .2, 2), .012 * c(f, mid)) for f in T}
-    # The arms go against the legs, hanging long: the hand rises only because the arm swings. The bow goes with the left one and rocks, front tip down behind her and well up ahead.
-    A, rock, up = (14, .36, .2) if go else (16.5, .47, .175)
-    def swing(f): w = c(f, .04); return w, 3.8 * (A / 16.5 * w) ** 2
-    bow, hand = {}, {}
+    # The arms go against the legs, hanging long and close: hands beside the hips, elbows pointing back and never out, each arm all but straight the whole way (`LONG`), as the owner asked. The bow goes with the left one and rocks, front tip down behind her and well up ahead.
+    A, rock, up, LONG = (14, .36, .2, .975) if go else (16, .47, .175, .985); bow, hand = {}, {}
     for f in T:
-        w, high = swing(f); p = up - rock * c(f, .07)
-        bow[f] = ((3.5 - A * w, 56.6 + high, -19.8), (math.cos(p), math.sin(p), -.08), (-.8, 0, -.6), (math.sin(p), -math.cos(p), -.04))
-        hand[f] = ('hang', (3 + A * w, 60.2 + high + (1.5 if go else 0), 17.4 - 1.5 * w), (-.9, 0, .4), (.12, 0))
-    play(N, hips, chest, head, {f: foot(f, 'L') for f in range(0, N + 1)}, {f: foot(f, 'R') for f in range(0, N + 1)}, bow, hand, every=2, handle='AUTO')
+        w = c(f, .04); p = up - rock * c(f, .07)
+        bow[f] = ((2.5 - A * w, 58, -14.6), (math.cos(p), math.sin(p), -.05), (-1, 0, -.12), (math.sin(p), -math.cos(p), -.02))
+        hand[f] = ('hang', (2 + A * w, 60, 13.4 - 1 * w), (-1, 0, .12), (.12, 0))
+    play(N, hips, chest, head, {f: foot(f, 'L') for f in range(0, N + 1)}, {f: foot(f, 'R') for f in range(0, N + 1)}, bow, hand, every=2, long=LONG, handle='AUTO')
 
 # ---- Shooting. The arrow flies straight ahead; the game turns both arms up and down with her aim, about her neck.
 EL, OUT = (-.1, -.7, -.7), (-1, .1, .45)
