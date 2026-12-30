@@ -39,12 +39,12 @@ export function undo(p: Body, u: Unit, calm: boolean) {
   const held = u.cls === 'orc' ? b.axe : b.gun, far = (s: number) => held.localToWorld(u.cls === 'human' ? new T.Vector3(s, 0, 0) : u.cls === 'orc' ? new T.Vector3(Math.sin(0.36) * s, Math.cos(0.36) * s, 0) : new T.Vector3(0, s, 0)); along(far(u.cls === 'orc' ? 0 : -36), far(u.cls === 'orc' ? 62 : 36), 5);
 }
 /** One picture further. False when they are whole again. */
-export function stepUndone(p: Body, u: Unit, dt: number, motes: Motes, light: () => void): boolean {
+export function stepUndone(p: Body, u: Unit, dt: number, motes: Motes, eye: T.Vector3, light: () => void): boolean {
   const q = p.lost!, { root, undo, mats } = p.fig; q.t += dt; /* A friend's machine may hear of it a moment before it sees them fall. */ if (u.out || u.alive && q.t > 0.3) { whole(p); return false; }
   const gone = Math.max(0, (q.t - UNDONE.apart) / UNDONE.last); if (gone >= 1) { root.visible = false; return true; } root.visible = true; p.hurt = 0; for (const m of mats) m.emissiveIntensity = 0;
   undo.black.value = Math.min(1, Math.max(0.001, q.t / UNDONE.black)); undo.white.value = Math.min(1, Math.max(0, (q.t - UNDONE.white) / UNDONE.turn)); undo.gone.value = gone;
   if (gone > 0) { if (!q.light) { q.light = true; light(); } if (gone > 0.4 && !q.shade.length) for (const o of root.children) if (o instanceof T.SkinnedMesh && o.castShadow) { o.castShadow = false; q.shade.push(o); }
-    /* Flakes fly off just where the white is coming apart. */ const now = q.at.filter(o => Math.abs(gone * 1.1 - 0.2 - Math.min(1, Math.max(0, o.h)) * 0.6) < 0.2); q.owed += dt * (q.calm ? 90 : 430) * (1 - gone * 0.4); for (; q.owed > 1; q.owed--) { const o = now[Math.floor(any() * now.length)]; if (!o) continue; const a = any() * 6.283, x = Math.cos(a), y = Math.sin(a), r = any() * 7; flake(motes, o.p.x + x * r, o.p.y + (any() - 0.5) * 9, o.p.z + y * r, x, y, 0.35 + any() * 0.45, 0.75 + any() * 0.6); } }
+    /* Flakes fly off just where the white is coming apart. */ const now = q.at.filter(o => Math.abs(gone * 1.1 - 0.2 - Math.min(1, Math.max(0, o.h)) * 0.6) < 0.2); /* Marks near the eye are drawn small, so that none covers the view (`motes.ts`). One's own are always near, so they are made larger to match. */ const f = Math.min(1, Math.max(0, (eye.distanceTo(root.position) - 15) / 215)), near = Math.min(3.2, 1 / Math.max(0.01, f * f * (3 - 2 * f))); q.owed += dt * (q.calm ? 90 : 430) * (1 - gone * 0.4); for (; q.owed > 1; q.owed--) { const o = now[Math.floor(any() * now.length)]; if (!o) continue; const a = any() * 6.283, x = Math.cos(a), y = Math.sin(a), r = any() * 7; flake(motes, o.p.x + x * r, o.p.y + (any() - 0.5) * 9, o.p.z + y * r, x, y, 0.35 + any() * 0.45, (0.75 + any() * 0.6) * near); } }
   return true;
 }
 /** They are back, or gone for good: everything as it was. */
