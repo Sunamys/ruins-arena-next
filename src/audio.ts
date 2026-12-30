@@ -124,16 +124,20 @@ export const sfx = {
   /** The small shield of a climb gives way. */ deflect(v: number) { say('shatter', 0.4 * v, { rate: 1.35, wet: 0.2 }); },
   slide(v: number) { say('skim', 0.6 * v); },
   /** A light swing is a flick of air and cloth, quicker with each one in a chain. A heavy one swells for as long as its wind-up. */
-  swing(h: boolean, c: string, n: number, v: number) { if (h) say('wind', 0.5 * v); else say(c === 'orc' ? 'steelswish' : 'swish', 0.55 * v, { rate: 0.94 + n * 0.09 }); },
+  swing(h: boolean, c: string, n: number, v: number, /** Out of a block. */ counter = false, /** Arthur's great swings: which of the three, and seconds until it is at its fastest. */ great?: [number, number]) { if (counter) say('riposte', 0.75 * v, { wet: 0.2 }); if (great) say(great[0] > 1 ? 'cleave' : 'greatswing', (great[0] > 1 ? 0.95 : 0.8) * v, { rate: great[0] === 1 ? 1.08 : 1, wait: Math.max(0, great[1] - 0.16), wet: 0.2 }); else if (h) say('wind', 0.5 * v); else say(c === 'orc' ? 'steelswish' : 'swish', 0.55 * v, { rate: 0.94 + n * 0.09 }); },
+  /** Arthur takes a light blow and does not move. */ poise(v: number) { say('poise', 0.7 * v, { wet: 0.08 }); },
   /** A heavy has started: three quick bars of steel rising G, D, G. This is the cue to raise a shield, so nothing else rises this way. */
   cue(v: number) { say('cue', 0.62 * v, { loose: 0, wet: 0.2 }); },
   /** A heavy being charged: a low bar struck again and again, higher and tighter each time. */
   charge(n: number, _c: string, v: number) { say('tense', (0.24 + n * 0.08) * v, { n: n - 1, loose: 0 }); },
   smash(p: number, c: string, v: number) { say('gale', (0.5 + 0.4 * p) * v, { rate: 1.12 - 0.22 * p }); if (c === 'orc') say('steelswish', 0.4 * v, { rate: 0.8 }); },
   /** A blow landing. Light: flesh and a cut, deeper along the chain. Heavy: everything at once, and the fight falls silent for it. */
-  strike(h: boolean, c: string, n: number, v: number, own = false, /** What Arthur's sword bites into. */ on = 'cloth') {
+  strike(h: boolean, c: string, n: number, v: number, own = false, /** What Arthur's sword bites into. */ on = 'cloth', art?: string, /** Which blow of a critical hit. */ beat = 0, last = false) {
     if (!ctx) return; const t = ctx.currentTime; if (t - struck < 0.03) return; struck = t;
     const steel = c === 'orc' && (on === 'mail' || on === 'ivory');
+    if (art === 'crit') { /* The one blow nobody can stop: each class has its own sound for it, and the last is the greatest. */ say('smack', (last ? 0.85 : 0.35) * v, { own, wet: 0.35 }); if (c === 'orc') say('halfsword', (last ? 1 : 0.9) * v, { n: last ? 1 : 0, own, wet: 0.25 }); else if (c === 'elf') say('stab', (last ? 1.2 : 1) * v, { n: last ? 2 : beat % 2, own, wet: 0.2 }); else { say('staff', v, { own, rate: last ? 0.85 : 1 }); if (last) say('judgement', 0.85 * v, { own, loose: 0, wet: 0.35, holy: 0.2 }); } if (own) hush(last ? 0.35 : 0.6, last ? 0.3 : 0.12); return; }
+    if (c === 'orc' && art === 'counter') { say('pommel', 1.05 * v, { own, wet: 0.2 }); say('smack', 0.5 * v, { own, wet: 0.3 }); if (own) hush(0.4, 0.14); return; }
+    if (c === 'human' && art) { say('staff', (h ? 1.25 : 1.05) * v, { own, rate: h ? 0.88 : 1.06 - n * 0.06, wet: 0.2 }); if (h) say('smack', 0.5 * v, { own, wet: 0.35 }); if (h && own) hush(0.4, 0.14); return; }
     if (h) { say('smack', (steel ? 0.6 : 0.95) * v, { own, wet: 0.35 }); if (steel) say(on === 'mail' ? 'mailsmash' : 'plate', 1.05 * v, { own, rate: on === 'mail' ? 1 : 0.8, wet: 0.25 }); else if (c === 'orc') say('cut', 0.6 * v, { own, rate: 0.85 }); if (own) { hush(0.35, 0.16); } return; }
     say('flesh', (0.62 + 0.09 * n) * (steel ? 0.55 : 1) * v, { own, rate: 1.1 - n * 0.07 }); if (steel) say(on === 'mail' ? 'mail' : 'plate', 0.85 * v, { own, rate: 1.06 - n * 0.05 }); else if (c === 'orc') say('cut', 0.5 * v, { own });
   },

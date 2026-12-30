@@ -114,6 +114,15 @@ TAKES = {
   'wing': (.25, [bit('wing', a, a + .5, .08, .5) for a in (.56, 2.22, 3.7)]), 'bridle': (.14, [bit('bridle', a, a + .32, .01, .6) for a in (.9, 1.27, 1.57)]),
   'horn': (.38, [tune(bit('horn', .09, 2.4, .02, .3), 261.63 / 310.9)]), 'spin': (.25, [bit('spin', a, a + .75, .03, .4) for a in (.22, 1.32)]),
   'crash': (.49, [hit('crash', t, .003, .95, fall=.6) for t in (.49, 2.83)]), 'thud': (.64, [bit('thud', .59, 1.9, .003, .7)]),
+  # The blows after the tales of Arthur, Dark Souls 3 and Elden Ring (prompts.md).
+  'greatswing': (.26, [bit('greatswing', t - .16, t + .42, .05, .6) for t in (.52, 2.02, 3.6, 5.21)]), 'cleave': (.32, [end(tune(bit('cleave', t - .16, t + .5, .04, .6), k), .62) for t, k in ((1.78, .84), (2.96, .88), (.51, .8))]),
+  'pommel': (.4, [end(tune(hit(n, t, .003, .5, fall=.6), k), .5) for n, t, k in (('pommel', 3.41, .8), ('pommel', .25, .74), ('pommel2', 2.21, .74))]),
+  'riposte': (.24, [end(tune(hit('riposte', .18, .01, .8, fall=.6), .962), .75), end(tune(hit('riposte2', .28, .01, .8, fall=.6), .932), .75)]),
+  # Arthur's critical hit: in, and out again with a long scrape. Lilith's: two quick stabs and one that goes home.
+  'halfsword': (.42, [hit('halfsword2', .05 + .08, .003, .75, fall=.6), bit('halfsword', 2.5, 3.5, .02, .4)]),
+  'stab': (.3, [hit('stab', .2, .003, .6, fall=.5), hit('stab', 1.44, .003, .6, fall=.5), hit('stab2', .18, .003, .8, fall=.5)]),
+  'staff': (.28, [hit('staff', t, .003, .5, fall=.6) for t in (2.38, 3.95)] + [hit('staff2', t, .003, .5, fall=.6) for t in (2.2, 3.49, 5.0)]),
+  'judgement': (.42, [tune(bit('judgement', .03, 3.4, .003, .6), .9925)]), 'poise': (.17, [hit('poise', t, .003, .4, fall=.6) for t in (.4, 2.51)] + [hit('poise2', 1.29, .003, .4, fall=.6)]),
   # Magic.
   'plunge': (.5, [bit('plunge', .02, 2.8, .005, .4)]), 'draw': (.23, [bit('draw', .15, 1.6, .02, .5)]), 'legend': (.49, [bit('legend', 0, 3.6, .002, .4)]), 'storm': (.48, [bit('storm', .5, 2.7, .12, .5)]),
   'shield': (.35, [hit('shield', .25, .003, 1, fall=.8)]), 'knights': (.27, [bit('knights', .08, 3.7, .1, .4)]), 'breath': (.21, [bit('breath', .1, .95, .03, .7)]),
