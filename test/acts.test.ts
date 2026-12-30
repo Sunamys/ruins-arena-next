@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { Motion, bystander, drawn, skeleton } from '../src/body.ts';
+import { Motion, bystander, drawn, quiet, skeleton } from '../src/body.ts';
 import { GRIP, LIMBS, ROW, unpack } from '../src/acts.ts';
 import lilithAway from '../src/acts/lilith_away.ts';
 import lilithDraw from '../src/acts/lilith_draw.ts';
@@ -34,9 +34,11 @@ import lilithStand from '../src/acts/lilith_stand.ts';
 import lilithWalk from '../src/acts/lilith_walk.ts';
 import lilithRun from '../src/acts/lilith_run.ts';
 import { REAL, bends } from '../tools/joints.ts';
+/* Lilith's sword is put away in the game for now, but its movements are kept whole. */ quiet.blows = false;
 const DT = 1 / 60, elf = () => skeleton('elf');
 /** One quick blow after another, `gap` seconds apart, and then some peace. */
 const swing = (u: Unit, i: number, n: number, gap: number) => { const t = i * DT, k = Math.floor(t / gap), q = t - k * gap, { wind, rec } = MELEE.light; if (k >= n || q > wind + 0.1 + rec) { u.melee = null; return; } const phase = q < wind ? 'wind' : q < wind + 0.1 ? 'strike' : 'rec'; if (u.melee?.phase !== phase) u.jab = k % 3; if (u.melee?.phase !== phase) u.melee = { kind: 'light', phase, t: 0, hit: [], len: 0.1, dir: 0 }; u.melee.t = q - (phase === 'wind' ? 0 : phase === 'strike' ? wind : wind + 0.1); };
+test('while her blows are hidden, Lilith on the ground moves as if she struck nothing', () => { quiet.blows = true; try { const pose = (cut: boolean) => { const u = bystander('elf'), b = elf(), p = new Motion(b, 'elf', 1), o: number[] = []; for (let i = 0; i < 90; i++) { u.melee = cut && i > 30 && i < 60 ? { kind: i < 45 ? 'light' : 'heavy', phase: i % 15 < 8 ? 'wind' : 'strike', t: (i % 15) / 60, hit: [], len: 0.1, dir: 0 } as never : null; p.step(u, DT); b.root.updateMatrixWorld(true); for (const h of [...b.hand, b.axe]) o.push(...h.getWorldPosition(new T.Vector3()).toArray()); } return o; }; assert.deepEqual(pose(true), pose(false)); } finally { quiet.blows = false; } });
 test('no joint of Lilith’s bends past what a real body can do', () => { for (const [n, c] of Object.entries({ lilithAway, lilithDraw, lilithFall, lilithRise, lilithSmite, lilithThrust, lilithCounter, lilithCrit, lilithSweep, lilithShoot, lilithStar, lilithStand, lilithWalk, lilithRun })) for (const [k, { v, f }] of Object.entries(bends(unpack(c)))) assert.ok(v <= REAL[k.split(' ')[0] as keyof typeof REAL], `${n}: ${k} ${v.toFixed(0)} at ${f}`); });
 test('a movement from Blender comes out whole', () => { for (const c of [lilithDraw, lilithFall, lilithRise, lilithThrust, lilithSmite, lilithAway, arthurWheel, arthurGiant, arthurCleave, arthurBroadr, arthurBroadl, arthurCounter, arthurCrit, arthurFool, arthurLunge, arthurUnder, lilithCounter, lilithCrit, lilithSweep, magdaleneBack, magdaleneCounter, magdaleneCrit, magdaleneRound, magdaleneThrust]) { const a = unpack(c); assert.equal(a.data.length, a.frames * ROW); assert.ok(0 < a.strike && a.strike < a.rec && a.rec < a.tail && a.tail < a.frames); for (let f = 0; f < a.frames; f++) for (let j = 0; j < LIMBS.length; j++) { const k = f * ROW + 4 + j * 4, l = Math.hypot(...a.data.subarray(k, k + 4)) / 32767; assert.ok(Math.abs(l - 1) < 0.01, `${LIMBS[j]} at ${f}`); } } });
 test('Lilith draws, cuts and sheathes without a joint jumping, standing, running or cutting again at once', () => { for (const [v, n, gap] of [[0, 1, 1], [0, 3, 0.4], [260, 3, 0.45], [-150, 2, 0.57]] as const) {
