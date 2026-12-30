@@ -197,8 +197,8 @@ export const spins = (u: Unit) => u.cls === 'human';
 export const soars = (u: Unit) => u.cls === 'human' && !!u.melee?.sky && !u.melee.top;
 export const hangs = (u: Unit) => winds(u) && !!u.melee?.sky && !u.melee.top && !u.melee.way && u.melee.phase === 'wind' && u.air;
 const inSwing = (u: Unit, o: Unit) => { const lift = u.melee?.kind === 'heavy' ? Math.max(-1, Math.min(1, u.tilt)) * SMASH.lift : 0; return o.z - u.z < (u.melee?.kind === 'heavy' ? WEAPON[u.cls].tall : WEAPON[u.cls].high) + Math.max(0, lift) && u.z - o.z < (u.melee?.sky ? u.melee.way ? 74 : AERIAL[u.cls].below : 62) + Math.max(0, -lift); };
-/** Crouch halves speed and steadies aim. Crouching out of a dash or a landing above `from`, or at a full run (`run`, as a share of it), slides, as in Deadlock: for `glide` seconds, by how it began, it hardly slows (`ease` a second), and only then sheds `drag` a second. It steers a little and ends below `to`. */
-export const SLIDE = { from: 290, run: 0.96, to: 205, ease: 120, drag: 700, glide: { dash: 1, land: 0.75, run: 0.6 }, steer: 2.1, walk: 0.5, late: 0.7 };
+/** Crouch halves speed and steadies aim. Crouching out of a dash or a landing above `from`, or at a full run (`run`, as a share of it), slides, as in Deadlock: for `glide` seconds, by how it began, it hardly slows (`ease` a second), and only then sheds `drag` a second. It steers a little and ends below `to`. The run built up before it wears off meanwhile, so the next slide wants a new run-up, a dash or a landing. */
+export const SLIDE = { from: 290, run: 0.96, to: 205, ease: 260, drag: 850, glide: { dash: 0.5, land: 0.4, run: 0.35 }, steer: 1.4, walk: 0.5, late: 0.7 };
 /** How wide shots spread right now: worse on the move, tighter when low. */
 export const bloom = (u: Unit) => (1 + Math.hypot(u.vx, u.vy) / 380 * (u.slide > 0 ? 0.35 : 1)) * (u.low ? 0.75 : 1);
 /** Jumping, after Smash Bros. Melee: a short squat, then a short hop if the key is already up or a full hop if it is held. One more jump in the air. Crouch while falling to drop fast. */
@@ -206,7 +206,7 @@ export const JUMP = { squat: 0.067, full: 436, short: 270, again: 430, gravity: 
 /** The air is hardly faster than the ground, as the owner asked: whoever leaves the ground does so at no more than `top` times their fastest run, and what is over a run wears off by `fade` a second. A jump during a ground dash, or up to `late` seconds after it, is a dash jump: it starts at that top speed. */
 export const DASHJUMP = { late: 0.12, top: 1.25, fade: 260 };
 /** Wavedash, as in Melee: dash within `height` of the ground while in the air and you angle into it, then skid with your hands and aim free. The press has to come after the jump: from the last `early` seconds of the squat until the feet are above `height`. Any higher and it is an air dash. It costs no cooldown. Crouching at any point in the skid, or up to `late` seconds after it, carries on into a slide at no less than `slide` speed. */
-export const WAVE = { height: 39, early: 0.05, drag: 1200, to: 230, late: 0.18, slide: 420 };
+export const WAVE = { height: 39, early: 0.05, drag: 1200, to: 230, late: 0.18, slide: 360 };
 /** Wall jump: press jump in the air within `near` of a wall. You go where the keys point, at `out` speed and at least `clear` away from the wall, or up it when they point `into` it. It does not use up the double jump, but the same wall works only once until you land or kick off another. */
 export const KICK = { near: 18, up: 520, out: 300, rim: 62, into: 0.35, clear: 110 };
 /** Wavedash on a wall: dash within `window` seconds of a wall jump, or while pressing into a wall higher up, and you skid along its face with your hands free and hardly fall. No cooldown, and one for each wall jump or trip off the ground. */
@@ -852,7 +852,7 @@ export class Match {
     const c = def(u), l = Math.hypot(i.mx, i.my), dx = l > 0.1 ? i.mx / l : 0, dy = l > 0.1 ? i.my / l : 0;
     const pace = Math.hypot(u.vx, u.vy); u.low = i.crouch && free && !u.air && !u.squat && u.root <= 0 && u.rush <= 0;
     if (u.wave > 0 && (!free || u.air || u.squat > 0 || u.pOn || pace < WAVE.to)) u.wave = 0; if (u.wave > 0) u.after = WAVE.late; else if (!free || u.air || u.squat > 0 || u.pOn) u.after = 0;
-    const on = u.after > 0 && u.low && u.slide <= 0 && !u.melee && pace > 60; if (on) { const k = Math.max(1, WAVE.slide / pace); u.vx *= k; u.vy *= k; u.slide = DT; u.wave = u.after = 0; this.events.push({ type: 'slide', id: u.id }); }
+    const on = u.after > 0 && u.low && u.slide <= 0 && !u.melee && pace > 60; if (on) { const k = Math.max(1, WAVE.slide / pace); u.vx *= k; u.vy *= k; u.slide = DT + 1 - SLIDE.glide.land; u.wave = u.after = 0; this.events.push({ type: 'slide', id: u.id }); }
     else if (u.slide > 0 && (!u.low || u.pOn || pace < SLIDE.to)) u.slide = 0;
     else if (u.slide <= 0 && u.low && !u.pOn && !u.melee && u.dashT <= 0.1 && !u.squat && (pace > SLIDE.from && (u.land > 0 || u.cd.dash > FLOW.dashCd - SLIDE.late) || pace > c.speed * (1 + FLOW.speed) * SLIDE.run)) { /* It starts further on in its second of gliding, the less there was behind it. */ u.slide = DT + 1 - (u.cd.dash > FLOW.dashCd - SLIDE.late ? SLIDE.glide.dash : u.land > 0 ? SLIDE.glide.land : SLIDE.glide.run); u.wave = 0; this.events.push({ type: 'slide', id: u.id }); }
     if (u.flung > 0) { const v = Math.max(0, pace - RAM.drag * DT) / (pace || 1); u.vx *= v; u.vy *= v; u.flung = Math.max(u.air ? DT : 0, u.flung - DT); }
@@ -861,7 +861,7 @@ export class Match {
       this.ram(u);
     } else if (u.melee?.phase === 'strike' && u.melee.v) { const a = u.melee.dir! + veer(u.melee); u.vx = Math.cos(a) * u.melee.v; u.vy = Math.sin(a) * u.melee.v; } else if (hangs(u)) { u.vx *= 0.72; u.vy *= 0.72; }
     else if (u.wave > 0) { const v = pace - WAVE.drag * DT, k = v / (pace || 1); u.vx *= k; u.vy *= k; u.flow = 1; }
-    else if (u.slide > 0) { const a = Math.atan2(u.vy, u.vx), t = l > 0.1 ? turn(a, Math.atan2(dy, dx)) : 0, b = a + Math.max(-SLIDE.steer * DT, Math.min(SLIDE.steer * DT, t)), v = Math.hypot(u.vx, u.vy) - (u.slide < 1 ? SLIDE.ease : SLIDE.drag) * DT; u.vx = Math.cos(b) * v; u.vy = Math.sin(b) * v; u.slide += DT; u.flow = 1; }
+    else if (u.slide > 0) { const a = Math.atan2(u.vy, u.vx), t = l > 0.1 ? turn(a, Math.atan2(dy, dx)) : 0, b = a + Math.max(-SLIDE.steer * DT, Math.min(SLIDE.steer * DT, t)), v = Math.hypot(u.vx, u.vy) - (u.slide < 1 ? SLIDE.ease : SLIDE.drag) * DT; u.vx = Math.cos(b) * v; u.vy = Math.sin(b) * v; u.slide += DT; u.flow = Math.max(0, u.flow - DT * FLOW.fade); }
     else if (u.air && u.ride > 0) this.skid(u, free, pace);
     else if (u.air && u.airT > 0) { if (pace > 300) { const k = 1 - 300 * DT / pace; u.vx *= k; u.vy *= k; } const top = c.speed * AIRDASH.keep; if (u.airT <= DT * 1.01 && pace > top) { u.vx *= top / pace; u.vy *= top / pace; } }
     else if (u.air) { // In the air you steer, and keep the speed you left the ground with: the air has no drag, only what is over a run wears off.
