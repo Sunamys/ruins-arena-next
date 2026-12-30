@@ -26,6 +26,9 @@ def run(x, notes, gap, long): # one note played as a short run
     y = np.zeros((1, 2)); 
     for i, k in enumerate(notes): y = lay(y, tune(x, k), i * gap + .0001, 1)
     return end(y, long, .6)
+def thin(x, hz):
+    """Without what lies below hz: air with no weight."""
+    f = np.fft.rfft(x, axis=0); w = np.fft.rfftfreq(len(x), 1 / SR) / hz; return np.fft.irfft(f * (w ** 4 / (1 + w ** 4))[:, None], len(x), axis=0)
 def soft(x, k):
     """The knock itself held down to k of what it was, so that what rings after it is heard."""
     e = np.ones(len(x)); n = int(.05 * SR); e[:n] = k; e[n:2 * n] = np.linspace(k, 1, n); return x * e[:, None]
@@ -69,7 +72,9 @@ TAKES = {
   'thock': (.3, [hit('thock', t, .003, .2, fall=.6) for t in (.73, 2.18)]), 'pop': (.38, [hit('pop', .37, .003, .4, fall=.6)]),
   'glass': (.4, [note('glass', 2514, 1.1, .095)]), 'silver': (.34, [note('silver', 2098, 1.1)]), 'iron': (.34, [note('iron', 2086, 1)]), 'more': (.3, [end(tune(harp, UP[k] * 523.25 / 521.5), 1.3) for k in range(4)]),
   'flesh': (.37, [hit('flesh', t, .004, .3, fall=.6) for t in (.76, 2.6, 4.31)]), 'smack': (.52, [hit('smack', t, .003, .46, fall=.5) for t in (.55, 2.58)]),
-  'slash': (.42, [bit('slash', a, a + .42, .05, .5) for a in (1.78, 2.32, 2.85, 3.5)]), 'beam': (.38, [bit('beam', .5, 2.1, .003, .75)]),
+  'slash': (.42, [bit('slash', a, a + .42, .05, .5) for a in (1.78, 2.32, 2.85, 3.5)]), 
+  # Magdalene's shot is hardly there: a breath of light (`beam`), and a glass note with no knock to it (`lumen`, on A5), which `src/audio.ts` plays along the game's theme.
+  'beam': (.1, [thin(bit('breath', a, a + .42, .008, .85), 900) for a in (.1, .16, .22)]), 'lumen': (.1, [end(tune(bit('glass', .1, 1.9, .03, .05), 880 / 2514), 1.1, .92)]),
   'star': (.24, [end(tune(bit('star', 0, 1.6, .001, .1), k), .45) for k in UP]), 'swish': (.22, [bit('swish', t - .1, t + .14, .03, .5) for t in (.64, 2.4, 4.38, 5.16)]),
   'wind': (.21, [bit('wind', .95, 1.95, .45, .45)]), 'gale': (.56, [bit('gale', .93, 1.75, .03, .5), bit('gale', 1.92, 2.9, .03, .6)]),
   'cue': (.29, [run(chime, (.749, 1.1225, 1.498), .12, 1.1)]), 'tense': (.28, [end(tune(bit('tense', 0, 1.45, .002, .1), k), .5) for k in (1, 9 / 8, 5 / 4, 3 / 2)]),
@@ -86,7 +91,7 @@ TAKES = {
   'dawn': (.54, [bit('dawn', .12, 4.8, .01, .4)]), 'volley': (.45, [bit('volley', .2, 1.9, .06, .5)]), 'wings': (.32, [bit('wings', .25, 1.8, .05, .5)]),
   # The story of a fight, and the book.
   'kill': (.52, [bit('kill', 0, 2.6, .001, .5)]), 'assist': (.25, [bit('assist', 0, 1.5, .001, .6)]), 'dead': (.5, [bit('dead', .15, 3.3, .003, .45)]),
-  'ours': (.27, [run(harp, (3 / 4, 1, 5 / 4, 3 / 2), .1, 1.5)]), 'theirs': (.24, [run(end(toll, 1.6, .6), (3 / 2, 6 / 5, 1), .15, 1.7)]), 'no': (.14, [bit('no', .39, .85, .004, .4)]),
+  'ours': (.27, [run(harp, (.63, .749, .944), .12, 1.5)]), 'theirs': (.24, [run(end(toll, 1.6, .6), (3 / 2, 6 / 5, 1), .15, 1.7)]), 'no': (.14, [bit('no', .39, .85, .004, .4)]),
   'quill': (.05, [hit('quill', t, .003, .09, fall=.5) for t in (.56, 1.21, 1.88, 2.65, 3.41, 4.47)]), 'seal': (.32, [hit('seal', .53, .004, 1, fall=.6)]), 'drum': (.45, [hit('drum', t, .003, .7, fall=.5) for t in (1.02, 2.03, 3.04)]),
 }
 # One ear is enough for what is over in a moment, and takes half the memory.

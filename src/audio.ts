@@ -58,11 +58,16 @@ function say(name: string, vol: number, { rate = 1, loose = 0.03, wait = 0, wet 
 }
 /** The fight steps back, so that what you just did is all you hear. */
 function hush(to: number, hold: number) { if (!ctx) return; const g = world.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, 0.012); g.setTargetAtTime(1, t + hold, 0.22); }
-/** Notes for your own hits: C major pentatonic, so any run of them is in tune with itself, the kill's chord and the music. */
-const SCALE = [523.3, 587.3, 659.3, 784, 880, 1046.5, 1174.7, 1318.5]; let run = 0, slot = 0, ended = -9, tinged = -9, tings = 0, struck = -9, headed = -9;
-/** What each weapon's hits ring on: Arthur's iron, Lilith's silver, Magdalene's glass. The recorded ones ring an octave higher. */ const NOTE: Record<string, [string, number]> = { orc: ['iron', 1], elf: ['silver', 1], human: ['glass', 1] };
-/** The glass note of a hit, which climbs while hits keep coming, then plays around the top. */
-function climb(gun: string, vol: number, w: number, step = 1) { if (!ctx) return; const t = ctx.currentTime; if (t - ended > 1.3) run = 0; ended = t; const top = SCALE.length, n = run < top ? run : top - 3 + [1, 0, 2, 1, 2, 0][(run - top) % 6]!; run += step; slot = Math.max(t, slot + 0.034); if (slot - t > 0.2) { slot -= 0.034; return; } const [name, k] = NOTE[gun]!; say(name, vol * (0.75 + 0.45 * w), { rate: SCALE[n]! / 1046.5 * k, loose: 0.002, wait: slot - t, wet: 0.2, own: true }); }
+let tinged = -9, tings = 0, struck = -9, headed = -9;
+/** The game's theme: the six notes that open its own song (`music.ts`), E G B, F sharp A D. It is only ever hinted at. Magdalene's shots breathe it, a note each; the harp says its first half when your side gains on the Grail, and all of it when you win. Nothing else plays it, or it would stop being subtle. */
+const THEME = [659.3, 784, 987.8, 740, 880, 1174.7]; let said = 0, spoke = -9;
+/** What a hit of yours sounds like: the weapon that made it, carried through to whoever it struck, as the owner asked in place of notes that climbed a scale with every hit. Arthur's bites like a blade, with a low hum of its steel; Lilith's arrow thumps home, wood and all, with a glint of silver; Magdalene's light touches them and rings the note her shot just breathed, an octave up. `w` is how hard it was. The steel and silver keep to one note each, both in the theme. */
+function touch(c: string, vol: number, w: number) {
+  if (!ctx) return; const own = true, k = 0.7 + 0.5 * w;
+  if (c === 'orc') { say('cut', 0.75 * vol * k, { rate: 1.12 - 0.2 * w, wet: 0.08, own }); say('iron', 0.16 * vol * k, { rate: 0.315, loose: 0.004, wet: 0.2, own }); }
+  else if (c === 'elf') { say('thock', 0.95 * vol * k, { rate: 1.2 - 0.25 * w, wet: 0.08, own }); say('on-bow', 0.4 * vol * k, { rate: 1.25, wet: 0.1, own }); say('silver', 0.13 * vol * k, { rate: 0.472, loose: 0.004, wait: 0.01, wet: 0.3, own }); }
+  else { const t = ctx.currentTime, n = t - spoke < 0.4 ? said + 5 : t - spoke > 2.5 ? 0 : said; /* In a match of one's own the hit is told before the shot, so then it is the note to come. */ say('thock', 0.3 * vol * k, { rate: 1.05, wet: 0.08, own }); say('on-light', 0.35 * vol * k, { rate: 1.1, wet: 0.3, own }); say('glass', 0.18 * vol * k, { rate: THEME[n % 6]! / 523.3, loose: 0, wet: 0.3, own }); }
+}
 
 /** The plain itself: wind, grass and larks, under everything, and quieter behind the menu. */
 let field: Promise<AudioBuffer | null> | null = null; const ROUND = 18;
@@ -93,16 +98,17 @@ export function music(on: boolean, close: boolean) {
 }
 
 export const sfx = {
-  /** A bullet hitting someone. Yours: a dry thock in the chest of it, a click, and a note that climbs while they keep coming. */
+  /** A bullet hitting someone. Yours sounds like the weapon it came from. */
   tink(who: 'mine' | 'me' | 'other', dmg: number, v: number, gun = 'human') {
     if (!ctx) return; const t = ctx.currentTime, w = Math.min(1, dmg / 40), many = t - (last.hit ?? -9) < 0.03; last.hit = t;
-    if (who === 'mine') { if (!many) say('thock', 0.5 + 0.3 * w, { rate: 1.12 - 0.24 * w, wet: 0.08, own: true }); climb(gun, 0.2, w); return; }
+    if (who === 'mine') { if (!many) touch(gun, 0.72, w); return; }
     if (many) return; if (who === 'me') { say('flesh', 0.34 + 0.4 * w, { rate: 1.1, wet: 0.05, own: true }); return; } say('thock', 0.3 * v, { rate: 0.95 });
   },
-  /** Your headshot: a ripe pop, and a high fifth of glass over it. */
-  head() { if (!ctx) return; const t = ctx.currentTime; if (t - headed < 0.06) return; headed = t; say('pop', 0.85, { wet: 0.14, own: true }); say('glass', 0.34, { rate: 1, loose: 0.001, wait: 0.012, own: true, wet: 0.3 }); say('glass', 0.3, { rate: 1.5, loose: 0.001, wait: 0.055, own: true, wet: 0.35 }); hush(0.65, 0.07); },
-  shot(c: string, v: number, cut = 0) {
-    if (c === 'orc') say('slash', (cut > 3 ? 1 : cut === 3 ? 0.7 : 0.55) * v, { rate: [1.1, 1.15, 1.05, 0.95, 0.78, 0.8][cut]!, wet: 0.24 }); else if (c === 'elf') say('bow', 1.1 * v, { wet: 0.12 }); else say('beam', 0.6 * v, { holy: 0.2 });
+  /** Your headshot: a ripe pop, and two notes over it of what the weapon is made of. */
+  head(c = 'human') { if (!ctx) return; const t = ctx.currentTime; if (t - headed < 0.06) return; headed = t; say('pop', 0.85, { wet: 0.14, own: true }); const [name, low, vol] = c === 'orc' ? ['iron', 0.63, 0.2] as const : c === 'elf' ? ['silver', 0.944, 0.2] as const : ['glass', 0.944, 0.16] as const; [1, 1.5].forEach((k, i) => say(name, vol, { rate: low * k, loose: 0.001, wait: 0.012 + i * 0.045, own: true, wet: 0.35 })); hush(0.65, 0.07); },
+  shot(c: string, v: number, cut = 0, mine = false) {
+    if (c === 'orc') say('slash', (cut > 3 ? 1 : cut === 3 ? 0.7 : 0.55) * v, { rate: [1.1, 1.15, 1.05, 0.95, 0.78, 0.8][cut]!, wet: 0.24 }); else if (c === 'elf') say('bow', 1.1 * v, { wet: 0.12 }); else if (!real.has('lumen')) say('beam', 0.2 * v, { holy: 0.1 });
+    else { /* Yours carries the theme, and begins it again after a rest. Everyone else's is only the breath. */ say('beam', 0.62 * v, { wet: 0.3 }); if (mine) { const t = ctx!.currentTime; if (t - spoke > 2.5) said = 0; spoke = t; say('lumen', 0.5, { rate: THEME[said++ % 6]! / 880, loose: 0, wet: 0.35, holy: 0.12, own: true }); } }
   },
   /** A blow on a raised block, which is painted glass: whatever struck it is heard striking it, and then the glass answers. `n` is how hard it was, and `worn`, 0 to 1, how near the glass is to breaking: the ring goes out of it, it sags, and the cracks take over. `light` is for shots and storms, which come many at a time. */
   pane(what: string, n: number, worn: number, v: number, light = false) {
@@ -120,18 +126,18 @@ export const sfx = {
   /** A heavy being charged: a low bar struck again and again, higher and tighter each time. */
   charge(n: number, _c: string, v: number) { say('tense', (0.24 + n * 0.08) * v, { n: n - 1, loose: 0 }); },
   smash(p: number, c: string, v: number) { say('gale', (0.5 + 0.4 * p) * v, { rate: 1.12 - 0.22 * p }); if (c === 'orc') say('steelswish', 0.4 * v, { rate: 0.8 }); },
-  /** A blow landing. Light: flesh and a cut, with a note that climbs along the chain. Heavy: everything at once, and the fight falls silent for it. */
+  /** A blow landing. Light: flesh and a cut, deeper along the chain. Heavy: everything at once, and the fight falls silent for it. */
   strike(h: boolean, c: string, n: number, v: number, own = false) {
     if (!ctx) return; const t = ctx.currentTime; if (t - struck < 0.03) return; struck = t;
-    if (h) { say('smack', 0.95 * v, { own, wet: 0.35 }); if (c === 'orc') say('cut', 0.6 * v, { own, rate: 0.85 }); if (own) { hush(0.35, 0.16); climb(c, 0.32, 1, 2); } return; }
-    say('flesh', (0.62 + 0.09 * n) * v, { own, rate: 1.1 - n * 0.07 }); if (c === 'orc') say('cut', 0.5 * v, { own }); if (own) climb(c, 0.24, 0.6 + n * 0.2);
+    if (h) { say('smack', 0.95 * v, { own, wet: 0.35 }); if (c === 'orc') say('cut', 0.6 * v, { own, rate: 0.85 }); if (own) { hush(0.35, 0.16); } return; }
+    say('flesh', (0.62 + 0.09 * n) * v, { own, rate: 1.1 - n * 0.07 }); if (c === 'orc') say('cut', 0.5 * v, { own });
   },
   sample() { say('glass', 0.4, { own: true, loose: 0 }); },
   hit(v: number) { say('flesh', 0.3 * v, { rate: 1.25 }); },
-  mark() { say('thock', 0.45, { rate: 1.2, own: true }); climb('human', 0.16, 0.4); },
+  mark() { say('thock', 0.45, { rate: 1.2, own: true }); },
   /** A kill: a drop in the chest, and a chord on harp, glass and voices that lands home. Kills in a row add notes on the end. */
   kill(n = 1) { hush(0.28, 0.4); say('kill', 0.95, { own: true, loose: 0, wet: 0.2, holy: 0.12 }); for (let i = 0; i < Math.min(4, n - 1); i++) say('more', 0.55, { n: i, own: true, loose: 0, wait: 0.24 + i * 0.085, wet: 0.35 }); },
-  /** The match is decided. */ finale(won: boolean) { hush(0.15, 2.2); say(won ? 'dawn' : 'dead', 0.8, { own: true, loose: 0, holy: 0.35 }); if (won) { say('kill', 0.6, { own: true, loose: 0, wait: 0.05 }); say('horn', 0.4, { own: true, loose: 0, wait: 0.25, holy: 0.4 }); } else say('night', 0.45, { own: true, loose: 0, wait: 0.3, holy: 0.4 }); },
+  /** The match is decided. */ finale(won: boolean) { hush(0.15, 2.2); say(won ? 'dawn' : 'dead', 0.8, { own: true, loose: 0, holy: 0.35 }); if (won) { say('kill', 0.6, { own: true, loose: 0, wait: 0.05 }); say('horn', 0.4, { own: true, loose: 0, wait: 0.25, holy: 0.4 }); THEME.forEach((f, i) => say('more', 0.4, { n: 0, rate: f / 1046.5, own: true, loose: 0, wait: 0.9 + i * 0.2 + (i > 2 ? 0.2 : 0), wet: 0.35, holy: 0.15 })); } else say('night', 0.45, { own: true, loose: 0, wait: 0.3, holy: 0.4 }); },
   assist() { say('assist', 0.6, { own: true, loose: 0, wet: 0.25 }); },
   dead() { hush(0.2, 0.9); say('dead', 0.85, { own: true, loose: 0, holy: 0.35 }); },
   /** A full charge biting into a block. */ crush(v: number) { say('crush', 0.8 * v); },
