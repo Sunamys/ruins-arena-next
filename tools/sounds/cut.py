@@ -146,6 +146,8 @@ TAKES = {
   'stab': (.3, [hit('stab', .2, .003, .6, fall=.5), hit('stab', 1.44, .003, .6, fall=.5), hit('stab2', .18, .003, .8, fall=.5)]),
   'staff': (.28, [hit('staff', t, .003, .5, fall=.6) for t in (2.38, 3.95)] + [hit('staff2', t, .003, .5, fall=.6) for t in (2.2, 3.49, 5.0)]),
   'judgement': (.42, [tune(bit('judgement', .03, 3.4, .003, .6), .9925)]), 'poise': (.17, [hit('poise', t, .003, .4, fall=.6) for t in (.4, 2.51)] + [hit('poise2', 1.29, .003, .4, fall=.6)]),
+  # Open to a critical hit: a crack, a deep slam and the growl of a horn. What lies above 300 Hz is brought forward, so that it is heard through a fight. The critical hit itself is the clip as it came, which the owner likes: leave it.
+  'open': (.44, [clear(hit('open', .12, .004, 1.9, fall=.45), 2.6, 45, 5000)]), 'critical': (.5, [hit('critical', .2, .003, 1.6, fall=.4)]),
   # Magic.
   'plunge': (.5, [bit('plunge', .02, 2.8, .005, .4)]), 'draw': (.23, [bit('draw', .15, 1.6, .02, .5)]), 'legend': (.49, [bit('legend', 0, 3.6, .002, .4)]), 'storm': (.48, [bit('storm', .5, 2.7, .12, .5)]),
   'shield': (.35, [hit('shield', .25, .003, 1, fall=.8)]), 'knights': (.27, [bit('knights', .08, 3.7, .1, .4)]), 'breath': (.21, [bit('breath', .1, .95, .03, .7)]),
