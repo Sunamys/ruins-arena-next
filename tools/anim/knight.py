@@ -86,9 +86,20 @@ class Knight(Rig):
         print(out, os.path.getsize(out), 'bytes')
 
 
-def play(hips, chest, head, right, left, sword, end=46, strike=12, rec=18, tail=36, apart=None, staff=False, left_hand=None, holds=None, every=1):
-    """hips: ahead, up, to the right, yaw, pitch, roll. chest and head: yaw, pitch, roll. Feet: ahead, to its own side, up, toes lifted, toes turned out. sword: see Knight.sword."""
-    name = os.path.basename(sys.argv[2]).removesuffix('.ts'); R = Knight(sys.argv[1], name, end, staff); R.apart = apart or R.apart
+def meshy(R, L, hips, chest, head, right, left, end):
+    """The body of Meshy's movement over ours (body_of.py), at every frame of the game."""
+    row = lambda keys, f: tuple(along(keys, f, i) for i in range(len(next(iter(keys.values()))))); got = {f: L.lay(f, row(hips, f), row(chest, f), row(head, f), dict(R=row(right, f), L=row(left, f))) for f in range(end + 1)}
+    if L.loop: got[L.loop[1]] = got[L.loop[0]]
+    if L.way: got[40] = got[0]
+    for f, (at, turn, feet) in got.items(): R.sc.frame_set(f); r = R.rest['pelvis']; R.pose('pelvis', r + at, turn['hips']); R.pin('pelvis', f, 'location', 'rotation_quaternion')
+    for f, (at, turn, feet) in got.items(): a, b = turn['hips'], turn['chest']; R.sc.frame_set(f); R.pose('spine', R.at('spine'), a.slerp(b if a.dot(b) >= 0 else -b, .55)); R.pin('spine', f, 'rotation_quaternion')
+    for n in ('chest', 'head'):
+        for f, (at, turn, feet) in got.items(): R.sc.frame_set(f); R.pose(n, R.at(n), turn[n]); R.pin(n, f, 'rotation_quaternion')
+    for f, (at, turn, feet) in got.items():
+        for s, d in (('R', 1), ('L', -1)): x, z, y, toe, out = feet[s]; R.foot(f, s, x, z * d, y, -out * d, toe)
+
+
+def ours(R, hips, chest, head, right, left):
     for f, (x, y, z, *turn) in hips.items(): R.hips(f, x, y, z, *turn)
     R.ease('pelvis'); keys = sorted(hips)
     def yaw(f): a = max(k for k in keys if k <= f); b = min(k for k in keys if k >= f); return hips[a][3] if a == b else hips[a][3] + (hips[b][3] - hips[a][3]) * (f - a) / (b - a)
@@ -100,6 +111,14 @@ def play(hips, chest, head, right, left, sword, end=46, strike=12, rec=18, tail=
     for s, d, feet in (('R', 1, right), ('L', -1, left)):
         for f, (x, z, y, toe, out) in feet.items(): R.foot(f, s, x, z * d, y, -out * d, toe)
     R.ease('foot_ik.L', 'foot_ik.R', 'shin_pole.L', 'shin_pole.R')
+
+
+def play(hips, chest, head, right, left, sword, end=46, strike=12, rec=18, tail=36, apart=None, staff=False, left_hand=None, holds=None, every=1):
+    """hips: ahead, up, to the right, yaw, pitch, roll. chest and head: yaw, pitch, roll. Feet: ahead, to its own side, up, toes lifted, toes turned out. sword: see Knight.sword."""
+    name = os.path.basename(sys.argv[2]).removesuffix('.ts'); R = Knight(sys.argv[1], name, end, staff); R.apart = apart or R.apart
+    from body_of import LAID, Laid
+    if not staff and name.split('_')[1] in LAID: meshy(R, Laid(name.split('_')[1]), hips, chest, head, right, left, end)
+    else: ours(R, hips, chest, head, right, left)
     for f, k in sword.items(): R.sword(f, *k)
     R.ease('sword', 'hand_ik.L', 'hand_ik.R', 'fore_pole.L', 'fore_pole.R', handle='AUTO')
     if left_hand: R.free(left_hand, holds or {0: 0}, end)

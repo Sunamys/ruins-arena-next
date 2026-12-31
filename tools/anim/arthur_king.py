@@ -32,6 +32,7 @@ under    a sottano out of it
 lunge    a slash out of it that climbs on a long step
 
 The rest is how he goes: guard walk run air tuck dash slide skid block climb vault daze thrown down. air is laid out by how fast he rises or falls and not by time, and dash slide skid thrown by where he goes: ahead at 0, to his right at 10, back at 20, to his left at 30.
+Beneath nearly all of them lies the body of a movement made by Meshy (body_of.py): hips, back, head and feet here are then only what it is mixed with, while the sword and the hands are as written.
 Numbers as in knight.py. 60 frames a second.
 """
 import json, math, os, re, sys
