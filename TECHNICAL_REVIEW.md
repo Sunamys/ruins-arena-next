@@ -328,6 +328,7 @@ Each stage ends in a testable result. Do not begin a stage merely because this r
 - [ ] Require gameplay tests before deploying the browser version.
 - [ ] Capture reference behavior and combat/animation timing data, including the identified Godot timing discrepancies.
 - [ ] Fix or regression-test the Grail search and riding-direction serialization issues so they are not inadvertently carried forward.
+- [ ] Establish localization-ready UI, translation strings and font support in Godot; prioritize Simplified Chinese after English.
 - [ ] Create a native Godot stress prototype: ten animated fighters, watercolor shader, representative cloth, shadows, grass and concurrent particles.
 - [ ] Profile that prototype on the owner's real computer; compare quality presets.
 - [ ] Benchmark the real rules and bot workload in the candidate language and measure online replay cost.
@@ -358,6 +359,53 @@ Each stage ends in a testable result. Do not begin a stage merely because this r
 - Arthur, Lilith and Mary have strong thematic identities rather than interchangeable abilities.
 - Vertical movement and a mobile objective give the game its own tactical identity.
 - Immersive, distinctive sound design and coherent weapon movement are priorities worth preserving.
+
+## 7. Steam market opportunity: China and localization
+
+**Added:** 31 December 2026.
+
+China represents one of Steam's largest language audiences and should be considered early in the Godot transition and eventual Steam launch.
+
+### Market evidence
+
+Valve's [Steam Hardware & Software Survey](https://store.steampowered.com/hwsurvey/) for November 2026 reported the following language shares among surveyed users:
+
+| Language | Share |
+|---|---:|
+| English | 39.50% |
+| Simplified Chinese | 21.90% |
+| Russian | 10.22% |
+| Spanish (Spain) | 4.68% |
+| Brazilian Portuguese | 4.34% |
+| German | 2.89% |
+| French | 2.44% |
+
+Simplified Chinese was the second-largest language in that survey. Valve also reported a 33.6% Simplified Chinese share in its August 2025 presentation at Devcom, as [reported by Game World Observer](https://gameworldobserver.com/2025/08/29/every-day-more-than-100000-new-buyers-appear-on-steam-and-other-figures-from-valves-report-at-gamescom-2025). Language shares fluctuate, and a language setting is not a direct measurement of geographic location, sales, or potential demand for a particular game.
+
+[Newzoo's 2026 analysis of China's PC market](https://newzoo.com/articles/chinas-pc-market) highlights the prominence of multiplayer and cooperative experiences, making both Ruins Arena's competitive Grail matches and planned cooperative tower potentially relevant to this audience. This is a market hypothesis to validate, not a guarantee of commercial success.
+
+### Why Ruins Arena could appeal to Chinese players
+
+- Skill-based melee combat, competitive positioning and advanced movement.
+- Cooperative boss encounters and progression in the tower.
+- Distinctive characters, strong ability identities and team interactions.
+- A recognizable watercolor visual identity that differentiates the game from other multiplayer titles.
+
+Preserve the Western medieval, Arthurian, and watercolor identity. Reaching an international market does not require changing the game's cultural setting or artistic direction.
+
+### Recommendations for Godot and the Steam release
+
+- Prioritize Simplified Chinese as the first additional localization after English.
+- Build localization support into Godot from the beginning: separate translation strings from gameplay logic, avoid hard-coded player-facing text, and use fonts supporting Chinese characters. Test the manuscript-style UI for legibility and layout in Chinese.
+- Localize the Steam store page, trailers' captions, menus, HUD, ability descriptions, tutorials, and important gameplay feedback. Keep Steam language-support declarations accurate.
+- Have a native Chinese speaker review translations, especially Arthurian names, religious terminology, combat mechanics and tone. Use consistent terminology across the game.
+- Test multiplayer connectivity, latency and reconciliation with Asian players; evaluate regional server placement when the online population and hosting needs justify it.
+- Explore Bilibili, Chinese gaming communities, relevant creators and localized playtest recruitment for promotion. Validate audience interest through wishlists, feedback and playtests before expanding marketing expenditure.
+- Treat localization for international Steam users and distribution through the separate Steam China storefront as distinct decisions; evaluate the relevant distribution and compliance requirements before pursuing a mainland-specific release.
+
+Sources: the Valve survey and reported presentation above, Newzoo's 2026 analysis, and [Steamworks localization guidance](https://partner.steamgames.com/doc/store/localization).
+
+**Recommendation:** Design for an international audience from the beginning, rather than retrofitting localization shortly before release. This is a planning recommendation; no localization or distribution work is approved by this note alone.
 
 ## Overall verdict
 

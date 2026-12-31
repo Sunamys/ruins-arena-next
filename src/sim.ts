@@ -226,19 +226,19 @@ export const DAWN = { /** What is left of her speed after each step while it hol
 
 /** How a blade of wind off Arthur's sword lies as it flies (0 is level, above 0 its right end is higher), and half its length. In order: falling from his right, falling from his left, level, upright, and the two great ones of a charged blow, upright and level. */
 export const CUTS = [{ tilt: 0.75, len: 34 }, { tilt: -0.75, len: 34 }, { tilt: 0, len: 42 }, { tilt: Math.PI / 2, len: 48 }, { tilt: Math.PI / 2, len: 62 }, { tilt: 0, len: 62 }];
-/** Every blow of Arthur's throws a blade of wind as the cut ends, the owner's design in place of a shot of his own. It goes `range` far through everyone, and does `dmg` for a quick blow, `last` for the end of a chain and in the air, and `heavy`, up to `full` more, for a charged one. With Excalibur's light drawn no blow throws any, the owner's wish, but two: the charged one throws Double-edged Faith, and the gale cut in the air a golden blade (`alt` on the shot), wider and harder.
+/** Every blow of Arthur's throws a blade of wind as the cut ends, the owner's design in place of a shot of his own. It goes `range` far through everyone, and does `dmg` for a quick blow, `last` for the end of a chain and in the air, and `heavy`, up to `full` more, for a charged one. With Excalibur's light drawn every blow throws the golden arc of its own stroke instead (`alt` on the shot; the owner, 31 December 2026), but for the charged one, which throws Double-edged Faith.
  *  Whoever the sword itself touches is spared the wind, unless it was with the very `tip`: that many units at the end of its reach, and no nearer at any moment of the blow. Then they take both, but only from the first of a run of quick blows (`spree`), so that spacing is rewarded and mashing is not. */
-export const WIND = { dmg: 40 * HARM, last: 48 * HARM, heavy: 56 * HARM, full: 34 * HARM, range: 560, speed: 1150, tip: 14, /** How much wider the golden one is. */ gold: 1.25 };
+export const WIND = { dmg: 40 * HARM, last: 48 * HARM, heavy: 56 * HARM, full: 34 * HARM, range: 560, speed: 1150, tip: 14, /** Half the length of the golden arc, about that of the stroke his sword leaves. */ gold: 124 };
 /** Arthur's charged blow with the light drawn throws Double-edged Faith in place of wind. */
 export const faithful = (m: NonNullable<Unit['melee']>) => m.kind === 'heavy' && !!m.lit && !m.art;
 /** Which blade of wind (`CUTS`) this blow throws, or -1 for none. */
 export const windOf = (u: Unit): number => {
-  const m = u.melee; if (!m || u.cls !== 'orc') return -1; if (faithful(m)) return 4; if (m.sky && m.way === 'n') return 2; if (m.lit || (m.art && u.blade > 0)) return -1; if (m.art) return m.art === 'crit' || m.art === 'counter' ? -1 : 3; if (heft(u)) return u.jab === 2 ? 3 : 2;
+  const m = u.melee; if (!m || u.cls !== 'orc') return -1; if (faithful(m)) return 4; if (m.sky && m.way === 'n') return 2; /* Pendragon and the chain ahead are level sweeps with the light. */ if (m.lit && !m.way && !m.art) return 2; if (m.art) return m.art === 'crit' || m.art === 'counter' ? -1 : 3; if (heft(u)) return u.jab === 2 ? 3 : 2;
   if (m.kind === 'heavy') return 5; if (m.sky) return 3;
   if (m.way === 's') return u.jab === 2 ? 3 : (m.side ?? 1) < 0 ? 0 : 1; return m.way === 'n' ? u.jab : 0;
 };
 /** Half the length of a flying slash. */
-export const cutSize = (s: { cut?: number; alt?: boolean }) => CUTS[s.cut ?? 0]!.len * (s.alt ? WIND.gold : 1);
+export const cutSize = (s: { cut?: number; alt?: boolean }) => s.alt ? WIND.gold : CUTS[s.cut ?? 0]!.len;
 /** Mary's 1, Tongues of Fire, the owner's choice (31 December 2026), after Acts 2:3: tongues as of fire part and come to rest on each of those gathered. A flame goes from her hand to every friend within `r` (12 m, over stones too, at any height), and their next `hits` hits set whoever they strike alight; with no friend near she keeps it, with `alone` hits. It goes out after `t`. Each such hit adds `add` seconds of burning, up to `top`, at `bite` a second. Blows and shots a block stops spend nothing. All numbers are ours. */
 export const TONGUES = { r: 480, hits: 3, alone: 5, t: 10, add: 2, top: 6, bite: 14 * HARM };
 /** Double-edged Faith: a standing blade that goes straight across the map and cuts friends as well as enemies (only enemies are slowed). No block stops it. `thin` to either side and as high as anyone can be. */
@@ -745,7 +745,7 @@ export class Match {
   private gust(u: Unit, i: Input) {
     const m = u.melee!, n = windOf(u); if (n < 0) return; const p = m.power ?? 0, [look, slope] = !u.bot && i.gust ? i.gust : [u.aim, u.tilt], was = u.aim, tilt = u.tilt, aside = m.way === 's', /* A cut off to a side sends its wind the way the sword goes, from before him, and not at the crosshair: the owner found the two misaligned. */ aim = aside ? (m.sky ? look : m.dir!) + veer(m) : look;
     if (faithful(m)) { /* Out of himself, as Mary's is, and not from beside him like the wind: it is a pillar, and from there it seemed to come out of the middle of the screen. */ this.faith(u, u.x, u.y, aim, [...m.hit]); this.events.push({ type: 'shot', id: u.id, x: u.x + Math.cos(aim) * 34, y: u.y + Math.sin(aim) * 34, aim, cut: n }); return; }
-    u.aim = aim; u.tilt = Math.max(-STEEP, Math.min(STEEP, slope)); this.shoot(u, 'slash', 0, WIND.speed, WIND.range * (1 + 0.4 * p) * (blowOf(u)?.far ?? 1), this.breeze(u), 0, !!m.lit); u.aim = was; u.tilt = tilt;
+    u.aim = aim; u.tilt = Math.max(-STEEP, Math.min(STEEP, slope)); this.shoot(u, 'slash', 0, WIND.speed, WIND.range * (1 + 0.4 * p) * (blowOf(u)?.far ?? 1), this.breeze(u), 0, !!m.lit || (!!m.art && u.blade > 0)); u.aim = was; u.tilt = tilt;
     const s = this.shots[this.shots.length - 1]!; s.cut = n; s.hit = [...m.hit]; /* Bots aim from the middle of the body, people through the crosshair. */ if (aside) Object.assign(s, { x: u.x, y: u.y, z: muzzle(u) + 14 * SIZE[u.cls] }); else if (!u.bot) Object.assign(s, hilt(u, aim, slope)); this.events.push({ type: 'shot', id: u.id, x: u.x + Math.cos(aim) * 34, y: u.y + Math.sin(aim) * 34, aim, cut: n });
   }
   /** Who the fire would go to now: every friend near her, or herself if there is none. */
@@ -1150,7 +1150,7 @@ export class Match {
   private meets(s: Shot, o: Unit, dx: number, dy: number, max: number, size: number) {
     if (s.kind === 'rime') return through(s.x, s.y, 0, dx, dy, 0, max, o, R + size, -1e4, 1e4);
     const r = (s.kind === 'gun' || s.kind === 'slash' || s.kind === 'star') && o.safe <= 0 && !weakSide(o, { x: o.x - dx * 100, y: o.y - dy * 100 }) ? great(o) : 0; if (r && (dist(s, o) > r || s.z > o.z + GREAT.up)) { const t = through(s.x, s.y, s.z, dx, dy, s.sl, max, o, r, o.z - GREAT.down, o.z + GREAT.up); return t >= 0 && sees(o, { x: s.x + dx * t, y: s.y + dy * t, z: s.z + s.sl * t - 44 }) ? t : -1; }
-    if (s.kind === 'slash') { /* A line, not a ball: it is felt for at five places along its length. */ const l = cutSize(s) - 4, q = CUTS[s.cut ?? 0]!.tilt; let t = -1; for (let k = -2; k <= 2; k++) { const w = l * k / 2 * Math.cos(q), at = strikes(s.x - dy * w, s.y + dx * w, s.z + l * k / 2 * Math.sin(q), dx, dy, s.sl, max, o, 4); if (at >= 0 && (t < 0 || at < t)) t = at; } return t; }
+    if (s.kind === 'slash') { /* A line, not a ball: it is felt for at five places along its length, nine for the golden arc, so that nobody fits between them. */ const l = cutSize(s) - 4, q = CUTS[s.cut ?? 0]!.tilt, n = s.alt ? 4 : 2; let t = -1; for (let k = -n; k <= n; k++) { const w = l * k / n * Math.cos(q), at = strikes(s.x - dy * w, s.y + dx * w, s.z + l * k / n * Math.sin(q), dx, dy, s.sl, max, o, 4); if (at >= 0 && (t < 0 || at < t)) t = at; } return t; }
     return strikes(s.x, s.y, s.z, dx, dy, s.sl, max, o, size);
   }
   private stepShots() {
