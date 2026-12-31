@@ -226,7 +226,7 @@ export class Motion {
     else if (u.flung > 0) { act = K.thrown; at = compass; }
     else if (u.trip > 0.22) { act = K.down; at = 20 + 20 * Math.sin(this.time * 1.6); quick = 0.24; }
     else if (able || chop) act = null;
-    else if (helpless) { act = u.air ? K.thrown : K.daze; at = u.air ? compass : S.act === K.daze ? S.frame + dt * FPS : 0; if (act === K.daze && at >= 114) at -= 100; quick = 0.14; }
+    else if (helpless) { act = u.air ? K.thrown : K.daze; at = u.air ? compass : S.act === K.daze ? S.frame + dt * FPS : 0; if (act === K.daze && at >= 114) at -= 100; quick = 0.24; }
     else if (u.pOn || u.block > 0 && (u.perf > 0 || u.drop > 0)) { act = K.block; at = S.act === K.block ? S.frame + dt * FPS : 0; if (at >= 60) at = 10 + (at - 60); quick = 0.08; own = u.air ? 0.35 : w.still; }
     else if (u.wave > 0) { act = K.skid; at = compass; quick = 0.06; }
     else if (u.slide > 0) { act = K.slide; at = compass; }
