@@ -6,7 +6,7 @@ import { DEEDS, type Foe } from './green.ts';
 import { Brain } from './bots.ts';
 
 /** Raise this whenever messages or rules change, so an old page cannot join a new one. */
-export const PROTO = 110;
+export const PROTO = 111;
 /** Steps between snapshots (20 a second), and how many recent inputs each packet repeats in case earlier ones were lost. */
 export const EVERY = 3, REPEAT = 5;
 const CLS: Cls[] = ['orc', 'elf', 'human'], SLOT: Slot[] = ['q', 'e', 'r', 'c'], SHOT: Shot['kind'][] = ['gun', 'rime', 'venom', 'star', 'wave', 'slash'], PHASE = ['wind', 'strike', 'rec'] as const;
@@ -35,7 +35,7 @@ const FULL = ['spun', 'hp', 'tilt', 'x', 'y', 'z', 'vx', 'vy', 'vz', 'aim'] as c
 const ART = ['staff', 'counter', 'crit', 'under', 'rise'] as const;
 const TIMES = ['squat', 'land', 'perf', 'rest', 'drop', 'rearm', 'ice', 'skim', 'wave', 'ride', 'off', 'after', 'broken', 'knees', 'ward', 'calm', 'respawn', 'safe', 'gcd', 'hold', 'jabT', 'want', 'block', 'pT', 'stam', 'flow', 'slide', 'stun', 'root', 'slow', 'hex', 'volley', 'sleep', 'stealth', 'trip', 'ultT', 'rush', 'dashT', 'airT', 'venom', 'bleed', 'bleedN', 'drT', 'reload', 'fireCd', 'rushDir', 'flung', 'spin', 'claim', 'blade', 'held', 'grab', 'spree', 'spring', 'blown', 'again', 'riposte', 'fool', 'burn', 'flame', 'lift'] as const;
 const WISPS = ['x', 'y', 'vx', 'vy', 'gx', 'gy', 't', 'think', 'dir', 'calm'] as const;
-const FOES = ['t', 'poise', 'wait', 'rest', 'owes', 'mx', 'my', 'dir', 'hit'] as const;
+const FOES = ['t', 'poise', 'hold', 'wait', 'rest', 'owes', 'mx', 'my', 'dir', 'hit'] as const;
 const CLIMB = ['z1', 't', 'x0', 'y0', 'z0', 'x1', 'y1', 'cut'] as const;
 function putUnit(o: Out, u: Unit) {
   for (const k of FULL) o.f32(u[k]); o.u16(BITS.reduce((b, k, n) => b | (u[k] ? 1 << n : 0), 0)); for (const k of SMALL) o.i8(u[k]); for (const k of POINTS) o.fix(u[k], 50); for (const k of TIMES) o.fix(u[k], 1000); for (const k of CD) o.fix(u.cd[k], 1000);

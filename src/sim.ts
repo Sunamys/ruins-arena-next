@@ -94,7 +94,7 @@ export const slabTop = (f: { t: number }) => SLAB.top * Math.max(0, Math.min(1 -
 /** What a fighter is. */
 export const def = (u: { cls: Cls; foe?: Foe | null }): ClassDef => u.foe ? knightDef(u.foe.men, CLASSES.orc) : CLASSES[u.cls];
 /** Picking up a friend in the Green Knight's fight: how near, how long the first time and how much longer after every further fall, what share of their health they get up with, how long that takes them, how fast it is lost again when nobody is there, and until when one may still change class at once. The numbers are ours. */
-export const LIFT = { near: 72, time: 2.5, more: 1, most: 6, hp: 0.5, up: 0.9, fade: 0.5, dress: 4 };
+export const LIFT = { near: 72, time: 3, more: 1.5, most: 8, hp: 0.4, up: 0.9, fade: 0.5, dress: 4 };
 /** With both hands free: not striking, shooting, casting or blocking. */ const idles = (u: Unit) => !u.melee && !u.cast && !u.climb && !u.air && !u.pOn && u.block <= 0 && u.fireCd <= 0 && u.volley <= 0 && u.hold <= 0 && u.rush <= 0 && u.claim <= 0;
 /** How much further out from his middle the Green Knight can be struck than people can. */ const broadth = (o: Unit) => o.foe ? FOE.girth - R : 0;
 
