@@ -11,9 +11,10 @@
   - **Keep it clear of a real slander** (the owner agreed): a secret group behind wars and money is the plot of the *Protocols of the Elders of Zion*, a forged antisemitic text (https://encyclopedia.ushmm.org/content/en/article/protocols-of-the-elders-of-zion). So nothing Jewish about them in sign, name, face or dress, no banker caricatures, and care because Lilith and Mary come from Jewish and biblical stories: Lilith is not one of them, Mary only as below, on the good side. The usurpers belong to no people and no faith.
   - **What they want** (the owner, 31 December 2026): reality is controlled by the collective conscious, so they try to control how the world perceives reality, in order to create it that way.
   - The tabletop game *Mage: The Ascension* has the same premise (shared belief makes reality, and the Technocracy steers it: https://whitewolf.fandom.com/wiki/Technocratic_Union_(MTAs)). Ours must differ: old, quiet and legendary, no war of mages against science.
-  - Offered, not decided: elves are rare because people were made to stop believing in them; Arthur is strong because everyone knows his legend; Mary hides because she remembers what truly happened.
+  - Offered, not decided: Arthur is strong because everyone knows his legend; Mary hides because she remembers what truly happened.
   - **Maybe Mary is a Wheelwright who opposes the others, or the real one, meant to spread love, whose idea was usurped** (the owner, 31 December 2026). It fits what happened to her: Pope Gregory I merged her with a sinful woman around 591, the West believed it, and Rome undid it only in 1969. Players are still never told who she is.
   - **The true Wheelwrights are shown through biblically accurate angels** (the owner, the same day). **They are people, like Mary, who serve the angels**, and there is more than one. Real sources: the ophanim, wheels within wheels with rims full of eyes (Ezekiel 1:15-21); the living creatures with four faces and four wings (Ezekiel 1; called cherubim in chapter 10); the seraphim with six wings (Isaiah 6:2). Ezekiel does not call the wheels angels, later writings such as 1 Enoch do (https://en.wikipedia.org/wiki/Ophanim). Painted in the game's watercolor, gold and pearl light, awe and not horror, never explained to players. Suggest where they appear and wait for a yes.
+  - **Elves were among the true Wheelwrights** (the owner said yes, 31 December 2026). Offered with it and not yet said outright: the usurpers made the world stop believing in them, which is why they are so few.
   - Mary's Final Dawn already has wheels within wheels (Ezekiel, `mary.md`): hers would be the true wheels, and the usurpers' a copy. Keep the two different at a glance.
   - Offered, not decided: a small plain wheel as their sign, after Fortune's wheel (Arthur dreams of it in the *Alliterative Morte Arthure*, about 1400); many worlds as the reason why these fighters meet, and why there can be several Liliths in a match.
 - **The Grail may be a placeholder for now** (the owner, 31 December 2026): build no lore, place or name on it until they say it stays. The match keeps it as it is. Of the example names below, Grailsick and Sangreal hang on it.
@@ -27,7 +28,7 @@
 ## Open, for the owner
 
 - Where players find the lore (boss trophies, places in the tower, a page of the book).
-- Why there are so few elves, and where the others are. Offered: they were among the true Wheelwrights, and the usurpers made the world stop believing in them.
+- Where the other elves are, and whether Lilith knows what her people were. Offered: she does not, and Mary does and has not told her.
 - A match can have several Liliths in it: whether the story takes any notice of that.
 
 ## A new name for the game (31 December 2026; not chosen, the lore comes first)
