@@ -93,7 +93,7 @@ export const SMASH = { time: 1, lunge: 155, speed: 320, rec: 0.55, /** All the r
 export const LAUNCH = { quick: 1.8, ease: 0.1, time: 0.25 };
 /** Seconds an air attack leaves its owner open for on coming down in the middle of it, as in Ultimate. Once its blow is over, landing costs nothing. */
 export const LANDING = { n: 6 / 60, s: 10 / 60 };
-/** What an air attack is worth out of a short hop: Ultimate's number. It counts for the plain ones, which are Arthur's rose and Crown cut. */
+/** What an air attack is worth out of a short hop: Ultimate's number. It counts for the plain ones, which are Arthur's gale cut and Crown cut. */
 export const SHORT = 0.85;
 /** How long a swing leaves its owner open, hit or miss. */
 /** Arthur's three quick blows straight ahead without Excalibur's light (`tools/anim/arthur_king.py` has where each comes from): a wide level cut from his right, one back from his left, and Excalibur in both hands straight down, narrow, slow and the hardest. He winds up longer than others do, each swing runs on into the next, and `push` is how far it drives people. `arc` is how far round it reaches. `next` is all the recovery of one that landed and leads on. What he does over time is what it was. The movements are made in Blender to these times. */
@@ -164,10 +164,10 @@ export const AERIAL = {
   elf: { name: 'Flying kick', text: 'Kick through the air where you look, then spring off whoever you hit to do it again.', wind: 0.09, len: 0.34, rec: 0.16, dmg: 44 * HARM, r: 44, below: 70, speed: 880, lift: 330, up: rise(73), steepest: 1.2, push: 380 },
   human: { name: 'Seraph', text: 'Fly on wings of light, hurting enemies and healing friends you pass through. Hold to keep flying.', wind: 0.1, len: 0.5, rec: 0.2, dmg: 34 * HARM, r: 58, below: 95, push: 60, heal: 22, again: 0.9, up: 200, climb: 215, speed: 430, dive: 330, sink: 60, keen: 3.4, time: 1.8 },
 } as const;
-/** Arthur's quick blows by direction, an idea from Smash Bros. that the owner is trying on him alone. Forward (`f`) is the blow he always had: the chain of three on the ground, Pendragon in the air. Forward and to a side (`s`) goes along that diagonal: on the ground a falling cut, a rising one and a Crown cut that throws people up (`side`), each on a step of its own, and in the air the Crown cut. Everything else, back and no direction included, is neutral (`n`): the little wheels on the ground, one after the other, and the rose in the air, his quickest.
+/** Arthur's quick blows by direction, an idea from Smash Bros. that the owner is trying on him alone. Forward (`f`) is the blow he always had: the chain of three on the ground, Pendragon in the air. Forward and to a side (`s`) goes along that diagonal: on the ground a falling cut, a rising one and a Crown cut that throws people up (`side`), each on a step of its own, and in the air the Crown cut. Everything else, back and no direction included, is neutral (`n`): the little wheels on the ground, one after the other, and the gale cut in the air, his quickest, which is there to be thrown from afar.
  *  `reach` and `arc` say how far a blow hits and how wide. `go` is how fast it carries him (in the air, at least), `push` throws people away and `lift` up. */
 export type Way = 'n' | 's';
-export interface Blow { name: string; text: string; wind: number; len: number; rec: number; dmg: number; reach: number; arc: number; go?: number; push: number; lift?: number }
+export interface Blow { name: string; text: string; wind: number; len: number; rec: number; dmg: number; reach: number; arc: number; go?: number; push: number; lift?: number; /** How many times as far its wind flies. */ far?: number }
 export const WAYS: { ground: Blow[]; side: Blow[]; air: Record<Way, Blow> } = {
   side: [
     { name: 'Falling cut', text: 'Step to that side with three slanting cuts. The last throws people up.', wind: 0.17, len: 0.12, rec: 0.28, dmg: 42 * HARM, reach: 107, arc: 1.05, go: 680, push: 110 },
@@ -178,7 +178,7 @@ export const WAYS: { ground: Blow[]; side: Blow[]; air: Record<Way, Blow> } = {
     { name: 'The second wheel', text: '', wind: 0.17, len: 0.13, rec: 0.22, dmg: 38 * HARM, reach: 102, arc: 1.25, push: 60 },
     { name: 'The full turn', text: '', wind: 0.15, len: 0.2, rec: 0.32, dmg: 48 * HARM, reach: 109, arc: Math.PI, push: 260, lift: rise(7.5) }],
   air: {
-    n: { name: 'The rose', text: 'A quick cut all round you.', wind: 0.07, len: 0.16, rec: 0.18, dmg: 40 * HARM, reach: 93, arc: Math.PI, push: 130 },
+    /** His shot from the air, with Excalibur's light too: the wind of the others, but further. */ n: { name: 'Gale cut', text: 'A quick level cut that sends a blade of wind far ahead.', wind: 0.1, len: 0.1, rec: 0.2, dmg: 40 * HARM, reach: 98, arc: 1.25, push: 130, far: 1.25 },
     s: { name: 'Crown cut', text: 'Cut down from overhead the way you are moving.', wind: 0.12, len: 0.14, rec: 0.25, dmg: 48 * HARM, reach: 116, arc: 1.05, push: 280, lift: rise(10) } },
 };
 /** The blow by direction Arthur is in the middle of, if it is one. */
@@ -198,19 +198,19 @@ export const DAWN = { /** What is left of her speed after each step while it hol
 
 /** How a blade of wind off Arthur's sword lies as it flies (0 is level, above 0 its right end is higher), and half its length. In order: falling from his right, falling from his left, level, upright, and the two great ones of a charged blow, upright and level. */
 export const CUTS = [{ tilt: 0.75, len: 34 }, { tilt: -0.75, len: 34 }, { tilt: 0, len: 42 }, { tilt: Math.PI / 2, len: 48 }, { tilt: Math.PI / 2, len: 62 }, { tilt: 0, len: 62 }];
-/** Every blow of Arthur's but a full spin throws a blade of wind as the cut ends, the owner's design in place of a shot of his own. It goes `range` far through everyone, and does `dmg` for a quick blow, `last` for the end of a chain and in the air, and `heavy`, up to `full` more, for a charged one. With Excalibur's light drawn no blow throws any, the owner's wish: only the charged one throws something, Double-edged Faith.
+/** Every blow of Arthur's but a full spin throws a blade of wind as the cut ends, the owner's design in place of a shot of his own. It goes `range` far through everyone, and does `dmg` for a quick blow, `last` for the end of a chain and in the air, and `heavy`, up to `full` more, for a charged one. With Excalibur's light drawn no blow throws any, the owner's wish, but two: the charged one throws Double-edged Faith, and the gale cut in the air a golden blade (`alt` on the shot), wider and harder.
  *  Whoever the sword itself touches is spared the wind, unless it was with the very `tip`: that many units at the end of its reach, and no nearer at any moment of the blow. Then they take both, but only from the first of a run of quick blows (`spree`), so that spacing is rewarded and mashing is not. */
-export const WIND = { dmg: 40 * HARM, last: 48 * HARM, heavy: 56 * HARM, full: 34 * HARM, range: 560, speed: 1150, tip: 14 };
+export const WIND = { dmg: 40 * HARM, last: 48 * HARM, heavy: 56 * HARM, full: 34 * HARM, range: 560, speed: 1150, tip: 14, /** How much wider the golden one is. */ gold: 1.25 };
 /** Arthur's charged blow with the light drawn throws Double-edged Faith in place of wind. */
 export const faithful = (m: NonNullable<Unit['melee']>) => m.kind === 'heavy' && !!m.lit && !m.art;
 /** Which blade of wind (`CUTS`) this blow throws, or -1 for none. */
 export const windOf = (u: Unit): number => {
-  const m = u.melee; if (!m || u.cls !== 'orc') return -1; if (faithful(m)) return 4; if (m.lit || (m.art && u.blade > 0)) return -1; if (m.art) return m.art === 'crit' || m.art === 'counter' ? -1 : 3; if (heft(u)) return u.jab === 2 ? 3 : 2; const b = blowOf(u); if (b && b.arc > 3) return -1;
-  if (m.kind === 'heavy') return 5; if (m.sky) return m.way === 'n' ? 2 : 3;
+  const m = u.melee; if (!m || u.cls !== 'orc') return -1; if (faithful(m)) return 4; if (m.sky && m.way === 'n') return 2; if (m.lit || (m.art && u.blade > 0)) return -1; if (m.art) return m.art === 'crit' || m.art === 'counter' ? -1 : 3; if (heft(u)) return u.jab === 2 ? 3 : 2; const b = blowOf(u); if (b && b.arc > 3) return -1;
+  if (m.kind === 'heavy') return 5; if (m.sky) return 3;
   if (m.way === 's') return u.jab === 2 ? 3 : (m.side ?? 1) < 0 ? 0 : 1; return m.way === 'n' ? u.jab : 0;
 };
 /** Half the length of a flying slash. */
-export const cutSize = (s: { cut?: number }) => CUTS[s.cut ?? 0]!.len;
+export const cutSize = (s: { cut?: number; alt?: boolean }) => CUTS[s.cut ?? 0]!.len * (s.alt ? WIND.gold : 1);
 /** Mary's 1, Tongues of Fire, the owner's choice (31 December 2026), after Acts 2:3: tongues as of fire part and come to rest on each of those gathered. A flame goes from her hand to every friend within `r` (12 m, over stones too, at any height), and their next `hits` hits set whoever they strike alight; with no friend near she keeps it, with `alone` hits. It goes out after `t`. Each such hit adds `add` seconds of burning, up to `top`, at `bite` a second. Blows and shots a block stops spend nothing. All numbers are ours. */
 export const TONGUES = { r: 480, hits: 3, alone: 5, t: 10, add: 2, top: 6, bite: 14 * HARM };
 /** Double-edged Faith: a standing blade that goes straight across the map and cuts friends as well as enemies (only enemies are slowed). No block stops it. `thin` to either side and as high as anyone can be. */
@@ -352,7 +352,7 @@ export interface Unit {
     
   venom: number; venomBy: number; /** On fire, and by whose doing. */ burn: number; burnBy: number; /** Tongues of Fire: how long the flame over them lasts, and how many hits it still sets alight. */ flame: number; flames: number; /** Whose Final Dawn is burning on their block, or -1. */ searBy: number; /** Seconds of bleeding left, the share of full health the whole wound costs, and whose it is. */ bleed: number; bleedN: number; bleedBy: number; /** Bleeding from Arthur's air attack, which cuts healing. */ deep: boolean; drN: number; drT: number; ammo: number; reload: number; fireCd: number; /** For the scores: health given back to friends and to oneself by abilities, and damage the raised block took. */ healed: number; barred: number; k: number; d: number; prev: Input;
 }
-export interface Shot { x: number; y: number; z: number; sl: number; vx: number; vy: number; left: number; dmg: number; team: number; by: number; kind: 'gun' | /** Thrown by a cut of Arthur's (`CUTS`). */ 'slash' | 'rime' | 'venom' | 'star' | /** A blade of light off Excalibur; `alt` marks the great one. */ 'wave'; hit: number[]; /** Also the last bolt of Starfall, which breaks blocks. */ alt?: boolean; /** Which cut threw it. */ cut?: number }
+export interface Shot { x: number; y: number; z: number; sl: number; vx: number; vy: number; left: number; dmg: number; team: number; by: number; kind: 'gun' | /** Thrown by a cut of Arthur's (`CUTS`). */ 'slash' | 'rime' | 'venom' | 'star' | /** A blade of light off Excalibur; `alt` marks the great one. */ 'wave'; hit: number[]; /** Also the last bolt of Starfall, which breaks blocks, and a slash thrown with Excalibur's light. */ alt?: boolean; /** Which cut threw it. */ cut?: number }
 export interface Field { kind: /** The ring of Final Dawn: `r` is how far it has come, `a` how fast it sinks or drops (0 to 1), `hit` a bit for everyone it has already met. */ 'dawn' | /** The stone Excalibur stands in. */ 'slab' | /** The Lady's pool. `hit` has a bit for everyone she has already taken, and `CLOSED` once her hand has closed the first time. */ 'lake'; /** Which way a slab is turned. */ a?: number; x: number; y: number; z: number; r: number; t: number; team: number; by: number; arm: number; hit?: number }
 /** Where the wisp is and is heading; the place it means to visit, for `t` more seconds; and the side gaining more from it, which cannot change again for `calm` seconds. */
 export interface Wisp { x: number; y: number; vx: number; vy: number; gx: number; gy: number; t: number; think: number; dir: number; owner: number; calm: number }
@@ -690,7 +690,7 @@ export class Match {
   private gust(u: Unit, i: Input) {
     const m = u.melee!, n = windOf(u); if (n < 0) return; const p = m.power ?? 0, [aim, slope] = !u.bot && i.gust ? i.gust : [u.aim, u.tilt], was = u.aim, tilt = u.tilt;
     if (faithful(m)) { /* Out of himself, as Mary's is, and not from beside him like the wind: it is a pillar, and from there it seemed to come out of the middle of the screen. */ this.faith(u, u.x, u.y, aim, [...m.hit]); this.events.push({ type: 'shot', id: u.id, x: u.x + Math.cos(aim) * 34, y: u.y + Math.sin(aim) * 34, aim, cut: n }); return; }
-    u.aim = aim; u.tilt = Math.max(-STEEP, Math.min(STEEP, slope)); this.shoot(u, 'slash', 0, WIND.speed, WIND.range * (1 + 0.4 * p), this.breeze(u)); u.aim = was; u.tilt = tilt;
+    u.aim = aim; u.tilt = Math.max(-STEEP, Math.min(STEEP, slope)); this.shoot(u, 'slash', 0, WIND.speed, WIND.range * (1 + 0.4 * p) * (blowOf(u)?.far ?? 1), this.breeze(u), 0, !!m.lit); u.aim = was; u.tilt = tilt;
     const s = this.shots[this.shots.length - 1]!; s.cut = n; s.hit = [...m.hit]; /* Bots aim from the middle of the body, people through the crosshair. */ if (!u.bot) Object.assign(s, hilt(u, aim, slope)); this.events.push({ type: 'shot', id: u.id, x: u.x + Math.cos(aim) * 34, y: u.y + Math.sin(aim) * 34, aim, cut: n });
   }
   /** Who the fire would go to now: every friend near her, or herself if there is none. */
@@ -701,7 +701,7 @@ export class Match {
   /** Double-edged Faith, which comes off Excalibur. */
   private faith(u: Unit, x: number, y: number, aim: number, hit: number[] = []) { this.shots.push({ x, y, z: muzzle(u), sl: 0, vx: Math.cos(aim) * FAITH.speed, vy: Math.sin(aim) * FAITH.speed, left: FAITH.range, dmg: FAITH.dmg, team: u.team, by: u.id, kind: 'rime', hit }); }
   /** What the wind of this blow does to somebody close. */
-  private breeze(u: Unit) { const m = u.melee!; return m.kind === 'heavy' ? WIND.heavy + WIND.full * (m.power ?? 0) : m.sky || u.jab === MELEE.chain - 1 ? WIND.last : WIND.dmg; }
+  private breeze(u: Unit) { const m = u.melee!; return m.kind === 'heavy' ? WIND.heavy + WIND.full * (m.power ?? 0) : (m.sky ? m.way !== 'n' || m.lit : u.jab === MELEE.chain - 1) ? WIND.last : WIND.dmg; }
   /** The sword has just struck `o`. If only its tip reaches them, all through the blow, the wind breaks on them as well. `long` is its whole reach, their body included. */
   private tip(u: Unit, o: Unit, long: number) {
     const m = u.melee; if (!m || m.worn || windOf(u) < 0 || !o.alive || o.safe > 0) return; const left = Math.max(0, (m.len ?? 0) - m.t), v = m.v ?? 0, a = (m.dir ?? u.aim) + veer(m), dx = m.v ? Math.cos(a) * v : u.vx, dy = m.v ? Math.sin(a) * v : u.vy;
