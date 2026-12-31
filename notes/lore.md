@@ -7,9 +7,9 @@
 - **The lore is to be styled like Dark Souls 3.** That game tells little outright: players piece it together from item descriptions, places and what people hint at.
 - **Some things are exceptions and more in your face, King Arthur above all.** His legend can be shown and named openly.
 - **Elves are exceedingly rare to see, as in Frieren.** **Lilith is one of a few, not the last** (the owner's answer, the same day). So do not add another elf, or a crowd or town of them, without asking the owner.
-- **Maybe a hidden group behind everything** ("I think I might want"): unknown to the world, it plans the rise and fall of civilizations, wars, and economic stability or instability, perhaps across many worlds. "Maybe" called Transnational Capital, which is a real term from the study of the world economy.
-  - **Keep it clear of a real slander** (Claude's advice, told to the owner): a secret group behind wars and money is the plot of the *Protocols of the Elders of Zion*, a forged antisemitic text (https://encyclopedia.ushmm.org/content/en/article/protocols-of-the-elders-of-zion). So nothing Jewish about them in sign, name, face or dress, no banker caricatures, and care because Lilith and Mary come from Jewish and biblical stories: neither is to be one of them.
-  - Offered, not decided: Fortune's wheel as their sign (Arthur dreams of it in the *Alliterative Morte Arthure*, about 1400); many worlds as the reason why these fighters meet, and why there can be several Liliths in a match; an in-world name beside the modern one.
+- **Maybe a hidden group behind everything** ("I think I might want"): unknown to the world, it plans the rise and fall of civilizations, wars, and economic stability or instability, perhaps across many worlds. **They have two names** (the owner likes this): an old one that people in this world whisper, not found yet, and a modern one found only once, where it cannot belong, perhaps Transnational Capital (a real term from the study of the world economy).
+  - **Keep it clear of a real slander** (the owner agreed): a secret group behind wars and money is the plot of the *Protocols of the Elders of Zion*, a forged antisemitic text (https://encyclopedia.ushmm.org/content/en/article/protocols-of-the-elders-of-zion). So nothing Jewish about them in sign, name, face or dress, no banker caricatures, and care because Lilith and Mary come from Jewish and biblical stories: neither is to be one of them.
+  - Offered, not decided: Fortune's wheel as their sign (Arthur dreams of it in the *Alliterative Morte Arthure*, about 1400); many worlds as the reason why these fighters meet, and why there can be several Liliths in a match.
 
 ## Already settled elsewhere, and part of it
 
@@ -19,6 +19,7 @@
 
 ## Open, for the owner
 
+- The hidden group's old name, and what they want.
 - Where players find the lore (boss trophies, places in the tower, a page of the book).
 - Why there are so few elves, and where the others are.
 - A match can have several Liliths in it: whether the story takes any notice of that.
