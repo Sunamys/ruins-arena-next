@@ -30,13 +30,13 @@ export function knots(cls: Cls, x: number, y: number, z: number): [knot: number,
 interface Rod { a: T.Vector3; b: T.Vector3; r: number }
 /** What the cloth feels in one step, seen from its wearer (x ahead, y up, z to the right), in their own measure. */
 export interface Weather { /** How far back a skirt under it reaches (`Skirt.back`). */ skirt?: Float64Array; /** How far they have turned and tipped over since the last step. */ turned: number; tipped: number; /** How they and the air move over the ground. */ vx: number; vy: number; vz: number; wx: number; wz: number; /** The way down. */ gx: number; gy: number; /** 1 for a strong gust. */ gust: number; /** Whether there is ground at their feet. */ ground: boolean; /** Whether they fly head first, so that it streams out behind and above them. */ prone?: boolean; time: number }
-const G = 1000, FAST = 2400;
+const G = 1000, FAST = 2400, /** How many times its length a thread down the cloth is ever pulled. */ MOST = 1.6;
 /** Heavy red wool for Arthur and Mary, silk for a cloak of Lilith's: how hard the air takes hold of it, how much it resists a fold and a pull askew (smaller is stiffer), and how soon its own rubbing stills it. `off` and `thick` are how far it stays from the body, at the collar and at the hem. */
 const STUFF = { orc: { air: 2, bend: 0.0022, askew: 0.0003, rub: 13, gust: 3.4, off: 1, thick: 2.2 }, elf: { air: 2.7, bend: 0.0042, askew: 0.0006, rub: 9, gust: 2, off: 1.6, thick: 3 }, human: { air: 2, bend: 0.0022, askew: 0.0003, rub: 13, gust: 3.4, off: 0.8, thick: 1.6 } };
 export class Cloth {
   /** Where each knot is and how fast it moves over the ground. */ at = new Float64Array(KNOTS * 3); v = new Float64Array(KNOTS * 3);
   private was = new Float64Array(KNOTS * 3); private n = new Float64Array(KNOTS * 3); private goal = new Float64Array(KNOTS * 3); private from = new Float64Array(KNOTS * 3);
-  /** The threads: two knots, the length between them and how much they give. */ private a: Uint8Array; private b: Uint8Array; private long: Float64Array; private give: Float64Array; private near: number; /** How far down each knot can be from the collar. */ private tether = new Float64Array(KNOTS);
+  /** The threads: two knots, the length between them and how much they give. */ private a: Uint8Array; private b: Uint8Array; private long: Float64Array; private give: Float64Array; private near: number; /** How far down each knot can be from the collar. */ private tether = new Float64Array(KNOTS); /** How far each knot is from the one above it. */ private down = new Float64Array(KNOTS);
   /** How deep in the body the cut itself lies: his clothes are thinner than what is measured. */ private slack = new Float64Array(KNOTS); private old: Rod[] = []; private rods: Rod[] = []; private hung = false; private rose = 0; private went = { x: 0, z: 0 }; private net: Net; private stuff: (typeof STUFF)[Cls]; private axes: Float64Array;
   private cls: Cls;
   constructor(cls: Cls) {
@@ -45,6 +45,7 @@ export class Cloth {
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const i = r * COLS + c; if (r && c) { tie(i - COLS - 1, i, this.stuff.askew); tie(i - COLS, i - 1, this.stuff.askew); } if (r > 1) tie(i - 2 * COLS, i, this.stuff.bend); if (c > 1) tie(i - 2, i, this.stuff.bend); }
     this.a = Uint8Array.from(a); this.b = Uint8Array.from(b); this.long = Float64Array.from(long); this.give = Float64Array.from(give);
     for (let i = COLS; i < KNOTS; i++) this.tether[i] = this.tether[i - COLS]! + Math.hypot(p[i * 3]! - p[(i - COLS) * 3]!, p[i * 3 + 1]! - p[(i - COLS) * 3 + 1]!, p[i * 3 + 2]! - p[(i - COLS) * 3 + 2]!) * 1.015;
+    for (let i = COLS; i < KNOTS; i++) this.down[i] = Math.hypot(p[i * 3]! - p[(i - COLS) * 3]!, p[i * 3 + 1]! - p[(i - COLS) * 3 + 1]!, p[i * 3 + 2]! - p[(i - COLS) * 3 + 2]!);
     this.axes = new Float64Array(KNOTS * 9); for (let i = 0; i < KNOTS; i++) this.frame(p, i, this.axes, i * 9);
   }
   /** The cloth's own directions at a knot: across, out and down. */
@@ -83,7 +84,8 @@ export class Cloth {
       // What the cloth cannot do: stretch, and go through things.
       for (let e = 0; e < ta.length; e++) { const I = ta[e]!, J = tb[e]!, i = I * 3, j = J * 3, wi = I < COLS ? 0 : 1, wj = J < COLS ? 0 : 1; if (!wj) continue; const dx = p[j]! - p[i]!, dy = p[j + 1]! - p[i + 1]!, dz = p[j + 2]! - p[i + 2]!, l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.001, f = (l - long[e]!) / (l * (wi + wj + give[e]! / hh)); if (wi) { p[i]! += dx * f; p[i + 1]! += dy * f; p[i + 2]! += dz * f; } if (wj) { p[j]! -= dx * f; p[j + 1]! -= dy * f; p[j + 2]! -= dz * f; } }
       for (let i = COLS; i < KNOTS; i++) { const o = i * 3, t = (i % COLS) * 3, most = this.tether[i]!, dx = p[o]! - p[t]!, dy = p[o + 1]! - p[t + 1]!, dz = p[o + 2]! - p[t + 2]!, l = Math.sqrt(dx * dx + dy * dy + dz * dz); if (l > most) { const f = most / l; p[o] = p[t]! + dx * f; p[o + 1] = p[t + 1]! + dy * f; p[o + 2] = p[t + 2]! + dz * f; }
-        const g = held[i]!; if (g > 0) { const f = g * g * 0.5; for (let k = 0; k < 3; k++) p[o + k]! += (from[o + k]! + (goal[o + k]! - from[o + k]!) * now - p[o + k]!) * f; } this.touch(i, w); }
+        const g = held[i]!; if (g > 0) { const f = g * g * 0.5; for (let k = 0; k < 3; k++) p[o + k]! += (from[o + k]! + (goal[o + k]! - from[o + k]!) * now - p[o + k]!) * f; } this.touch(i, w);
+        /* Caught under someone who rolls over, a thread holds and the cloth slips free, before it is pulled out like dough. */ { const u = o - COLS * 3, x = p[o]! - p[u]!, y = p[o + 1]! - p[u + 1]!, z = p[o + 2]! - p[u + 2]!, d = Math.sqrt(x * x + y * y + z * z), most2 = this.down[i]! * MOST; if (d > most2) { const f = most2 / d - 1; p[o]! += x * f; p[o + 1]! += y * f; p[o + 2]! += z * f; was[o]! += x * f; was[o + 1]! += y * f; was[o + 2]! += z * f; } } }
       // What the cloth really did becomes its speed.
       for (let o = COLS * 3; o < KNOTS * 3; o += 3) { v[o] = (p[o]! - was[o]!) / h + w.vx; v[o + 1] = (p[o + 1]! - was[o + 1]!) / h + w.vy; v[o + 2] = (p[o + 2]! - was[o + 2]!) / h + w.vz; }
     }
