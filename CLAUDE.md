@@ -19,6 +19,7 @@ These notes were split up on 31 December 2026, so that a chat reads only what it
 | `notes/making.md` | **before spending any credit** on Meshy or ElevenLabs, and for pictures |
 | `notes/tower.md` | the tower, the Green Knight, anything PvE, the films Excalibur and The Green Knight |
 | `notes/godot.md` | Godot, or anything that would have to be built again there |
+| `notes/assets.md` | where every model, picture, sound and font comes from: **add to it with anything new** |
 | `notes/code.md` | changing code: how it is built, online play, every check script, known gaps |
 
 **Keeping them:** write a new note into the file of its topic and change or remove the note it replaces, in place of adding another beside it. **Keep mainly what the owner likes** (their wish, 31 December 2026): when they turn something down, delete its note, and leave a few words of "no such thing" only where a later chat could easily bring it back. This file stays short: only what every chat needs. `test/notes.test.ts` checks its length and that every file is in the table.
@@ -88,6 +89,6 @@ The owner has never made a game before and asked to be taught along the way (31 
 1. `npx tsc --noEmit`, `npm test` and `npm run build` (small change: as above).
 2. Look at it and measure it with the scripts in `notes/code.md`. You cannot hear sounds, so say so and ask the owner to listen.
 3. Commit and push to `main`. The owner asked for no pull requests.
-4. The web version, https://sunamys.github.io/ruins-arena-next/, deploys itself from `main`. Check that the page is about 16 MB (31 December 2026); about 5 KB means the raw source was published, because the Pages source was set to a branch instead of GitHub Actions.
+4. The web version, https://sunamys.github.io/ruins-arena-next/, deploys itself from `main` once every test has passed there (some minutes); if one fails, the older version stays up. Check that the page is about 16 MB (31 December 2026); about 5 KB means the raw source was published, because the Pages source was set to a branch instead of GitHub Actions.
 5. Update the play link (a private Claude artifact made of the single file `dist/index.html`). It does not follow GitHub by itself.
 6. Update the game note without being asked, and tell the owner what changed. Then copy it to `GAME_NOTE.md` (the owner wants it on GitHub, 31 December 2026): export it as markdown, keep the line at the top, and **leave out every section marked private**, since this repository is public.

@@ -11,6 +11,7 @@ Build first. The browser scripts write to `dist/checks/`.
 - `node tools/online.cjs`: a host and two guests in real browser pages: lobby, teams, joining late, leaving, rematch. With `ffa`: the same for a free for all without cooldowns; `green` and `greenend`: the Green Knight with friends.
 - `node tools/sounds.cjs arthur-gun arthur-lake arthur-excalibur arthur-crash human-light elf-heavy arthur-cue arthur-block arthur-kill arthur-assist`: records sounds and measures them.
 - `node --test test/foley.test.ts`: every sound is whole. `tools/sounds.cjs` records any number of them in one go (about 100 s for 32).
+- `node tools/leaks.cjs`: plays and leaves four matches and counts what stays in the graphics card's memory. Alone, about two minutes. Before 31 December 2026 some 160 paints were left behind each time.
 - `node tools/music.cjs`: records the match music and measures it.
 - `python3 tools/lost.py origin/main --since=<time>`: what merges dropped, since several chats push to `main` at once. The build is the same every time, so the play link is up to date when `sha256sum dist/index.html` of `main` is the one `list_files` gives.
 - `node tools/balance.ts 0 6`: bot matches. Judge fairness between teams on 100, because even 40 once came out 14 to 26 when 100 gave 49 to 51. Run several ranges at once.
@@ -27,6 +28,11 @@ Build first. The browser scripts write to `dist/checks/`.
 - The map is a list of turned boxes, `STONES` in `sim.ts`, mirrored left to right: `put` places one and its reflection. Team 1 is the mirror image of team 0, so anything a bot does to one side (`hand` in `bots.ts`) must flip for team 1, or one team wins more. Bots walk on a 20-unit grid (`CELL`); keep gaps about 70 wide.
 - Lintels make a second floor. Anything that checks distance usually needs to check height too (`level2`, `floorAt`, `roofAt`, `ray`).
 - A raised slab is a `Field` of kind `slab`. `stand` puts it after the map's own stones in `STONES` (the first `FIXED` of them) on every step, so walls, floors, sight and climbing need no special cases. The bots' walking map leaves slabs out; `skirt` steers them round.
+- **Every match has its own stones** (`ground` and `enter` in `Match`; 31 December 2026), so that one server can run several. `STONES`, `FIXED` and the stones that `ray` sees are those of the match entered last. `step`, `decide` and `View.draw` enter it themselves; anything else that asks about stones from outside must call `m.enter()` first. Never keep `STONES` in a variable of your own.
+- **What the host takes from a guest has limits** (`TAKES` in `src/net.ts`): half a second of steps waiting, a share of packets, and a length. Steps over that are put together without losing a key press. After a dead line of more than ten seconds a guest is heard again; before 31 December 2026 they never were.
+- **Angles that go through `fix` must stay within half a turn** (`turn(0, a)`): it holds no more than 32.7.
+- **How finely the picture is painted** (`src/ease.ts`): down after 2.5 s of slow frames, up again after 20 s of good ones, and twice as long after each step up that was too much.
+- What is taken out of the picture for good goes through `scrap` in `src/view.ts`, or it stays in the graphics card's memory.
 - The matches have one map, `STONES` (the Green Knight has his own, see The tower). The owner had the second mode, a demon raid with its own map, bosses and music, removed in 69764ba: it is in the history before that if it is ever wanted back.
 - Ability slots are called `q`, `e`, `r` and `c` in code, but they start on the **1, 2, 3 and 4** keys. Right mouse is melee and R is reload. Players can change every key (`src/keys.ts`), so never write a key name into the page: use `data-k` or `data-ks` and `relabel()` fills it in.
 - `Input.light` is a melee that swings at once. Only bots use it; people tap `melee`.

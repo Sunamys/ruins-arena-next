@@ -9,6 +9,8 @@ import { Brain } from './bots.ts';
 export const PROTO = 116;
 /** Steps between snapshots (20 a second), and how many recent inputs each packet repeats in case earlier ones were lost. */
 export const EVERY = 3, REPEAT = 5;
+/** What the host takes from one guest: at most `queue` steps waiting (half a second), and packets at `rate` a step, with `burst` saved up for when either page has been stuck. A guest sends one a step. */
+export const TAKES = { queue: 30, rate: 2, burst: 600, bytes: 1024, skip: 600 };
 const CLS: Cls[] = ['orc', 'elf', 'human'], SLOT: Slot[] = ['q', 'e', 'r', 'c'], SHOT: Shot['kind'][] = ['gun', 'rime', 'venom', 'star', 'wave', 'slash'], PHASE = ['wind', 'strike', 'rec'] as const;
 const KEYS = ['fire', 'melee', 'light', 'block', 'dash', 'crouch', 'jump', 'reload', 'q', 'e', 'r', 'c'] as const;
 
@@ -31,7 +33,7 @@ class In {
 function putInput(o: Out, i: Input) { o.u16(KEYS.reduce((b, k, n) => b | (i[k] ? 1 << n : 0), i.gust ? 1 << 15 : 0)); o.fix(i.mx, 10000); o.fix(i.my, 10000); o.f32(i.aim); o.fix(i.tx, 8); o.fix(i.ty, 8); o.f32(i.slope); if (i.gust) { o.f32(i.gust[0]); o.f32(i.gust[1]); } }
 function getInput(d: In): Input { const b = d.u16(), i = idle(); KEYS.forEach((k, n) => { i[k] = !!(b & 1 << n); }); i.mx = d.fix(10000); i.my = d.fix(10000); i.aim = d.f32(); i.tx = d.fix(8); i.ty = d.fix(8); i.slope = d.f32(); if (b & 1 << 15) i.gust = [d.f32(), d.f32()]; return i; }
 
-const FULL = ['spun', 'hp', 'tilt', 'x', 'y', 'z', 'vx', 'vy', 'vz', 'aim'] as const, BITS = ['alive', 'air', 'fast', 'rode', 'deep', 'dashNext', 'pOn', 'low', 'pend', 'bot', 'out', 'hop', 'glide'] as const, SMALL = ['jumps', 'jab', 'form', 'flank', 'drN', 'kicked', 'venomBy', 'searBy', 'bleedBy', 'burnBy', 'flames'] as const, POINTS = ['ult', 'wardHp'] as const, CD = ['q', 'e', 'r', 'dash', 'air', 'block'] as const;
+const FULL = ['spun', 'hp', 'tilt', 'x', 'y', 'z', 'vx', 'vy', 'vz', 'aim'] as const, BITS = ['alive', 'air', 'fast', 'rode', 'deep', 'dashNext', 'pOn', 'low', 'pend', 'bot', 'out', 'hop', 'glide', 'clean'] as const, SMALL = ['jumps', 'jab', 'form', 'flank', 'drN', 'kicked', 'venomBy', 'searBy', 'bleedBy', 'burnBy', 'flames'] as const, POINTS = ['ult', 'wardHp'] as const, CD = ['q', 'e', 'r', 'dash', 'air', 'block'] as const;
 const ART = ['staff', 'counter', 'crit', 'under', 'rise'] as const;
 const TIMES = ['squat', 'land', 'perf', 'rest', 'drop', 'rearm', 'ice', 'skim', 'wave', 'ride', 'off', 'after', 'broken', 'knees', 'ward', 'calm', 'respawn', 'safe', 'gcd', 'hold', 'jabT', 'want', 'block', 'pT', 'stam', 'flow', 'slide', 'stun', 'root', 'slow', 'hex', 'volley', 'sleep', 'stealth', 'trip', 'ultT', 'rush', 'dashT', 'airT', 'venom', 'bleed', 'bleedN', 'drT', 'reload', 'fireCd', 'rushDir', 'flung', 'spin', 'claim', 'blade', 'held', 'grab', 'spree', 'spring', 'blown', 'again', 'riposte', 'fool', 'burn', 'flame', 'lift'] as const;
 const WISPS = ['x', 'y', 'vx', 'vy', 'gx', 'gy', 't', 'think', 'dir', 'calm'] as const;
@@ -39,7 +41,7 @@ const FOES = ['t', 'poise', 'hold', 'wait', 'rest', 'owes', 'mx', 'my', 'dir', '
 const CLIMB = ['z1', 't', 'x0', 'y0', 'z0', 'x1', 'y1', 'cut'] as const;
 function putUnit(o: Out, u: Unit) {
   for (const k of FULL) o.f32(u[k]); o.u16(BITS.reduce((b, k, n) => b | (u[k] ? 1 << n : 0), 0)); for (const k of SMALL) o.i8(u[k]); for (const k of POINTS) o.fix(u[k], 50); for (const k of TIMES) o.fix(u[k], 1000); for (const k of CD) o.fix(u.cd[k], 1000);
-  o.u8(CLS.indexOf(u.cls)); o.u8(u.ammo); o.u16(u.k); o.u16(u.d); o.f32(u.healed); o.f32(u.barred); putInput(o, u.prev);
+  o.u8(CLS.indexOf(u.cls)); o.u8(u.ammo); o.u16(u.k); o.u16(u.d); o.f32(u.healed); o.f32(u.barred); o.f32(u.dealt); o.f32(u.grail); putInput(o, u.prev);
   o.u8((u.cast ? 1 : 0) | (u.melee ? 2 : 0) | (u.climb ? 4 : 0) | (u.melee?.lit ? 8 : 0) | (u.melee?.way ? 16 : 0) | (u.melee?.worn ? 32 : 0) | (u.melee?.landed ? 64 : 0) | (u.melee?.art ? 128 : 0));
   if (u.cast) { o.u8(SLOT.indexOf(u.cast.slot)); o.fix(u.cast.t, 1000); o.fix(u.cast.dur, 1000); o.fix(u.cast.tx, 8); o.fix(u.cast.ty, 8); }
   if (u.melee) { const m = u.melee; o.u8((m.kind === 'heavy' ? 1 : 0) | PHASE.indexOf(m.phase) << 1 | (m.tgt !== undefined ? 8 : 0) | (m.dir !== undefined ? 16 : 0) | (m.power !== undefined ? 32 : 0) | (m.sky ? 64 : 0) | (m.top ? 128 : 0)); o.fix(m.t, 1000); o.ids(m.hit); if (m.tgt !== undefined) o.u8(m.tgt); if (m.dir !== undefined) { o.f32(m.dir); o.fix(m.v ?? 0, 10); o.f32(m.len ?? 0.08); if (m.kind === 'heavy') o.fix(m.cut === undefined ? -1 : m.cut, 1000); } if (m.power !== undefined) o.f32(m.power); if (m.art) o.u8(ART.indexOf(m.art)); if (m.way) o.u8((m.way === 's' ? 1 : 0) | (m.side === undefined ? 0 : m.side < 0 ? 2 : 4)); }
@@ -48,7 +50,7 @@ function putUnit(o: Out, u: Unit) {
 }
 function getUnit(d: In, u: Unit) {
   for (const k of FULL) u[k] = d.f32(); const b = d.u16(); BITS.forEach((k, n) => { u[k] = !!(b & 1 << n); }); for (const k of SMALL) u[k] = d.i8(); for (const k of POINTS) u[k] = d.fix(50); for (const k of TIMES) u[k] = d.fix(1000); for (const k of CD) u.cd[k] = d.fix(1000);
-  u.cls = CLS[d.u8()]!; u.ammo = d.u8(); u.k = d.u16(); u.d = d.u16(); u.healed = d.f32(); u.barred = d.f32(); u.prev = getInput(d);
+  u.cls = CLS[d.u8()]!; u.ammo = d.u8(); u.k = d.u16(); u.d = d.u16(); u.healed = d.f32(); u.barred = d.f32(); u.dealt = d.f32(); u.grail = d.f32(); u.prev = getInput(d);
   const has = d.u8(); u.cast = has & 1 ? { slot: SLOT[d.u8()]!, t: d.fix(1000), dur: d.fix(1000), tx: d.fix(8), ty: d.fix(8) } : null;
   if (has & 2) { const q = d.u8(), m: NonNullable<Unit['melee']> = { kind: q & 1 ? 'heavy' : 'light', phase: PHASE[q >> 1 & 3]!, t: d.fix(1000), hit: d.ids() }; if (q & 8) m.tgt = d.u8(); if (q & 16) { m.dir = d.f32(); m.v = d.fix(10); m.len = d.f32(); if (q & 1) { const c = d.fix(1000); if (c >= 0) m.cut = c; } } if (q & 32) m.power = d.f32(); if (q & 64) m.sky = true; if (q & 128) m.top = true; if (has & 8) m.lit = true; if (has & 32) m.worn = true; if (has & 64) m.landed = true; if (has & 128) m.art = ART[d.u8()]!; if (has & 16) { const w = d.u8(); m.way = w & 1 ? 's' : 'n'; if (w & 6) m.side = w & 2 ? -1 : 1; } u.melee = m; } else u.melee = null;
   u.climb = has & 4 ? Object.fromEntries(CLIMB.map(k => [k, d.f32()])) as unknown as Unit['climb'] : null;
@@ -102,7 +104,7 @@ export function lineUp(players: Player[], bots: Bots = FULL_TEAMS, ffa = false, 
 export function build(seats: Seat[], seed: number, rules: Rules = PLAIN) { const m = new Match(seed).rules(rules); for (const s of seats) { const u = m.add(s.team, s.cls, s.name, s.bot); if (s.out) m.vacate(u); } m.events = []; return m; }
 
 // ---- Host side
-interface Line { queue: Input[]; got: number; used: number; last: Input; quiet: number; spare: number; t: number }
+interface Line { queue: Input[]; got: number; used: number; last: Input; quiet: number; spare: number; t: number; /** Packets it may still send for now. */ may: number; /** The last number that lay too far ahead. */ far: number }
 export class HostGame {
   match: Match; who: (string | null)[]; tick = 0; private brains: Brain[]; private lines = new Map<string, Line>(); private skill: number; private bots: Bots;
   constructor(players: Player[], skill: number, seed: number, bots: Bots = FULL_TEAMS, rules: Rules = PLAIN) { if (rules.quest) rules = { ...rules, ffa: false, quest: Math.max(1, Math.min(TEAM_SIZE, players.length)) }; const l = lineUp(players, bots, rules.ffa, !!rules.quest); this.bots = bots; this.match = build(l.seats, seed, rules); this.who = l.who; this.skill = skill; this.brains = l.seats.map(s => this.brain()); for (const id of l.who) if (id) this.open(id); }
@@ -110,20 +112,24 @@ export class HostGame {
   /** Who left the Green Knight's fight lying on the ground: leaving and coming back does not get anyone up. */ private fell = new Set<string>();
   private men() { this.match.crowd(this.who.filter(Boolean).length); }
   private brain() { return new Brain(this.skill); }
-  private open(id: string) { this.lines.set(id, { queue: [], got: 0, used: 0, last: idle(), quiet: 0, spare: 99, t: 0 }); }
+  private open(id: string) { this.lines.set(id, { queue: [], got: 0, used: 0, last: idle(), quiet: 0, spare: 99, t: 0, may: TAKES.burst, far: 0 }); }
   seats(): Seat[] { return this.match.units.map(u => ({ team: u.team, name: u.name, cls: u.cls, bot: u.bot, out: u.out })); }
   /** Someone arrives mid-match and takes an empty slot on their team, or else a bot's place. Returns the seat, or -1 if the team is full of people. */
-  join(p: Player): number { const had = this.who.indexOf(p.id); if (had >= 0) return had; const spots = this.match.units.filter(u => (this.match.ffa || u.team === (this.match.quest ? 0 : p.team)) && this.who[u.id] === null), u = spots.find(q => q.out) ?? spots.find(q => q.cls === p.cls) ?? spots[0]; if (!u) return -1; this.who[u.id] = p.id; this.match.seat(u, p.cls, p.name, false); this.open(p.id); if (this.match.quest) { u.k = u.d = u.healed = u.barred = 0; this.men(); if (this.fell.delete(p.id)) { u.hp = 0; u.alive = false; u.respawn = 4.5; u.d = 1; } } return u.id; }
+  join(p: Player): number { const had = this.who.indexOf(p.id); if (had >= 0) return had; const spots = this.match.units.filter(u => (this.match.ffa || u.team === (this.match.quest ? 0 : p.team)) && this.who[u.id] === null), u = spots.find(q => q.out) ?? spots.find(q => q.cls === p.cls) ?? spots[0]; if (!u) return -1; this.who[u.id] = p.id; this.match.seat(u, p.cls, p.name, false); this.open(p.id); if (this.match.quest) { u.k = u.d = u.healed = u.barred = u.dealt = u.grail = 0; this.men(); if (this.fell.delete(p.id)) { u.hp = 0; u.alive = false; u.respawn = 4.5; u.d = 1; } } return u.id; }
   /** Someone picks another class during the match. */
   change(id: string, cls: Cls) { const n = this.who.indexOf(id); if (n >= 0) this.match.change(this.match.units[n]!, cls); }
   /** A bot takes over from someone who left, or the slot goes empty if their team already has all the bots it may have. */
   leave(id: string) { const n = this.who.indexOf(id); this.lines.delete(id); if (n < 0) return; this.who[n] = null; const u = this.match.units[n]!; if (this.match.quest) { if (!u.alive) this.fell.add(id); this.match.vacate(u); this.men(); return; } if (this.match.units.filter((q, i) => (this.match.ffa || q.team === u.team) && !q.out && this.who[i] === null).length > this.bots[this.match.ffa ? 0 : u.team as 0 | 1]) { this.match.vacate(u); return; } const used = new Set(this.match.units.map(q => q.name)); u.bot = true; u.name = NAMES.find(q => !used.has(q)) ?? 'Bot'; this.brains[n] = this.brain(); }
   receive(id: string, b: ArrayBuffer) {
-    const l = this.lines.get(id); if (!l) return; let p; try { p = unpackInputs(b); } catch { return; } const first = p.seq - p.list.length + 1; if (p.seq > l.got + 600) return;
-    p.list.forEach((i, n) => { if (first + n > l.got) { l.got = first + n; l.queue.push(i); } });
+    const l = this.lines.get(id); if (!l || b.byteLength > TAKES.bytes || l.may < 1) return; l.may--; let p; try { p = unpackInputs(b); } catch { return; } const first = p.seq - p.list.length + 1;
+    /* A number far ahead is junk, unless the next one follows on from it: then the line was dead for a while, and we go on from there. */ if (p.seq > l.got + TAKES.skip) { const on = p.seq > l.far && p.seq <= l.far + 60; l.far = p.seq; if (!on) return; }
+    p.list.forEach((i, n) => { if (first + n > l.got) { l.got = first + n; l.queue.push(i); if (l.queue.length > TAKES.queue) this.merge(l.queue); } });
   }
+  /** The two oldest steps become one, and no key press is lost. */
+  private merge(q: Input[]) { const a = q.shift()!, b = q[0]!; q[0] = { ...b }; for (const k of KEYS) q[0][k] = a[k] || b[k]; }
   /** One input per step. An empty queue repeats the last one; a queue that stays longer than it needs to is shortened without losing a key press. */
   private next(l: Line): Input {
+    l.may = Math.min(TAKES.burst, l.may + TAKES.rate);
     if (!l.queue.length) { l.spare = 0; if (++l.quiet > 30) l.last = { ...idle(), aim: l.last.aim }; return l.last; }
     l.quiet = 0; l.last = l.queue.shift()!; const merge = () => { const a = l.last, b = l.queue.shift()!; l.last = { ...b }; for (const k of KEYS) l.last[k] = a[k] || b[k]; };
     l.spare = Math.min(l.spare, l.queue.length); if (l.queue.length > 10) merge(); else if (++l.t >= 60) { if (l.spare > 1 && l.queue.length) merge(); l.t = 0; l.spare = 99; }

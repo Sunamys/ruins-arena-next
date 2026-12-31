@@ -71,7 +71,7 @@ export function buildWorld(scene: T.Object3D): World {
   return { stone, face, ground: ground.c };
 }
 
-/** The Green Chapel: a clearing in an old wood, with the stones that are in `STONES` now (`setMap`). Green light and mist after the film Excalibur, moss and old wood after The Green Knight, as the owner asked for the tower. */
+/** The Green Chapel: a clearing in an old wood, with the stones that are in `STONES` now (`Match.enter`). Green light and mist after the film Excalibur, moss and old wood after The Green Knight, as the owner asked for the tower. */
 export function buildChapel(scene: T.Object3D): World {
   const ground = paintGlade(), gt = tex(ground.c, false), X = W / 2, Z = H / 2, gm = new T.Mesh(new T.PlaneGeometry(W + M * 2, H + M * 2), new T.MeshLambertMaterial({ map: gt })); gm.rotation.x = -Math.PI / 2; gm.position.set(X, 0, Z); gm.receiveShadow = true; scene.add(gm);
   const dome = new T.Mesh(new T.CylinderGeometry(4200, 4200, 2700, 48, 1, true), new T.MeshBasicMaterial({ map: tex(sky()), color: '#d8efc4', side: T.BackSide, fog: false })); dome.position.set(X, 1010, Z); scene.add(dome);
