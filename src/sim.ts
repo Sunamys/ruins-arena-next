@@ -194,7 +194,7 @@ export const BLEED = { time: 4, light: 0.015 * HARM, heavy: 0.03 * HARM, full: 0
 /** The Orc's Charge: he runs through everyone in his way, each once, and flings them ahead of him at `push` for `time` seconds, or until they land if they are off the ground. Hitting a wall faster than `hard`, or landing, knocks them down for `down` seconds. Otherwise they only lose their footing.  */
 export const RAM = { speed: 860, dmg: 28 * HARM, push: 900, drag: 1000, time: 0.5, hard: 240, down: 1 };
 /** Final Dawn, the Human's ultimate. `high` is where the ring settles above the ground, `thick` how far above and below itself it touches enemies (friends within `reach`), `fall` the most it sinks a second and `ease` how long it takes to get there. Only a perfect block stops it, or a raised Round Table, which pays `toll` for it. An ordinary block catches it for a moment: the light burns `burn` a second off its charge, evenly, so that a full one lasts 0.42 s, and whoever is still behind it when it breaks, or lets go of it, dies. A jump gets them out (`seared`). For `form` seconds it only takes shape round her, at `from`, and touches nobody. */
-export const DAWN = { form: 0.6, from: 45, speed: 240, high: 32, thick: 4, reach: 120, fall: 55, ease: 1.6, wide: 0, toll: 200, burn: 720, /** Cast in the air it first drops to whatever is beneath, and only there begins to form: how fast at first, how much faster each second, and at most. */ drop: { from: 120, more: 2200, most: 900 }, /** Those near it are drawn toward it: how near, and how fast on the ground and in the air, where it also adds to their fall. */ pull: { near: 280, ground: 38, air: 120, down: 120 } };
+export const DAWN = { form: 0.6, from: 45, speed: 240, high: 32, thick: 4, reach: 120, fall: 55, ease: 1.6, wide: 0, toll: 200, burn: 720, /** Cast in the air it forms up there, and with `last` seconds of that to go it drops to whatever is beneath, where it breaks loose: how fast at first, how much faster each second, and at most. */ drop: { last: 0.0675, from: 300, more: 4200, most: 1600 }, /** Those near it are drawn toward it: how near, and how fast on the ground and in the air, where it also adds to their fall. */ pull: { near: 280, ground: 38, air: 120, down: 120 } };
 
 /** How a blade of wind off Arthur's sword lies as it flies (0 is level, above 0 its right end is higher), and half its length. In order: falling from his right, falling from his left, level, upright, and the two great ones of a charged blow, upright and level. */
 export const CUTS = [{ tilt: 0.75, len: 34 }, { tilt: -0.75, len: 34 }, { tilt: 0, len: 42 }, { tilt: Math.PI / 2, len: 48 }, { tilt: Math.PI / 2, len: 62 }, { tilt: 0, len: 62 }];
@@ -396,8 +396,8 @@ const inside = (s: Stone, x: number, y: number, m = 0) => { const c = Math.cos(s
 /** Height of what is underfoot, given how high you are now. Reaching the lip of a ledge is enough to step onto it. */
 export function floorAt(x: number, y: number, z: number) { let f = 0; for (const s of STONES) if (!s.capped && s.top > f && z >= s.top - LEDGE && inside(s, x, y, 10)) f = s.top; return f; }
 /** The underside of a lintel, for anyone below it. */
-/** Final Dawn is still on its way down to the ground. */
-export const aloft = (f: Field) => f.kind === 'dawn' && f.arm > DAWN.form - 0.001 && f.z - DAWN.high > floorAt(f.x, f.y, f.z - DAWN.high) + 0.5;
+/** Final Dawn has formed in the air and is dropping to the ground. */
+export const aloft = (f: Field) => f.kind === 'dawn' && f.arm > 0 && f.arm <= DAWN.drop.last && f.z - DAWN.high > floorAt(f.x, f.y, f.z - DAWN.high) + 0.5;
 export function roofAt(x: number, y: number, z: number) { let r = Infinity; for (const s of STONES) if (s.lo > z && s.lo < r && inside(s, x, y, 10)) r = s.lo; return r; }
 
 
