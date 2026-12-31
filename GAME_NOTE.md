@@ -305,6 +305,12 @@ Not chosen yet: the lore has to be fleshed out first. What I want from it:
 - Strange to hear, so that people do a double take the first time
 - A reference to the lore
 
+Good directions to start from (the names are only examples, not checked for being free):
+
+- Two plain words that don’t belong together, such as Grailsick
+- A real word that sounds wrong as a name, such as Unking
+- A forgotten word from the legend, such as Sangreal, an old name for the Holy Grail
+
 ## Location ideas
 
 Places for later. None of them is planned or built yet.

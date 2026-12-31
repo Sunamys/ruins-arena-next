@@ -23,3 +23,11 @@
 ## A new name for the game (31 December 2026; not chosen, the lore comes first)
 
 The owner wants one word, easy to say, so that it spreads by word of mouth; strange to hear, so that people do a double take the first time; and certainly a reference to the lore. When new lore is settled, look whether a name is hiding in it. Check that a name is free (Steam, web, trademarks) before the owner grows fond of it.
+
+The owner called these good directions to start from (the names are only examples, not checked for being free):
+
+- Two plain words that don't belong together, such as Grailsick
+- A real word that sounds wrong as a name, such as Unking
+- A forgotten word from the legend, such as Sangreal, an old name for the Holy Grail
+
+Also ask of each: can someone who only heard it spell it well enough to find it?
