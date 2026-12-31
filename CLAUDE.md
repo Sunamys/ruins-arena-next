@@ -277,6 +277,16 @@ The owner wants a PvE mode for playing online with friends in the browser: a tow
 - The mouse: `capture` in `src/main.ts` asks for raw movement and tries again when a browser refuses, the edges of the window turn the view only where the mouse can never be caught, and one huge step out of nowhere is ignored. The owner had trouble with it in a window.
 - No roguelikes. Ignore match length, timeouts and ties for now.
 
+## Teaching the owner
+
+The owner has never made a game before and asked to be taught along the way (31 December 2026), with a post by another first-time developer to keep in mind (https://www.reddit.com/r/aigamedev/comments/1yxfc27/, pasted by them, since it cannot be fetched). Its point: beginners do not know which problems are already solved, so the AI invents slow answers to them. What we take from it:
+
+- **Before building a new system or kind of thing** (not for small changes), look up how games and studios usually solve it. Tell the owner in two or three plain sentences what the usual way is, whether we follow it, and why. Say so when what they ask for has a known easier way.
+- **Name what they have not thought of:** if a plan leaves out something games normally need, say it once, briefly.
+- **When a mistake in the structure is fixed, add a check** that would catch it next time, where one is possible.
+- **Teach in passing:** one idea at a time, from their own game, with its usual name so that they can look it up. No lectures.
+- Ready-made models and motions are good for trying an idea, but many games share their look. The owner's rules on style, Meshy and presets go first.
+
 ## Which model does what
 
 **RULE: use Sonnet where it is enough** (the owner, 31 December 2026, to use less of their Claude allowance):
