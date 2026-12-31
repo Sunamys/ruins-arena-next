@@ -300,6 +300,7 @@ Claude checks this section whenever we discuss lore or design a character. These
 - What the hidden group wants: reality is controlled by the collective conscious, so they try to control how the world perceives reality, in order to create it that way
 - Maybe: Mary is a Wheelwright who opposes the others, or the real one, meant to spread love, whose idea was usurped
 - The true Wheelwrights are shown through biblically accurate angels: wheels within wheels full of eyes, many wings, several faces
+- The Grail may be a placeholder for now, so the story should not depend on it
 
 ### A new name for the game
 

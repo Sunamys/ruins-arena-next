@@ -16,6 +16,7 @@
   - **The true Wheelwrights are shown through biblically accurate angels** (the owner, the same day; there are more than one of them, and what they are is open). Real sources: the ophanim, wheels within wheels with rims full of eyes (Ezekiel 1:15-21); the living creatures with four faces and four wings (Ezekiel 1; called cherubim in chapter 10); the seraphim with six wings (Isaiah 6:2). Ezekiel does not call the wheels angels, later writings such as 1 Enoch do (https://en.wikipedia.org/wiki/Ophanim). Painted in the game's watercolor, gold and pearl light, awe and not horror, never explained to players. Suggest where they appear and wait for a yes.
   - Mary's Final Dawn already has wheels within wheels (Ezekiel, `mary.md`): hers would be the true wheels, and the usurpers' a copy. Keep the two different at a glance.
   - Offered, not decided: a small plain wheel as their sign, after Fortune's wheel (Arthur dreams of it in the *Alliterative Morte Arthure*, about 1400); many worlds as the reason why these fighters meet, and why there can be several Liliths in a match.
+- **The Grail may be a placeholder for now** (the owner, 31 December 2026): build no lore, place or name on it until they say it stays. The match keeps it as it is. Of the example names below, Grailsick and Sangreal hang on it.
 
 ## Already settled elsewhere, and part of it
 
