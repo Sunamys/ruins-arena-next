@@ -17,7 +17,7 @@ Everything asked for so far is done, pushed and live; nothing is half built. Rea
 
 ## The Godot test (30 December 2026)
 
-The owner is thinking of moving to a game engine and said yes to a small test in Godot, made without installing it on their computer: Arthur, one stone, his quick cuts straight ahead and the brush effect, with Lilith standing still as the target. It is all in `godot/`, apart from the game, which it does not change. **Nothing is decided: wait for their verdict before building more of it.** What to compare is how it feels next to the same chain in the browser game.
+The owner is thinking of moving to a game engine and said yes to a small test in Godot, made without installing it on their computer: Arthur, one stone, his quick cuts straight ahead and the brush effect, with Lilith standing still as the target. It is all in `godot/`, apart from the game, which it does not change. **On 31 December 2026 the owner said they are quite set on moving to Godot soon.** The same day they judged the test: "Godot felt good". No date is set: do not start the move, or go on with what is paused below, until they say so. Until then, mention it when something asked for would have to be built again in Godot (screens, effects drawn by code, online play), since models, movements, sounds and the numbers of the rules carry over far more easily. What to compare is how it feels next to the same chain in the browser game.
 
 - Private link: https://claude.ai/artifact/TJTm4ZQeJw3qiQ9XATgLdn (slug `d4fdbd90-9834-4b4c-a52b-be190f5634d9`, the six files of `dist/godot-page`, by `publish_files`). It is a page of its own: never put it on the game's play link.
 - `bash godot/make.sh` makes it from nothing (needs `npm ci` and ffmpeg; fetches Godot 4.7.1). `SKIP=1` leaves out carrying the art over. `node godot/check.cjs` plays the built page in a browser.
@@ -276,6 +276,16 @@ The owner wants a PvE mode for playing online with friends in the browser: a tow
 - **Touch controls** (`src/touch.ts`) show only on phones and tablets, and leave computers as they were, both as the owner asked: a stick under the left thumb, looking with the right, and stained glass buttons. On phones the detailed look starts off, and hair does not swing (`stiff` in `src/body.ts`), as the owner asked. The look speed starts at the middle of its slider on them (1.4), as the owner asked. `node tools/touch.cjs phone` (or `small`, `tablet`) presses every button and checks that a computer shows none; one at a time, about two minutes each. Nobody has tried them on a real phone yet. After any new model, run `node tools/touch.cjs phone`: hair is set up differently there, and Arthur's new model kept phones from loading for a day (30 December 2026) before anyone noticed.
 - The mouse: `capture` in `src/main.ts` asks for raw movement and tries again when a browser refuses, the edges of the window turn the view only where the mouse can never be caught, and one huge step out of nowhere is ignored. The owner had trouble with it in a window.
 - No roguelikes. Ignore match length, timeouts and ties for now.
+
+## Teaching the owner
+
+The owner has never made a game before and asked to be taught along the way (31 December 2026), with a post by another first-time developer to keep in mind (https://www.reddit.com/r/aigamedev/comments/1yxfc27/, pasted by them, since it cannot be fetched). Its point: beginners do not know which problems are already solved, so the AI invents slow answers to them. What we take from it:
+
+- **Before building a new system or kind of thing** (not for small changes), look up how games and studios usually solve it. Tell the owner in two or three plain sentences what the usual way is, whether we follow it, and why. Say so when what they ask for has a known easier way.
+- **Name what they have not thought of:** if a plan leaves out something games normally need, say it once, briefly.
+- **When a mistake in the structure is fixed, add a check** that would catch it next time, where one is possible.
+- **Teach in passing:** one idea at a time, from their own game, with its usual name so that they can look it up. No lectures.
+- Ready-made models and motions are good for trying an idea, but many games share their look. The owner's rules on style, Meshy and presets go first.
 
 ## Which model does what
 
