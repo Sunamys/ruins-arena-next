@@ -8,6 +8,11 @@ test('a chop is stepped out of, and a block stops what comes level', () => {
   const step = blow('chop', (i, q) => { if (q > 45) { i.mx = 1; i.dash = q < 48; } }); assert.equal(step.lost, 0);
   const guard = blow('sweep', (i, q) => { i.block = q > 6; }); assert.equal(guard.lost, 0); assert.ok(guard.blocked > 0);
 });
+test('blocking him drives you back, and never him', () => {
+  const { m, u, k, f } = fight(); Object.assign(k, { x: 1300, y: 1240, aim: Math.PI / 2, hp: def(k).hp * 0.7 }); Object.assign(u, { x: 1300, y: 1324, aim: -Math.PI / 2 }); begin(k, 'sweep'); f.at = u.id; let slid = false, top = 0;
+  for (let t = 0; t < 90; t++) { const x = k.x, y = k.y; m.step([Object.assign(idle(), { aim: -Math.PI / 2, block: t > 6 }), idle()]); if (u.glide) { slid = true; top = Math.max(top, Math.hypot(u.vx, u.vy)); } assert.ok(Math.hypot(k.x - x, k.y - y) < 12, 'he stays'); }
+  assert.ok(slid && top > 100, `${slid} ${top}`);
+});
 test('the blow he owes: whoever stands still is scratched and may take his head, whoever flinches is hit hard', () => {
   const brave = blow('doom'); assert.ok(brave.lost > 0 && brave.lost <= 12, `lost ${brave.lost}`); assert.equal(brave.f.act, 'bow');
   /* And now his neck. */ const { m, u, k, f } = brave; u.x = k.x + Math.cos(k.aim) * 60; u.y = k.y + Math.sin(k.aim) * 60; const a = Math.atan2(k.y - u.y, k.x - u.x); let off = false; for (let t = 0; t < 400 && !off; t++) { const i = Object.assign(idle(), { aim: a, melee: t % 20 < 3 }); m.step([i, idle()]); off = f.off; } assert.ok(off, 'his head is off'); assert.ok(k.hp <= def(k).hp * FOE.neck + 1);

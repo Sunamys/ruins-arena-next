@@ -138,7 +138,9 @@ export const sfx = {
   cue(v: number) { say('cue', 0.62 * v, { loose: 0, wet: 0.2 }); },
   /** A heavy being charged: a low bar struck again and again, higher and tighter each time. */
   charge(n: number, _c: string, v: number) { say('tense', (0.24 + n * 0.08) * v, { n: n - 1, loose: 0 }); },
-  smash(p: number, c: string, v: number) { say('gale', (0.5 + 0.4 * p) * v, { rate: 1.12 - 0.22 * p }); if (c === 'orc') say('steelswish', 0.4 * v, { rate: 0.8 }); },
+  smash(p: number, c: string, v: number, /** Arthur runs first: the blade is heard when it comes round (slash). */ runs = false) { say('gale', (0.5 + 0.4 * p) * v, { rate: 1.12 - 0.22 * p }); if (c === 'orc' && !runs) say('steelswish', 0.4 * v, { rate: 0.8 }); },
+  /** Arthur's blade comes round at the end of his run. */
+  slash(v: number) { say('steelswish', 0.6 * v, { rate: 0.8 }); },
   /** A blow landing. Light: flesh and a cut, deeper along the chain. Heavy: everything at once, and the fight falls silent for it. */
   strike(h: boolean, c: string, n: number, v: number, own = false, /** What Arthur's sword bites into. */ on = 'cloth', art?: string, /** Which blow of a critical hit. */ beat = 0, last = false) {
     if (!ctx) return; const t = ctx.currentTime; if (t - struck < 0.03) return; struck = t;
