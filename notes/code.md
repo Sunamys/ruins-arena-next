@@ -42,12 +42,7 @@ Build first. The browser scripts write to `dist/checks/`.
 ## Known gaps and ideas
 
 - The owner asked for Arthur to be weakened (health 560 to 510, the leap's damage 68 to 56 before `HARM`).
-- With the blows after Dark Souls 3 and Elden Ring and Arthur's great swings, in 15 bot matches (30 December 2026): Mary 1.96, Lilith 1.22, Arthur 0.57 kills per death, 8 to 7 between the sides.
-- With colliding barriers, in 12 bot matches (31 December 2026): Mary 1.85, Lilith 1.19, Arthur 0.61 kills per death, about as before; 3 to 9 between the sides, too few to judge fairness by.
-- With Tongues of Fire, in 15 bot matches (31 December 2026): Mary 1.96, Lilith 1.21, Arthur 0.58 kills per death, 8 to 7 between the sides: about as before.
-- With the spill of Mary's jar, in 15 bot matches (31 December 2026): Mary 1.86, Lilith 1.21, Arthur 0.58 kills per death, 7 to 8 between the sides, so it changed next to nothing. Bots do not stand together for it on purpose.
-- With Ultimate's rules, in 24 bot matches (30 December 2026): Mary 1.93, Lilith 1.26, Arthur 0.55 kills per death (2.19, 1.17 and 0.52 just before), 11 to 13 between the sides. The older figures are next.
-- Kills per death in 32 bot matches to 100 (about 600 s each), with Arthur's wind: the Human 2.0, the Elf 1.06, Arthur 0.62 (0.76 before it). Neither more damage nor pauses in the bots' swinging helped him, so it looks like how bots use him; watch how he does with people. The Elf's bow was made quicker and a little stronger to make up for her three arrows, as the owner agreed. If she is too strong, look at how fast Final Dawn charges and at its `toll` first. A free for all to 100 takes bots about 11 to 14 minutes, and the Human does best in it.
+- The latest win rates of bots are under Game speed in `notes/fight.md`: Mary does best and Arthur worst. Neither more damage nor pauses in the bots' swinging helped him, so it looks like how bots use him; watch how he does with people. If Mary is too strong, look at how fast Final Dawn charges and at its `toll` first. A free for all to 100 takes bots about 11 to 14 minutes.
 - Bots climb stones and lintels to chase people or to shoot from (`heights` in `src/bots.ts`), and spend about 9% of a match up there. They hold a spot for five seconds about four times a match, nearly always on top of a stone.
 - On a slow machine `tools/online.cjs` can run out of time before the lobby fills.
 - Speed on a real graphics card is untested with 10 fighters.

@@ -4,7 +4,7 @@ Read this before spending any credit. Two standing permissions with their counts
 
 ## Pictures
 
-- **Pictures are made with Meshy from now on** (the owner, 30 December 2026), in place of ElevenLabs or prompts for Midjourney. Its connector has no tool for pictures: they need Meshy's command line tool (`text-to-image`), in which the owner has to sign in once in a browser; not done yet. The rule above still holds: say what it costs and ask first. ElevenLabs stays for sound.
+- **Pictures: Midjourney for what matters most, Meshy for the rest** (the owner, 31 December 2026, for the whole game). For characters, bosses and their weapons write the owner a prompt and wait for their picture. Everything else is pictured with Meshy, by its command line tool (how is in `notes/tower.md`), in which the owner signs in once per session. The rule above still holds: say what it costs and ask first. ElevenLabs stays for sound.
 
 ## ElevenLabs
 
