@@ -27,13 +27,6 @@ test('the fight can be won with every class, by care and not by standing there',
 test('his arena is his alone, and the henge is back afterwards', () => { new Match(1); const n = STONES.length; const { k, u } = fight(); assert.notEqual(STONES.length, n); assert.ok(Math.hypot(k.x - u.x, k.y - u.y) > 300); new Match(1); assert.equal(STONES.length, n); });
 test('more people make him tougher and not harder hitting', () => { const a = fight('orc', 5, 1), b = fight('orc', 5, 4); assert.ok(def(b.k).hp > def(a.k).hp * 2.5); assert.equal(b.k.hp, def(b.k).hp); });
 test('he survives the packing for guests', () => { const { m, k } = fight(); for (let t = 0; t < 400; t++) m.step([idle(), idle()]); const c = new Match(1).rules({ quest: 1 }); c.add(0, 'orc', 'a', false); c.add(1, 'orc', 'k', true); unpack(pack(m, 0, 0), c); assert.equal(c.quest, 1); assert.deepEqual(c.units[1]!.foe, k.foe); });
-test('on his knees he takes one critical hit from every class, stays down for it, and gets up again', () => {
-  for (const cls of ['orc', 'elf', 'human'] as const) for (const off of [false, true]) for (const late of [0, 1.7]) {
-    const { m, u, k, f } = fight(cls); Object.assign(k, { x: 1300, y: 1240, aim: Math.PI / 2, hp: def(k).hp * (off ? 0.3 : 0.9) }); Object.assign(u, { x: 1300, y: 1310, aim: -Math.PI / 2, hp: 100 }); f.off = off; f.at = u.id; begin(k, off ? 'stand1' : 'stand'); f.poise = 1e3; m.cc(k, 'stun', 1); assert.equal(f.act, 'stagger');
-    let crits = 0, opens = 0, down = 0, first = 0; const hp = k.hp, b = ARTS[cls].crit!; for (let t = 0; t < 420 && f.act === 'stagger'; t++) { m.events.length = 0; const open = k.knees > 0; if (open) down++; m.step([Object.assign(idle(), { aim: -Math.PI / 2, melee: down > late * 60 && (t % 40 < 3) }), idle()]); for (const e of m.events) { if (e.type === 'crit') { crits++; if (!first) first = t; } if (e.type === 'open') opens++; if (e.type === 'crit' && e.last) assert.ok(hp - k.hp > b.dmg * FOE.crit, `${cls} ${hp - k.hp}`); } assert.ok(k.stun === 0 && k.trip === 0); }
-    assert.equal(crits, b.beats!.length, `${cls} ${off} ${late}`); assert.equal(opens, 1); assert.notEqual(f.act, 'stagger'); assert.equal(k.knees, 0);
-  }
-});
 
 // ---- With friends
 const party = (n: number): Player[] => (['orc', 'elf', 'human', 'orc', 'elf', 'human'] as Cls[]).slice(0, n).map((cls, i) => ({ id: i ? 'g' + i : 'host', name: 'P' + i, team: (i % 2) as 0 | 1, cls })), RULES = { ffa: false, quick: false, quest: 1 }, host = (n: number, seed = 5) => new HostGame(party(n), 0.5, seed, [5, 5], RULES), still = (m: Match) => m.units.map(() => idle());
@@ -59,3 +52,10 @@ test('a guest sees the same fight as the host, him, the fallen and the end', () 
   assert.ok(far / n < 25, `he is ${far / n} off`); assert.ok(same / n > 0.8, `${same / n}`); assert.ok(fell); assert.ok(m.over); for (let i = 0; i < 40 && !c.over; i++) { for (const q of line.splice(0)) q.at <= t + i ? q.f() : line.push(q); g.step(idle()); told += c.events.filter(e => e.type === 'over').length; c.events = []; } assert.ok(c.over); assert.equal(told, 1, 'the end is told once'); console.log('he is', (far / n).toFixed(1), 'off for a guest, the same deed', (same / n * 100).toFixed(0) + '%', 'picked up', up, 'score', m.score.join());
 });
 test('two friends who play by the book beat him', () => { let won = 0; for (const seed of [1, 2, 3]) { const m = host(2, seed).match; for (let t = 0; t < 60 * 300 && !m.over; t++) { m.events.length = 0; m.step(m.units.map(u => u.foe || u.out ? idle() : squire(m, u, idle(), 0.8))); } if (m.score[0]! >= m.goal) won++; } assert.ok(won >= 2, String(won)); });
+test('on his knees he takes one critical hit from every class, stays down for it, and gets up again', () => {
+  for (const cls of ['orc', 'elf', 'human'] as const) for (const off of [false, true]) for (const late of [0, 1.7]) {
+    const { m, u, k, f } = fight(cls); Object.assign(k, { x: 1300, y: 1240, aim: Math.PI / 2, hp: def(k).hp * (off ? 0.3 : 0.9) }); Object.assign(u, { x: 1300, y: 1310, aim: -Math.PI / 2, hp: 100 }); f.off = off; f.at = u.id; begin(k, off ? 'stand1' : 'stand'); f.poise = 1e3; m.cc(k, 'stun', 1); assert.equal(f.act, 'stagger');
+    let crits = 0, opens = 0, down = 0, first = 0; const hp = k.hp, b = ARTS[cls].crit!; for (let t = 0; t < 420 && f.act === 'stagger'; t++) { m.events.length = 0; const open = k.knees > 0; if (open) down++; m.step([Object.assign(idle(), { aim: -Math.PI / 2, melee: down > late * 60 && (t % 40 < 3) }), idle()]); for (const e of m.events) { if (e.type === 'crit') { crits++; if (!first) first = t; } if (e.type === 'open') opens++; if (e.type === 'crit' && e.last) assert.ok(hp - k.hp > b.dmg * FOE.crit, `${cls} ${hp - k.hp}`); } assert.ok(k.stun === 0 && k.trip === 0); }
+    assert.equal(crits, b.beats!.length, `${cls} ${off} ${late}`); assert.equal(opens, 1); assert.notEqual(f.act, 'stagger'); assert.equal(k.knees, 0);
+  }
+});
