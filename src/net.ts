@@ -6,7 +6,7 @@ import { DEEDS, type Foe } from './green.ts';
 import { Brain } from './bots.ts';
 
 /** Raise this whenever messages or rules change, so an old page cannot join a new one. */
-export const PROTO = 106;
+export const PROTO = 107;
 /** Steps between snapshots (20 a second), and how many recent inputs each packet repeats in case earlier ones were lost. */
 export const EVERY = 3, REPEAT = 5;
 const CLS: Cls[] = ['orc', 'elf', 'human'], SLOT: Slot[] = ['q', 'e', 'r', 'c'], SHOT: Shot['kind'][] = ['gun', 'rime', 'venom', 'star', 'wave', 'slash'], PHASE = ['wind', 'strike', 'rec'] as const;
@@ -42,7 +42,7 @@ function putUnit(o: Out, u: Unit) {
   o.u8(CLS.indexOf(u.cls)); o.u8(u.ammo); o.u16(u.k); o.u16(u.d); o.f32(u.healed); o.f32(u.barred); putInput(o, u.prev);
   o.u8((u.cast ? 1 : 0) | (u.melee ? 2 : 0) | (u.climb ? 4 : 0) | (u.melee?.lit ? 8 : 0) | (u.melee?.way ? 16 : 0) | (u.melee?.worn ? 32 : 0) | (u.melee?.landed ? 64 : 0) | (u.melee?.art ? 128 : 0));
   if (u.cast) { o.u8(SLOT.indexOf(u.cast.slot)); o.fix(u.cast.t, 1000); o.fix(u.cast.dur, 1000); o.fix(u.cast.tx, 8); o.fix(u.cast.ty, 8); }
-  if (u.melee) { const m = u.melee; o.u8((m.kind === 'heavy' ? 1 : 0) | PHASE.indexOf(m.phase) << 1 | (m.tgt !== undefined ? 8 : 0) | (m.dir !== undefined ? 16 : 0) | (m.power !== undefined ? 32 : 0) | (m.sky ? 64 : 0) | (m.top ? 128 : 0)); o.fix(m.t, 1000); o.ids(m.hit); if (m.tgt !== undefined) o.u8(m.tgt); if (m.dir !== undefined) { o.f32(m.dir); o.fix(m.v ?? 0, 10); o.f32(m.len ?? 0.08); } if (m.power !== undefined) o.f32(m.power); if (m.art) o.u8(ART.indexOf(m.art)); if (m.way) o.u8((m.way === 's' ? 1 : 0) | (m.side === undefined ? 0 : m.side < 0 ? 2 : 4)); }
+  if (u.melee) { const m = u.melee; o.u8((m.kind === 'heavy' ? 1 : 0) | PHASE.indexOf(m.phase) << 1 | (m.tgt !== undefined ? 8 : 0) | (m.dir !== undefined ? 16 : 0) | (m.power !== undefined ? 32 : 0) | (m.sky ? 64 : 0) | (m.top ? 128 : 0)); o.fix(m.t, 1000); o.ids(m.hit); if (m.tgt !== undefined) o.u8(m.tgt); if (m.dir !== undefined) { o.f32(m.dir); o.fix(m.v ?? 0, 10); o.f32(m.len ?? 0.08); if (m.kind === 'heavy') o.fix(m.cut === undefined ? -1 : m.cut, 1000); } if (m.power !== undefined) o.f32(m.power); if (m.art) o.u8(ART.indexOf(m.art)); if (m.way) o.u8((m.way === 's' ? 1 : 0) | (m.side === undefined ? 0 : m.side < 0 ? 2 : 4)); }
   if (u.climb) for (const k of CLIMB) o.f32(u.climb[k]);
   o.u8(u.foe?.men ?? 0); if (u.foe) { const f = u.foe; o.u8(DEEDS.indexOf(f.act)); o.i8(f.at); o.u8((f.off ? 1 : 0) | (f.still ? 2 : 0)); for (const k of FOES) o.f64(f[k]); }
 }
@@ -50,7 +50,7 @@ function getUnit(d: In, u: Unit) {
   for (const k of FULL) u[k] = d.f32(); const b = d.u16(); BITS.forEach((k, n) => { u[k] = !!(b & 1 << n); }); for (const k of SMALL) u[k] = d.i8(); for (const k of POINTS) u[k] = d.fix(50); for (const k of TIMES) u[k] = d.fix(1000); for (const k of CD) u.cd[k] = d.fix(1000);
   u.cls = CLS[d.u8()]!; u.ammo = d.u8(); u.k = d.u16(); u.d = d.u16(); u.healed = d.f32(); u.barred = d.f32(); u.prev = getInput(d);
   const has = d.u8(); u.cast = has & 1 ? { slot: SLOT[d.u8()]!, t: d.fix(1000), dur: d.fix(1000), tx: d.fix(8), ty: d.fix(8) } : null;
-  if (has & 2) { const q = d.u8(), m: NonNullable<Unit['melee']> = { kind: q & 1 ? 'heavy' : 'light', phase: PHASE[q >> 1 & 3]!, t: d.fix(1000), hit: d.ids() }; if (q & 8) m.tgt = d.u8(); if (q & 16) { m.dir = d.f32(); m.v = d.fix(10); m.len = d.f32(); } if (q & 32) m.power = d.f32(); if (q & 64) m.sky = true; if (q & 128) m.top = true; if (has & 8) m.lit = true; if (has & 32) m.worn = true; if (has & 64) m.landed = true; if (has & 128) m.art = ART[d.u8()]!; if (has & 16) { const w = d.u8(); m.way = w & 1 ? 's' : 'n'; if (w & 6) m.side = w & 2 ? -1 : 1; } u.melee = m; } else u.melee = null;
+  if (has & 2) { const q = d.u8(), m: NonNullable<Unit['melee']> = { kind: q & 1 ? 'heavy' : 'light', phase: PHASE[q >> 1 & 3]!, t: d.fix(1000), hit: d.ids() }; if (q & 8) m.tgt = d.u8(); if (q & 16) { m.dir = d.f32(); m.v = d.fix(10); m.len = d.f32(); if (q & 1) { const c = d.fix(1000); if (c >= 0) m.cut = c; } } if (q & 32) m.power = d.f32(); if (q & 64) m.sky = true; if (q & 128) m.top = true; if (has & 8) m.lit = true; if (has & 32) m.worn = true; if (has & 64) m.landed = true; if (has & 128) m.art = ART[d.u8()]!; if (has & 16) { const w = d.u8(); m.way = w & 1 ? 's' : 'n'; if (w & 6) m.side = w & 2 ? -1 : 1; } u.melee = m; } else u.melee = null;
   u.climb = has & 4 ? Object.fromEntries(CLIMB.map(k => [k, d.f32()])) as unknown as Unit['climb'] : null;
   const men = d.u8(); if (men) { const act = DEEDS[d.u8()]!, at = d.i8(), q = d.u8(); u.foe = { men, act, at, off: !!(q & 1), still: !!(q & 2), ...Object.fromEntries(FOES.map(k => [k, d.f64()])) } as Foe; } else u.foe = null;
 }
@@ -132,7 +132,7 @@ export class HostGame {
 
 // ---- Guest side
 /** What your own fighter does shows at once from your own copy; everything else waits for the host's word. */
-const OWN = new Set<Ev['type']>(['shot', 'beam', 'swing', 'smash', 'star', 'jump', 'airdash', 'land', 'wave', 'ride', 'kick', 'slide', 'mantle', 'vault', 'deny']);
+const OWN = new Set<Ev['type']>(['shot', 'beam', 'swing', 'smash', 'slash', 'star', 'jump', 'airdash', 'land', 'wave', 'ride', 'kick', 'slide', 'mantle', 'vault', 'deny']);
 /** A beam turned back hangs on somebody else's shot, so it waits for the host as well. */
 const own = (e: Ev) => OWN.has(e.type) && !(e.type === 'beam' && e.back);
 export class GuestGame {
