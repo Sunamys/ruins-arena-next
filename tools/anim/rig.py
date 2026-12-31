@@ -178,11 +178,17 @@ class Rig:
             up, fore, hand, rake, roll, gave, miss, at = [x[n:2 * n + 1] if what == 'bow' else x for x in limbs.solve(*[loop(g[k]) for k in (f'upper.{s} at', 'chest', f'hand.{s}', f'hand.{s} at', f'fore.{s} at')], l1, l2, hold, lies, s == 'R', s == 'R' and what == 'sword', 4 if what == 'bow' else .25)]; out['turns'] |= {f'upper.{s}': up, f'fore.{s}': fore, f'hand.{s}': hand}; out['gave'][s] = gave; out['miss'][s] = miss
             if s == 'R': out['sword'] = hand @ limbs.rz(rake) @ lies @ limbs.ry(roll); out['fist'] = at; out['grip'] = [round(v * 2500) for k in zip(rake, roll) for v in k]
         return out
+    def ease_wrists(self, w):
+        """For hands that hold nothing in particular (`mild`): where a hand is turned further than a body can, it stops there."""
+        import numpy as np, limbs
+        for s in 'LR':
+            f, h = (np.array([list(r) for r in w[f'{n}.{s}']]) for n in ('fore', 'hand')); tw, side, flex = (float(x) for x in limbs.bends(f, h)); was = self.twists.get(s, 0); tw += math.tau * round((was - tw) / math.tau); self.twists[s] = tw; lim = lambda v, a, b: max(math.radians(a), min(math.radians(b), v))
+            w[f'hand.{s}'] = Matrix(limbs.build(f, *(np.array(v) for v in (lim(tw, -limbs.TWIST, limbs.TWIST), lim(side, -limbs.LITTLE, limbs.THUMB), lim(flex, -limbs.FLEX, limbs.FLEX)))).tolist())
     def save(self, out, blend, strike, rec, tail, every=1, what='sword'):
         """`every`: only each so many frames go to the game, which fills in the rest. `what` the hand held: with the bow, the fourth number of a row is whether she has the string."""
         names = [b['name'] for b in self.d['bones']]; rows = []; wing = []; worst = {}; tip = None; fast = []; keen = []; real = self.real(every, what) if what == 'sword' or self.name in ('lilith_shoot', 'lilith_star') else None
         for f in range(0, self.len + 1, every):
-            self.sc.frame_set(f); w = {n: self.turn(n) for n in names}; real and w.update({n: Matrix(q[f // every].tolist()) for n, q in real['turns'].items()}); p = self.at('pelvis') * 256; o = 1 - self.held.influence if what == 'sword' else next(c for c in self.curves() if 'string' in c.data_path).evaluate(f); row = [round(p.x), round(p.y), round(p.z), round(max(0, min(1, o)) * 32767)]
+            self.sc.frame_set(f); w = {n: self.turn(n) for n in names}; real and w.update({n: Matrix(q[f // every].tolist()) for n, q in real['turns'].items()}); getattr(self, 'mild', False) and self.ease_wrists(w); p = self.at('pelvis') * 256; o = 1 - self.held.influence if what == 'sword' else next(c for c in self.curves() if 'string' in c.data_path).evaluate(f); row = [round(p.x), round(p.y), round(p.z), round(max(0, min(1, o)) * 32767)]
             for n in names:
                 q = ((w[self.up[n]].transposed() if self.up[n] else Matrix.Identity(3)) @ w[n]).to_quaternion(); q = -q if rows and sum(a * b for a, b in zip((q.x, q.y, q.z, q.w), rows[-1][len(row):len(row) + 4])) < 0 else q; row += [round(c * 32767) for c in (q.x, q.y, q.z, q.w)]
             rows.append(row); g = self.turn('chest').transposed() @ (self.at('upper.R') - self.at('chest')) - (self.rest['upper.R'] - self.rest['chest']); wing += [round(c * 256) for c in g]
