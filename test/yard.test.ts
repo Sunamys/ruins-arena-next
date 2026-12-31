@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CLASSES, HARM, LEDGE, Match, R, STONES, YARD, edgeOf, floorAt, idle, type Cls, type Ev, type Input } from '../src/sim.ts';
 import { CAST, Partner, lately, type Drill } from '../src/yard.ts';
-const yard = (drill: Drill = 'light', cls: Cls = 'orc') => { const m = new Match(7).rules({ yard: true }), me = m.add(0, cls, 'You', false), minds = CAST.map(c => { m.add(1, c.cls, c.name, true); return new Partner(c.part, () => drill); }); m.spare = m.brim = true; m.events = [];
-  const all: Ev[] = [], run = (s: number, f: (i: Input) => void = () => {}, each: () => void = () => {}) => { for (let k = 0; k < s * 60; k++) { const i = { ...idle(), aim: me.aim }; f(i); m.step([i, ...minds.map((q, n) => q.decide(m, m.units[n + 1]!))]); all.push(...m.events); each(); m.events = []; } }; return { m, me, run, all, still: m.units[1]!, moves: m.units[2]!, fights: m.units[3]! }; };
+const yard = (drill: Drill = 'light', cls: Cls = 'orc') => { const m = new Match(7).rules({ yard: true }), me = m.add(0, cls, 'You', false), minds = CAST.map(c => { m.add(c.part === 'friend' ? 0 : 1, c.cls, c.name, true); return new Partner(c.part, () => drill); }); m.spare = m.brim = true; m.events = [];
+  const all: Ev[] = [], run = (s: number, f: (i: Input) => void = () => {}, each: () => void = () => {}) => { for (let k = 0; k < s * 60; k++) { const i = { ...idle(), aim: me.aim }; f(i); m.step([i, ...minds.map((q, n) => q.decide(m, m.units[n + 1]!))]); all.push(...m.events); each(); m.events = []; } }; return { m, me, run, all, still: m.units[1]!, moves: m.units[2]!, fights: m.units[3]!, friend: m.units[4]! }; };
 
 test('everyone has room to stand at their place', () => { new Match().enter(); for (const p of YARD.at) { assert.equal(floorAt(p.x, p.y, 0), 0); for (const s of STONES) if (!s.lo && s.top > LEDGE) { const e = edgeOf(s, p.x, p.y); assert.ok(Math.hypot(e.x - p.x, e.y - p.y) > R * 2, `${p.x} ${p.y}`); } } });
 
@@ -44,3 +44,9 @@ test('the last hit is told in a few words', () => {
 });
 
 test('Mary and Lilith can be practiced with too', () => { for (const c of ['elf', 'human'] as const) { const { me, run, still, all } = yard('light', c); run(4, i => { i.aim = Math.atan2(still.y - me.y, still.x - me.x); i.fire = true; i.tx = still.x; i.ty = still.y; }); assert.ok(all.some(e => e.type === 'dmg' && e.id === still.id && e.by === me.id)); } });
+
+test('the friend stays hurt, can be healed, and is hurt again a while later', () => {
+  const { m, me, run, all, friend } = yard('light', 'human'), low = CLASSES[friend.cls].hp * YARD.hurt; run(12); assert.equal(friend.hp, low, 'does not mend alone'); assert.deepEqual([friend.team, friend.x, friend.y], [0, YARD.at[4]!.x, YARD.at[4]!.y]);
+  run(1.5, i => { i.aim = Math.atan2(friend.y - me.y, friend.x - me.x); i.fire = true; }); const h = all.find(e => e.type === 'heal' && e.id === friend.id && e.by === me.id)!; assert.ok(h, 'her beam heals'); assert.match(lately([h], m, me).mine!, /^Healed \d+$/); assert.match(lately([h, { type: 'dmg', id: 1, by: me.id, n: 18, x: 0, y: 0, melee: false, gun: true, head: false }], m, me).mine!, /^Shot, 18 damage, healed \d+$/, 'one beam can do both'); const up = friend.hp; assert.ok(up > low); run(2); assert.equal(friend.hp, up, 'it lasts long enough to be seen'); run(3); assert.equal(friend.hp, low);
+  me.cd.e = 0; run(1.5, i => { i.aim = Math.atan2(friend.y - me.y, friend.x - me.x); i.e = true; i.tx = friend.x; i.ty = friend.y; }); assert.ok(friend.hp > low, 'and so does Pray'); m.hurt(friend, 3, 9999, true); assert.ok(friend.alive);
+});

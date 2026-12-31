@@ -442,15 +442,15 @@ export function roofAt(x: number, y: number, z: number) { let r = Infinity; for 
 
 /** Places to come back in a free for all. */
 export const RING = Array.from({ length: 10 }, (_, k) => { const a = (k + 0.5) * Math.PI / 5; return { x: W / 2 + Math.cos(a) * (RIM - 170), y: H / 2 + Math.sin(a) * (RIM - 170) }; });
-/** The practice yard (`src/yard.ts`): where the player starts, and then the three who stand there, by the order they are added. `mend`: seconds without a hit until anyone's health is whole again. */
-export const YARD = { at: [{ x: W / 2, y: 1420 }, { x: W / 2, y: 1180 }, { x: 1480, y: 1180 }, { x: 1060, y: 880 }], mend: 2.5 };
+/** The practice yard (`src/yard.ts`): where the player starts, and then those who stand there, by the order they are added. `mend`: seconds without a hit until anyone's health is whole again. */
+export const YARD = { at: [{ x: W / 2, y: 1420 }, { x: W / 2, y: 1180 }, { x: 1480, y: 1180 }, { x: 1060, y: 880 }, { x: 1130, y: 1240 }], mend: 2.5, /** The last is a friend to heal: how much of their health they have, and how many seconds after the last healing they are back to that. */ hurt: 0.35, again: 4 };
 export class Match {
   units: Unit[] = []; shots: Shot[] = []; fields: Field[] = []; wisp: Wisp = { x: W / 2, y: H / 2, vx: 0, vy: 0, gx: W / 2, gy: H / 2, t: 0, think: 0, dir: 0, owner: -1, calm: 0 }; score: number[] = [0, 0]; time = 0; over = false; events: Ev[] = []; seed: number; /** When each fighter was last hurt (or mended) by each other one, for assists. Only the host's copy matters, so it is not sent to guests. */ private harm: number[][] = []; private aid: number[][] = [];
   /** How fast the match runs, 1 as it was made. The page steps it that much slower or faster; the rules themselves never look at it. */ pace = 1;
   /** Everyone for themselves. Set it before anyone is added (`rules`). */ ffa = false; /** Abilities and dashes come back at once. Ultimates still have to be charged. */ quick = false;
   /** Points that win. The one who starts the match picks it. */ goal: number = LIMIT;
   /** The Green Knight's fight: how many people face him, or 0 for a match between two sides. Set it before anyone is added (`rules`). */ quest = 0;
-  /** The practice yard: no Grail, no clock and no end. Set it before anyone is added (`rules`). Its switches can be turned at any time: `brim` keeps ultimates full, and with `spare` nobody dies, but is whole again instead. `quick` works in it too, for the other abilities alone. */ yard = false; brim = false; spare = false;
+  /** The practice yard: no Grail, no clock and no end. Set it before anyone is added (`rules`). Its switches can be turned at any time: `brim` keeps ultimates full, and with `spare` nobody dies, but is whole again instead. `quick` works in it too, for the other abilities alone. */ yard = false; brim = false; spare = false; /** The friend's health at the last step, and when it last rose. */ private eased = { hp: 0, t: 0 };
   /** Whether the Holy Grail is there to be followed. */ get chase() { return !this.quest && !this.yard; }
   private ground = lie('henge');
   constructor(seed = 1) { this.seed = seed; this.enter(); }
@@ -468,6 +468,8 @@ export class Match {
   add(team: number, cls: Cls, name: string, bot: boolean): Unit {
     const u = { id: this.units.length, team, cls, bot, out: false, name, k: 0, d: 0, healed: 0, barred: 0, dealt: 0, grail: 0, ult: 0, foe: null } as Unit; if (this.quest && team === 1) u.foe = freshFoe(this.quest); this.units.push(u); this.spawn(u); return u;
   }
+  /** The friend in the practice yard stays hurt: what heals them wears off a while after it stops. They do not mend by themselves either. */
+  private ail(u: Unit) { const q = this.eased; u.calm = Math.min(u.calm, 5); if (u.hp > q.hp) q.t = this.time; else if (this.time - q.t > YARD.again) u.hp = def(u).hp * YARD.hurt; q.hp = u.hp; }
   /** Hand a fighter to someone else, starting fresh from their own side. */
   seat(u: Unit, cls: Cls, name: string, bot: boolean) { Object.assign(u, { cls, name, bot, out: false, ult: 0 }); this.next[u.id] = undefined; this.spawn(u); }
   /** The class each fighter wants to come back as. Only the host's copy matters. */ private next: (Cls | undefined)[] = [];
@@ -488,7 +490,7 @@ export class Match {
     const want = this.next[u.id]; if (want && want !== u.cls) { u.cls = want; u.ult = 0; }
     const c = def(u), i = this.units.filter(o => o.team === u.team).indexOf(u), x0 = 300 + i % 3 * 80; let x = u.team ? W - x0 : x0, y = 780 + (i / 3 | 0) * 95 - i % 3 * 40; if (this.ffa) ({ x, y } = this.corner(u)); if (this.quest) { x = W / 2 + (u.foe ? 0 : (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 64); y = H / 2 + (u.foe ? -60 : 470); if (u.foe) u.foe = freshFoe(this.quest, u.foe.aid); } const post = this.yard ? YARD.at[u.id] : undefined; if (post) ({ x, y } = post); // team 1 lines up as the reflection of team 0
     Object.assign(u, { x, y, vx: 0, vy: 0, aim: u.foe ? Math.PI / 2 : Math.atan2(H / 2 - y, W / 2 - x), hp: c.hp, calm: 9, alive: true, respawn: 0, safe: u.foe ? 0 : SAFE, flung: 0, spin: 0, spun: 0, claim: 0, blade: 0, cd: { q: 0, e: 0, r: 0, dash: 0, air: 0, block: 0 }, gcd: 0, cast: null, melee: null, hold: 0, spree: 0, flank: 1, jab: 0, form: 3, jabT: 0, want: 0, pend: false, block: 0, pOn: false, pT: 9, stam: 1, z: 0, vz: 0, air: false, jumps: 1, squat: 0, held: 0, grab: 0, land: 0, spring: 0, blown: 0, again: 0, hop: false, glide: false, fast: false, climb: null, ward: 0, wardHp: 0, perf: 0, rest: 0, drop: 0, rearm: 0, clean: false, ice: 0, riposte: 0, fool: 0, skim: 0, wave: 0, ride: 0, off: 0, rode: false, after: 0, dashNext: false, kicked: -1, tilt: 0, broken: 0, knees: 0, flow: 0, low: false, slide: 0, stun: 0, root: 0, slow: 0, hex: 0, volley: 0, sleep: 0, stealth: 0, trip: 0, ultT: 0, rush: 0, rushDir: 0, dashT: 0, airT: 0, venom: 0, venomBy: -1, lift: 0, burn: 0, burnBy: -1, flame: 0, flames: 0, searBy: -1, bleed: 0, bleedN: 0, bleedBy: -1, deep: false, drN: 0, drT: 0, ammo: c.gun.mag, reload: 0, fireCd: 0, prev: idle() } satisfies Partial<Unit>);
-    if (post) { const to = YARD.at[u.id ? 0 : 1]!; u.safe = 0; u.aim = Math.atan2(to.y - y, to.x - x); }
+    if (post) { const to = YARD.at[u.id ? 0 : 1]!; u.safe = 0; u.aim = Math.atan2(to.y - y, to.x - x); if (u.id && !u.team) u.hp = this.eased.hp = c.hp * YARD.hurt; }
     // Somebody may have raised a standing stone on the spot: then they come back on top of it.
     for (const f of this.fields) if (f.kind === 'slab' && inside({ kind: 'sarsen', lo: 0, top: SLAB.top, capped: false, x: f.x, y: f.y, w: SLAB.w, d: SLAB.d, a: f.a ?? 0 }, x, y, 10)) u.z = Math.max(u.z, slabTop(f));
     this.events.push({ type: 'spawn', id: u.id });
@@ -498,7 +500,7 @@ export class Match {
     if (this.over) return; this.settle(); this.stand(); this.time += DT;
     const order = Math.round(this.time / DT) % 2 ? this.units : [...this.units].reverse(); // take turns going first, so neither team gets an edge
     for (const u of order) { const raw = inputs[u.id] ?? u.prev, /* Either button swings Arthur's sword. */ i = raw.fire && CLASSES[u.cls].gun.cuts ? { ...raw, fire: false, melee: true } : raw; if (u.out) continue; if (u.foe) { this.foes(u); continue; } if (!u.alive) { u.respawn -= DT; if (this.quest) this.lies(u); else if (u.respawn <= 0) this.spawn(u); u.prev = { ...i }; continue; } const ice = u.ice > 0, old = u.prev; this.tick(u, i); if (this.quick) for (const k of ['q', 'e', 'r', 'dash', 'air'] as const) u.cd[k] = 0; u.prev = ice ? { ...old, melee: i.melee, light: i.light, q: i.q, e: i.e, r: i.r, c: i.c } : { ...i }; }
-    this.stepShots(); this.stepFields();  if (this.yard) { for (const u of this.units) if (u.alive && u.calm > YARD.mend) u.hp = def(u).hp; } else if (!this.quest) this.stepWisp(); else { const men = this.units.filter(u => !u.out && !u.foe); if (men.every(u => !u.alive && u.respawn < 1.9) && this.units.some(u => u.foe?.act !== 'death' && u.foe)) this.score[1] = this.goal; } /* Without cooldowns ultimates are always ready too. */ if (this.yard ? this.brim : this.quick) for (const u of this.units) if (!u.out) u.ult = 100;
+    this.stepShots(); this.stepFields();  if (this.yard) { for (const u of this.units) if (u.alive) { if (u.id && !u.team) this.ail(u); else if (u.calm > YARD.mend) u.hp = def(u).hp; } } else if (!this.quest) this.stepWisp(); else { const men = this.units.filter(u => !u.out && !u.foe); if (men.every(u => !u.alive && u.respawn < 1.9) && this.units.some(u => u.foe?.act !== 'death' && u.foe)) this.score[1] = this.goal; } /* Without cooldowns ultimates are always ready too. */ if (this.yard ? this.brim : this.quick) for (const u of this.units) if (!u.out) u.ult = 100;
     if (!this.yard && (this.score.some(n => n >= this.goal) || !this.quest && this.time >= clock(this.goal))) { this.over = true; this.events.push({ type: 'over' }); }
   }
   

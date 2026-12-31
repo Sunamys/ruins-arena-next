@@ -27,7 +27,7 @@ Two teams of five chase the Holy Grail around Stonehenge. Deadlock gives the cam
 - The Grail travels the map and avoids whoever follows it, slower than people run. Everyone near it gains points for their team, faster the closer they are. Kills score nothing
 - The first side to 100 points wins, on a 14-minute clock. The score can be set from 25 to 300, and the clock follows it
 - Free for all: everyone for themselves, with 0 to 9 bots
-- Practice: a yard for you alone, with no Grail and no clock. One opponent stands still, one moves about and one fights back, the way you choose in the pause menu. There you can also turn off dying and cooldowns, and keep your ultimate ready. A card at the top says what the last hit did
+- Practice: a yard for you alone, with no Grail and no clock. One opponent stands still, one moves about and one fights back, the way you choose in the pause menu. A hurt friend stands by to be healed. There you can also turn off dying and cooldowns, and keep your ultimate ready. A card at the top says what the last hit did
 - No cooldowns: an option for abilities and dashes. Ultimates are always fully charged too, for bots as well
 - People come back after 4.5 seconds and cannot be harmed for 3 seconds, or until they attack
 - You can change class in the Esc menu during any match. It counts from your next return and costs your ultimate charge

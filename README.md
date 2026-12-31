@@ -8,7 +8,7 @@ The menu also has a free for all, where everyone plays for themselves against up
 
 Mode also has the Green Knight, a boss to face alone, with up to four friends online or with bots (Bots beside you, in Options), who pick each other up, first of the tower that is planned. He strikes a bargain, as in the poem: a blow for a blow. Wear him down until he drops to his knees, and melee lands a critical hit.
 
-Practice, the last choice under Mode, is a yard for one alone, with no Grail and no clock: one opponent stands still, one moves about and one fights back. The pause menu chooses how that one fights, and turns dying, cooldowns and charging the ultimate on or off. A card at the top says what the last hit did.
+Practice, the last choice under Mode, is a yard for one alone, with no Grail and no clock: one opponent stands still, one moves about and one fights back, and a hurt friend stands by to be healed. The pause menu chooses how that one fights, and turns dying, cooldowns and charging the ultimate on or off. A card at the top says what the last hit did.
 
 ## Run it
 

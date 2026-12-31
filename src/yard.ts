@@ -1,11 +1,11 @@
 import { MELEE, SMASH, CLASSES, YARD, meleeReach, muzzle, sees, turn, idle, type Cls, type Ev, type Input, type Match, type Unit } from './sim.ts';
 import { flow, follow, seen, skirt } from './bots.ts';
-/** The practice yard: a match of one's own at the henge without the Grail, a clock or an end, after the training mode of Super Smash Bros. (an opponent who does the one thing asked of them) and the sandbox of Deadlock (one that stands, one that moves, one to block). The rules of it are `yard`, `brim` and `spare` on `Match`; this is who stands in it. */
+/** The practice yard: a match of one's own at the henge without the Grail, a clock or an end, after the training mode of Super Smash Bros. (an opponent who does the one thing asked of them) and the sandbox of Deadlock (one that stands, one that moves, one to block), with a friend to heal. The rules of it are `yard`, `brim` and `spare` on `Match`; this is who stands in it. */
 export const DRILLS = { light: 'Quick blows', heavy: 'Heavy blows', shoot: 'Arrows', block: 'Only blocking' } as const;
 export type Drill = keyof typeof DRILLS;
-type Part = 'still' | 'moves' | 'fights';
+type Part = 'still' | 'moves' | 'fights' | 'friend';
 /** In the order of their places in `YARD.at`, after the player's. */
-export const CAST: { part: Part; cls: Cls; name: string }[] = [{ part: 'still', cls: 'orc', name: 'Stands still' }, { part: 'moves', cls: 'human', name: 'Moves about' }, { part: 'fights', cls: 'elf', name: 'Fights back' }];
+export const CAST: { part: Part; cls: Cls; name: string }[] = [{ part: 'still', cls: 'orc', name: 'Stands still' }, { part: 'moves', cls: 'human', name: 'Moves about' }, { part: 'fights', cls: 'elf', name: 'Fights back' }, /* The most health, so that there is the most to heal. */ { part: 'friend', cls: 'orc', name: 'Needs healing' }];
 /** `leash`: how near its place the player has to be for the one that fights to come for them, and `far` the same for its arrows. `beat`: seconds between its blows, long enough to answer each. `back`: seconds after being hit until they walk back to their places. `pace`: how far the one that moves goes to each side, `hop` how often it jumps. */
 export const DRILL = { leash: 290, far: 330, beat: { light: 1.5, heavy: 2.6, shoot: 1.5, block: 0 }, back: 1.5, pace: 110, hop: 2.4, turn: 0.7, late: 0.6 };
 
@@ -38,10 +38,11 @@ export class Partner {
   }
 }
 
-/** Says in a few words what the last hit did: `mine` for one of the player's, `theirs` for one against them. Fire, poison and bleeding are left out, since they would write over the hit that began them. */
+/** Says in a few words what the last hit did: `mine` for one of the player's, `theirs` for one against them. Healing a friend counts as one of the player's. Fire, poison and bleeding are left out, since they would write over the hit that began them. */
 export function lately(events: Ev[], m: Match, me: Unit): { mine?: string; theirs?: string } {
-  const said: { mine?: string; theirs?: string } = {}; for (const e of events) {
+  const said: { mine?: string; theirs?: string } = {}; let healed = 0; for (const e of events) {
     if (e.type === 'dmg' && !e.tick && e.by !== e.id && (e.by === me.id || e.id === me.id)) { const what = e.head ? 'Headshot' : e.melee ? 'Blow' : e.gun ? CLASSES[m.units[e.by]!.cls].gun.cuts ? 'Wind' : 'Shot' : 'Ability'; said[e.by === me.id ? 'mine' : 'theirs'] = `${what}, ${e.n} damage${e.fell ? ', a deadly one' : ''}`; }
+    else if (e.type === 'heal') { if (e.by === me.id && e.id !== me.id && e.n > 0) healed += e.n; }
     else if (e.type === 'blocked' || e.type === 'deflect') { const b = m.units[e.type === 'blocked' ? e.by : e.id]!; said[b === me ? 'theirs' : 'mine'] = b.perf > 0 ? 'Perfect block' : b.broken > 0 ? 'Blocked, and the block broke' : `Blocked, ${Math.max(1, Math.round(e.n))} damage held`; }
-  } return said;
+  } /* One beam of Mary's can do both. */ if (healed) said.mine = said.mine ? `${said.mine}, healed ${healed}` : `Healed ${healed}`; return said;
 }
