@@ -1,5 +1,5 @@
 // Records the game's own sounds to dist/checks/*.wav and prints peak, loudness and balance: node tools/sounds.cjs orc-gun human-light elf-heavy orc-block ...
-// Kinds: chain (Arthur's three great swings), counter, crit, staff, poise, gun (shots and hits), only (shots alone), light, heavy, plate (Arthur's sword on Lilith's), smash, cue, block, crush (a full charge on a block), star (the Elf's ultimate), ting (bullets on a block), pane (with what strikes in front, as in hoof-pane: the same blow on a block that is whole, cracked, badly cracked and about to break, and then its breaking), pierce (her light through an enemy, a friend, then three in a line), soothe (her heal shots in a row until a friend is whole), head, perfect, faith, mend, night, dawn (Magdalene's), kill (three in a row), assist, crowd, gust (the wind picking up) and breeze (when it does not). A peak of 1.00 with many clipped samples is too loud.
+// Kinds: chain (Arthur's three great swings), counter, crit, staff, poise, gun (shots and hits), only (shots alone), light, heavy, plate (Arthur's sword on Lilith's), smash, cue, block, crush (a full charge on a block), star (the Elf's ultimate), ting (bullets on a block), pane (with what strikes in front, as in hoof-pane: the same blow on a block that is whole, cracked, badly cracked and about to break, and then its breaking), pierce (her light through an enemy, a friend, then three in a line), soothe (her heal shots in a row until a friend is whole), head, perfect, faith, mend, night, dawn (Magdalene's), kill (three in a row), undone (two people killed by Final Dawn), assist, crowd, gust (the wind picking up) and breeze (when it does not). A peak of 1.00 with many clipped samples is too loud.
 const { open, out } = require('./page.cjs'), fs = require('node:fs');
 (async () => {
   // One page and one long recording for them all, five seconds each, because opening the game takes far longer than any sound.
@@ -32,6 +32,7 @@ const { open, out } = require('./page.cjs'), fs = require('node:fs');
       if (a === 'perfect') at(0.1, () => ev({ type: 'perfect', id: 0 }));
       if (a === 'ting') [0.1, 0.8, 1.5].forEach(t => at(t, () => { for (let j = 0; j < (k === 'orc' ? 7 : 1); j++) ev({ type: 'deflect', id: 0, what: { orc: 'wind', elf: 'arrow', human: 'light' }[k], n: 25 }); }));
       if (a === 'kill') [0.1, 1.2, 2.3].forEach(t => at(t, () => ev({ type: 'kill', id: 5, by: 0, with: [] }))); if (a === 'assist') at(0.1, () => ev({ type: 'kill', id: 5, by: 1, with: [0] }));
+      if (a === 'undone') [0.1, 2.2].forEach((t, i) => at(t, () => ev({ type: 'kill', id: i ? 6 : 5, by: 1, with: [], dawn: true })));
       if (a === 'crowd') for (let i = 0; i < 36; i++) at(0.1 + i * 0.09, () => { const u = m.units[i % 10]; ev({ type: 'shot', id: u.id }); ev({ type: 'dmg', id: (i + 5) % 10, by: u.id, n: 20, melee: i % 5 === 0, gun: i % 5 !== 0 }); });
       });
       return Array.from((await c.startRendering()).getChannelData(0));
