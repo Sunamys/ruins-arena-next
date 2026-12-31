@@ -26,6 +26,20 @@ The owner is thinking of moving to a game engine and said yes to a small test in
 - Godot's browser graphics cut off what is brighter than white, so everything is drawn at 0.7 and `brush.gdshader` brings it back.
 - **Mary complete in Godot, with the henge and the Grail match** was asked for by the owner on 30 December 2026 and then **paused by them: do not go on until they ask.** `godot/arena/port/port.cjs` is the start of it: a converter that turns `src/sim.ts`, `bots.ts` and `camera.ts` into Godot's language. It gets through `sim.ts`, stops at the bots, and none of it has been run or checked. The plan was a page of its own, with all ten players Mary.
 
+## The tower (planned 31 December 2026; nothing built yet)
+
+The owner wants a PvE mode for playing online with friends in the browser: a tower climbed floor by floor to harder bosses. They said "sounds good" to this plan:
+
+- **Vortigern's tower**, which fell down every night until Merlin found two dragons fighting beneath it (still to be looked up before building). It is rebuilt with its floors changed, which is the reason to come back.
+- **Fight your way up**, no parkour course: tall rooms with ledges, several ways up, falling costs height and not the run. Three or four climbs, then a boss floor one walks straight into; a beaten boss is a place to start from. No roguelike.
+- **One to five players** on one side, at most five enemies at a time; more players mean more enemies and more boss health, not harder hits. Friends pick each other up. Progress is kept in each browser.
+- **Rewards:** boss trophies (new versions of moves) and class mastery work only in the tower; only looks carry over to PvP.
+- **Bosses:** the Green Knight first, then the Giant of Mont Saint-Michel, the Questing Beast, Morgan le Fay, the two dragons. **Not Ozrimar or anything of the old demon raid.** The owner liked that raid, but not its models.
+- **All models and animations with Meshy**, finished in Blender; no stand-ins from the raid.
+- **Credits: up to 1,000 Meshy credits in all for the tower** (pictures, models, movements) need no question; ask before going past that. Keep the count here: **18 used** (two pictures of the Green Knight at 9). Show the owner each design before making a model of it.
+- **Pictures from Meshy work**: `npm exec --yes --package=meshy-cli@0.4.0 -- meshy text-to-image create` (9 credits with `nano-banana-pro`; `--pose-mode t-pose`), after the owner signs in once per session with `auth login --device`.
+- **The Green Knight** is from *Sir Gawain and the Green Knight*, late 1300s (https://www.gutenberg.org/ebooks/14568): a giant, green all over, red eyes, a beard like a bush, fine green clothes with gold and gold spurs, no armor, a holly branch and a huge axe. In the fight (ours, after the story) his head comes off and he goes on with it in one hand, and he owes one huge blow that has to be faced.
+
 ## What the owner wants
 
 - **The idea of the game, in the owner's words:** "combining deadlock and smash bro mechanics make two great parts to draw from". Deadlock gives the camera, the shooting, the momentum and the height to fight over; Smash Bros. gives the melee: charged smashes, the block that shrinks and cracks, blows by direction, launching people and following them. Look to those two first when something new is needed.
