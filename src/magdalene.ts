@@ -8,7 +8,7 @@ import { painted, toon, washes, weld, type Figure, type Hold } from './world';
 const kept = parcel(SEWN, CUT, BONES, ['open', 'shut']);
 /** Where her hair is in the painting: right of this. */ const RAVEN = 0.87;
 function holds(b: Bones) {
-  const of: Record<string, T.Bone> = { pelvis: b.pelvis, spine: b.spine, chest: b.chest, head: b.head }; for (const i of [0, 1] as const) Object.assign(of, { [`hair${i}`]: b.hair[i], [`upper${i}`]: b.upper[i], [`fore${i}`]: b.fore[i], [`thigh${i}`]: b.thigh[i], [`shin${i}`]: b.shin[i], [`foot${i}`]: b.foot[i] }); b.cape.forEach((o, i) => { of[`k${i}`] = o; });
+  const of: Record<string, T.Bone> = { pelvis: b.pelvis, spine: b.spine, chest: b.chest, head: b.head }; for (const i of [0, 1] as const) Object.assign(of, { [`hair${i}`]: b.hair[i], [`upper${i}`]: b.upper[i], [`fore${i}`]: b.fore[i], [`thigh${i}`]: b.thigh[i], [`shin${i}`]: b.shin[i], [`foot${i}`]: b.foot[i] }); b.cape.forEach((o, i) => { of[`k${i}`] = o; }); b.skirt.forEach((o, i) => { of[`s${i}`] = o; });
   const each = kept.holds(of), cape = new Set(b.cape), uv = kept.piece('body').attributes.uv!; if (!stiff.hair) return each;
   /* On phones her hair does not swing with the cloak it lies on. */ return (i: number): Hold => uv.getX(i) < RAVEN ? each(i) : each(i).map(([o, w]) => [cape.has(o) ? b.chest : o, w]);
 }
