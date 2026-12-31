@@ -16,7 +16,7 @@ function glimmer(m: T.Material) {
     #endif
     #include <opaque_fragment>`); }; const k = key() + 'glimmer'; m.customProgramCacheKey = () => k; return m;
 }
-const bonesOf = (b: Bones) => { const of: Record<string, T.Bone> = { pelvis: b.pelvis, spine: b.spine, chest: b.chest, head: b.head }; for (const i of [0, 1] as const) Object.assign(of, { [`upper${i}`]: b.upper[i], [`fore${i}`]: b.fore[i], [`thigh${i}`]: b.thigh[i], [`shin${i}`]: b.shin[i], [`foot${i}`]: b.foot[i] }); b.cape.forEach((o, i) => { of[`k${i}`] = o; }); return of; };
+const bonesOf = (b: Bones) => { const of: Record<string, T.Bone> = { pelvis: b.pelvis, spine: b.spine, chest: b.chest, head: b.head }; for (const i of [0, 1] as const) Object.assign(of, { [`upper${i}`]: b.upper[i], [`fore${i}`]: b.fore[i], [`thigh${i}`]: b.thigh[i], [`shin${i}`]: b.shin[i], [`foot${i}`]: b.foot[i] }); b.cape.forEach((o, i) => { of[`k${i}`] = o; }); b.skirt.forEach((o, i) => { of[`s${i}`] = o; }); return of; };
 /** He is heavy to put together, so it is done once: after that every Arthur shares the same shapes, with paints of his own. */
 let made: { g: T.BufferGeometry; m: number }[] | null = null;
 
