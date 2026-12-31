@@ -8,6 +8,8 @@ The menu also has a free for all, where everyone plays for themselves against up
 
 Mode also has the Green Knight, a boss to face alone, with up to four friends online or with bots (Bots beside you, in Options), who pick each other up, first of the tower that is planned. He strikes a bargain, as in the poem: a blow for a blow. Wear him down until he drops to his knees, and melee lands a critical hit.
 
+Practice, the last choice under Mode, is a yard for one alone, with no Grail and no clock: one opponent stands still, one moves about and one fights back. The pause menu chooses how that one fights, and turns dying, cooldowns and charging the ultimate on or off. A card at the top says what the last hit did.
+
 ## Run it
 
 Needs Node.js 22.18 or newer.
@@ -58,6 +60,7 @@ These are the usual keys. **Key bindings**, on the start screen and in the Esc m
 - `src/net.ts`: online matches: packing, the host, and guests who play ahead and correct themselves. No browser parts.
 - `src/link.ts`: connections between browsers and invite links.
 - `src/bots.ts`: bots, using the same inputs as players.
+- `src/yard.ts`: the practice yard: who stands in it and what they do, and the words for the last hit.
 - `src/green.ts`: the Green Knight's rules. `src/ways.ts` and `src/oakman.ts` (his movements and his model) are made by `tools/tower/green/pack.mjs`, `src/oak.ts` draws him, and `node tools/green.cjs` pictures his fight.
 - `src/world.ts`, `src/art.ts`, `src/paint.ts`: 3D arena, characters and painted textures.
 - `src/king.ts`, `src/pendragon.ts`: Arthur and Excalibur, a 3D model made by the owner on Meshy, fitted and painted by the scripts in `tools/arthur` with Blender and Python: his face, hands and sword are all from that model. `src/head.ts`: opens everyone's paintings. `src/school.ts`: Arthur's overhead blow with Excalibur's light, the one of his still in code. `src/grip.ts`: his hands on the hilt.

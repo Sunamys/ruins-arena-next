@@ -85,7 +85,7 @@ export interface Player { id: string; name: string; team: 0 | 1; cls: Cls; /** K
 export const shown = (l: Player[]): Player[] => l.map(({ id, name, team, cls }) => ({ id, name, team, cls }));
 export const isKey = (k: unknown): k is string => typeof k === 'string' && /^[a-z0-9]{16,40}$/.test(k);
 /** How the host has the match played. In a free for all the first number of `bots` counts for everyone. */
-export interface Rules { ffa: boolean; quick: boolean; /** The Green Knight, and how many people face him. */ quest?: number }
+export interface Rules { ffa: boolean; quick: boolean; /** The Green Knight, and how many people face him. */ quest?: number; /** Practice, which is never online. */ yard?: boolean }
 export const PLAIN: Rules = { ffa: false, quick: false };
 export interface Seat { team: number; name: string; cls: Cls; bot: boolean; out?: boolean }
 /** The most bots each team may have. They only ever fill places people leave open. */
