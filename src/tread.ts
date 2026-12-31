@@ -8,6 +8,12 @@ export const TREAD = {
   "run": { "ahead": 18, "behind": 32, "lift": 9, "toe": -1.05, "lands": 0.2, "swing": [[0.14, -32, 13, -1.15], [0.34, -19, 14, -0.95], [0.52, 1, 11, -0.45], [0.7, 18, 7.5, 0.05], [0.86, 23, 4, 0.25]] },
   "back": { "ahead": 22, "behind": 17, "lift": 2, "toe": 0.2, "lands": -0.45, "swing": [[0.22, -16, 4.5, 0.1], [0.48, 1, 6, -0.3], [0.74, 18, 5, -0.5], [0.91, 23.5, 2.2, -0.5]] }
 };
+/** The same for Arthur (`tools/anim/arthur_king.py`). He walks tall and even. His run is a knight's burst: low, a long drive off the foot behind, the heel folded high under him and the knee through. */
+export const STRIDE = {
+  "walk": { "ahead": 21, "behind": 27, "lift": 7.5, "toe": -0.95, "lands": 0.3, "swing": [[0.16, -24, 9, -1.05], [0.34, -10, 7, -0.55], [0.52, 6, 4.5, -0.05], [0.7, 16, 4, 0.22], [0.86, 21.5, 2.8, 0.34]] },
+  "run": { "ahead": 19, "behind": 34, "lift": 10, "toe": -1.15, "lands": 0.1, "swing": [[0.14, -34, 15, -1.3], [0.32, -20, 19, -1.2], [0.5, 2, 16.5, -0.7], [0.68, 20, 11, -0.1], [0.86, 25, 5, 0.16]] },
+  "back": { "ahead": 18, "behind": 18, "lift": 3, "toe": 0.2, "lands": -0.4, "swing": [[0.22, -16, 7, 0.1], [0.48, 0, 10, -0.2], [0.74, 14, 8, -0.4], [0.91, 19, 3.2, -0.45]] }
+};
 type Tread = typeof TREAD.walk;
 /** Where the ankle is, `g` of the way through a stride of which `plant` is on the ground: ahead, up, tipped. */
 export function tread(o: Tread, g: number, plant: number, out: [number, number, number] = [0, 0, 0]) {
