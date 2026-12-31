@@ -1,12 +1,12 @@
 /** The Green Knight's fight, first of the bosses of the tower (after Sir Gawain and the Green Knight, late 1300s). Rules only, no graphics. `Match.quest` turns it on; he is a `Unit` with `foe` set, and `stepFoe` moves him in place of `tick`. What he strikes is where his axe is in the very frame that is drawn (`WAYS_OF`), so a low blow can be jumped, a chop stepped away from, and all of them blocked.
  *  The bargain is the poem's: a blow for a blow. There he takes his first and gives his back a year later; here he gives his first (ours). Whoever stands still for it is only scratched, and he bows and bares his neck in return; whoever flinches had better be quick. */
 import { WAYS_OF } from './ways.ts';
-import { DT, H, R, STONES, W, edgeOf, tall, turn, type ClassDef, type Input, type Match, type Unit } from './sim.ts';
+import { CLASSES, DT, H, R, STONES, W, edgeOf, tall, turn, type ClassDef, type Input, type Match, type Unit } from './sim.ts';
 
 export const DEEDS = ['wake', 'stand', 'walk', 'charge', 'sweep', 'back', 'spin', 'chop', 'doom', 'bow', 'stagger', 'behead', 'stand1', 'carry', 'sweep1', 'chop1', 'death'] as const;
 export type Deed = typeof DEEDS[number];
 export interface Foe {
-  /** How many people he faces: he has more health for it, not harder blows. */ men: number; act: Deed; /** Seconds into the movement. */ t: number; /** Whom he is after. */ at: number; /** A bit for everyone this blow has met. */ hit: number; poise: number; /** Seconds he goes on holding this blow back. */ hold: number;
+  /** How many people he faces: he has more health for it, not harder blows. */ men: number; /** How many of them are bots, for each of whom he grows less (`ALLY`). */ aid: number; act: Deed; /** Seconds into the movement. */ t: number; /** Whom he is after. */ at: number; /** A bit for everyone this blow has met. */ hit: number; poise: number; /** Seconds he goes on holding this blow back. */ hold: number;
   /** His head is off. */ off: boolean; /** Has had the critical hit of this time on his knees. */ run: boolean; /** Seconds until he may begin something. */ wait: number; /** Seconds until he may charge again, and until he owes the next great blow. */ rest: number; owes: number;
   /** Where the one he owes a blow stood, and whether they have stood still so far. */ mx: number; my: number; still: boolean; /** Which way a blow or its crack goes, fixed as it falls. */ dir: number;
 }
@@ -29,8 +29,12 @@ export const fanOf = (f: Foe) => f.men > 3 || f.men > 1 && f.off ? [0, 0.5, -0.5
 /** Charging, he is a wall that runs. */ const RUSH = { pace: 0.86, ease: 0.45, keen: 2, most: 1.5, dmg: 120, push: 640, near: 124 };
 const FLINCH = 46, dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y), bearing = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.atan2(b.y - a.y, b.x - a.x);
 
-export const freshFoe = (men: number): Foe => ({ men, act: 'wake', t: 0, at: -1, hit: 0, poise: 0, hold: 0, off: false, run: false, wait: 0, rest: 2, owes: 3, mx: 0, my: 0, still: true, dir: 0 });
-const kept: Record<number, ClassDef> = {}; export const knightDef = (men: number, like: ClassDef): ClassDef => kept[men] ??= { ...like, name: 'The Green Knight', role: '', hp: Math.round(FOE.hp * (1 + FOE.more * (men - 1))), speed: 60 };
+export const freshFoe = (men: number, aid = 0): Foe => ({ men, aid, act: 'wake', t: 0, at: -1, hit: 0, poise: 0, hold: 0, off: false, run: false, wait: 0, rest: 2, owes: 3, mx: 0, my: 0, still: true, dir: 0 });
+/** Bots who fight beside people: how often they see a blow coming, and what share of a further person's health and balance each adds to him when there are one, two, three or four. A single one hardly counts, or it would be no help; more of them keep each other standing, and count for more. The numbers are ours, from many fights played by bots. */
+export const ALLY = { skill: 0.6, share: [0.15, 1, 1.3, 1.5], /** They leave his bared neck and the critical hit to people for this long. */ yields: 2.6, last: 56, /** A friend is healed once they have less than this left. */ mends: 0.4 };
+/** How many further people he is as strong as. */ const against = (f: { men: number; aid: number }) => f.men - 1 - f.aid + f.aid * (ALLY.share[f.aid - 1] ?? 0);
+/** His whole health. */ const whole = (f: { men: number; aid: number }) => Math.round(FOE.hp * (1 + FOE.more * against(f)));
+const kept: Record<number, ClassDef> = {}; export const knightDef = (f: { men: number; aid: number }, like: ClassDef): ClassDef => kept[f.men * 8 + f.aid] ??= { ...like, name: 'The Green Knight', role: '', hp: whole(f), speed: 60 };
 /** Which clip a deed is drawn with, and how fast it is played. */
 export const clipOf = (f: Foe) => f.act === 'wake' ? 'stand' : f.act === 'bow' ? 'doom' : /* With his head in his left hand he does both with the right one alone. */ f.off && (f.act === 'charge' || f.act === 'stagger') ? f.act + '1' : f.act, paceOf = (f: Foe) => CUTS_OF[f.act]?.pace ?? (f.act === 'walk' ? 1.7 : f.act === 'carry' ? 1.45 : f.act === 'charge' ? RUSH.pace : f.act === 'behead' || f.act === 'stagger' ? 1.1 : 1);
 const ROUND = new Set(['stand', 'stand1', 'walk', 'carry', 'charge', 'charge1']);
@@ -58,19 +62,19 @@ const CHAIN = { back: 0.85, great: 0.6, axe: 0.55 };
 
 /** Anything done to him. Returns the damage that really lands. */
 export function wounds(m: Match, u: Unit, n: number, how: 'melee' | 'far' | 'tick', fatal: boolean): number {
-  const f = u.foe!; if (untouched(u)) return 0; if (fatal) n = FOE.dawn; if (f.act === 'stagger' || f.act === 'bow') n *= FOE.open; const max = knightDef(f.men, {} as ClassDef).hp, neck = max * FOE.neck;
+  const f = u.foe!; if (untouched(u)) return 0; if (fatal) n = FOE.dawn; if (f.act === 'stagger' || f.act === 'bow') n *= FOE.open; const max = whole(f), neck = max * FOE.neck;
   /* He keeps his word: whoever strikes while he bows takes his head. */ if (!f.off && how !== 'tick' && f.act === 'bow' && f.t > 0.25 || !f.off && u.hp - n <= neck) { n = Math.max(0, Math.min(n, u.hp - 1)); if (u.hp - n > neck) n = u.hp - neck; u.bleed = u.venom = 0; begin(u, 'behead'); f.poise = 0; m.events.push({ type: 'foe', id: u.id, what: 'behead' }); return n; }
   if (how !== 'tick' && f.act !== 'stagger' && f.act !== 'bow') jolt(m, u, n * (how === 'melee' ? 0.62 : 0.3)); return n;
 }
 /** Wears down his balance. Once it is gone he goes to his knees. */
-export function jolt(m: Match, u: Unit, n: number) { const f = u.foe!; if (untouched(u) || f.act === 'stagger' || f.act === 'bow' || f.act === 'doom') return; f.poise += n; if (f.poise < FOE.poise * (1 + FOE.firm * (f.men - 1))) return; f.poise = 0; f.run = false; u.ice = 0; begin(u, 'stagger'); m.events.push({ type: 'foe', id: u.id, what: 'stagger' }); }
+export function jolt(m: Match, u: Unit, n: number) { const f = u.foe!; if (untouched(u) || f.act === 'stagger' || f.act === 'bow' || f.act === 'doom') return; f.poise += n; if (f.poise < FOE.poise * (1 + FOE.firm * against(f))) return; f.poise = 0; f.run = false; u.ice = 0; begin(u, 'stagger'); m.events.push({ type: 'foe', id: u.id, what: 'stagger' }); }
 
 export function stepFoe(m: Match, u: Unit) {
   const f = u.foe!; u.stun = u.root = u.slow = u.hex = u.sleep = u.flung = u.blown = u.trip = u.broken = u.knees = u.vz = u.z = 0; u.air = false; u.cast = u.melee = u.climb = null; u.searBy = -1;
   if (!u.alive) return; if (u.ice > 0) { u.ice = Math.max(0, u.ice - DT); u.vx = u.vy = 0; return; }
   for (const k of ['wait', 'rest', 'owes'] as const) f[k] = Math.max(0, f[k] - DT); f.poise = Math.max(0, f.poise - FOE.calm * DT);
   /* With more people round him he rests less, and goes from one to the next. */ const crowd = f.men - 1, brisk = 1 / (1 + 0.75 * crowd);
-  const foes = m.units.filter(o => o.team !== u.team && o.alive && !o.out), max = knightDef(f.men, {} as ClassDef).hp, rate = f.off ? 1.15 : 1, cut = CUTS_OF[f.act], was = f.t, [h0, s0] = hipOf(f); let v = foes.find(o => o.id === f.at);
+  const foes = m.units.filter(o => o.team !== u.team && o.alive && !o.out), max = whole(f), rate = f.off ? 1.15 : 1, cut = CUTS_OF[f.act], was = f.t, [h0, s0] = hipOf(f); let v = foes.find(o => o.id === f.at);
   if (!v || (f.act === 'stand' || f.act === 'walk' || f.act === 'stand1' || f.act === 'carry') && f.wait <= 0 && m.rnd() < 0.008) { /* The nearest, mostly; those he has not looked at get their turn. */ v = foes.map(o => ({ o, d: dist(o, u) * (o.stealth > 0 ? 3 : 1) * (/* Whoever is picking up a friend had better have cover. */ helping(m, o) ? 0.4 : 1) * (0.6 + m.rnd() * 0.8 * (1 + crowd)) })).sort((a, b) => a.d - b.d)[0]?.o; f.at = v?.id ?? -1; }
   const far = v ? dist(v, u) : 1e3, to = v ? bearing(u, v) : u.aim, off = turn(u.aim, to), rest = f.off ? 'stand1' : 'stand', walk = f.off ? 'carry' : 'walk', face = (a: number, most: number) => { u.aim += Math.max(-most * DT, Math.min(most * DT, turn(u.aim, a))); };
   /* Held back: the axe hardly moves, and his eyes stay on you. */ const held = f.hold > 0 && !!cut && frameOf(f) >= cut.from - HOLD.lead(cut); if (held) f.hold = Math.max(0, f.hold - DT);
@@ -133,8 +137,8 @@ function reap(m: Match, u: Unit, f: Foe, cut: Cut, at: [number, number, number][
   if (f.act === 'doom' && f.still && !(f.hit & 1 << f.at)) { const o = m.units[f.at]; if (o?.alive && edge[2] < 80) { f.hit |= 1 << f.at; m.hurt(o, u.id, Math.min(12, o.hp - 1), true); m.events.push({ type: 'foe', id: u.id, what: 'nick', x: o.x, y: o.y }); } }
 }
 /** Someone who plays by the book, for tests: keeps close, steps out of what falls, jumps or blocks what comes level, and stands still when it matters. `skill` 0 to 1 is how often they see it coming. */
-export function squire(m: Match, u: Unit, i: Input, skill: number): Input {
-  const k = m.units.find(o => o.foe); if (!k?.foe) return i; const f = k.foe, d = dist(k, u), a = bearing(u, k), q = frameOf(f), cut = CUTS_OF[f.act], hurt = m.units.filter(o => o !== u && o.team === u.team && !o.alive && !o.out).sort((a, b) => dist(a, u) - dist(b, u))[0], sees = Math.sin(u.id * 7.7 + Math.floor(m.time / 2.5) * 12.9) * 0.5 + 0.5 < skill; Object.assign(i, { aim: a, tx: k.x, ty: k.y, slope: 0.1 });
+export function squire(m: Match, u: Unit, i: Input, skill: number, /** Whom they would pick up, if not simply the nearest. */ fallen?: Unit | null): Input {
+  const k = m.units.find(o => o.foe); if (!k?.foe) return i; const f = k.foe, d = dist(k, u), a = bearing(u, k), q = frameOf(f), cut = CUTS_OF[f.act], hurt = fallen !== undefined ? fallen : m.units.filter(o => o !== u && o.team === u.team && !o.alive && !o.out).sort((a, b) => dist(a, u) - dist(b, u))[0], sees = Math.sin(u.id * 7.7 + Math.floor(m.time / 2.5) * 12.9) * 0.5 + 0.5 < skill; Object.assign(i, { aim: a, tx: k.x, ty: k.y, slope: 0.1 });
   const go = (b: number) => { i.mx = Math.cos(b); i.my = Math.sin(b); }, late = cut ? (cut.from - q) / FOE.fps / cut.pace : 9;
   if (f.act === 'doom' && f.at === u.id && f.still && q > 34 && q < 104) { if (sees) return i; go(a + Math.PI); return i; }
   if (sees && cut && late > -0.2 && late < 0.3 && d < 210) { if (f.act === 'chop' || f.act === 'chop1' || f.act === 'doom') { go(a + Math.PI / 2); i.dash = late > 0; return i; } if (late < 0.12) i.block = true; return i; }
@@ -142,4 +146,20 @@ export function squire(m: Match, u: Unit, i: Input, skill: number): Input {
   if (sees && crackOf(f) && late < 0) { i.jump = true; return i; } if (f.act === 'charge' && d < 260 && sees) { go(a + Math.PI / 2); i.dash = d < 200; return i; }
   /* A friend is down, and he is busy with someone else. */ if (hurt && (f.at !== u.id || f.act === 'stagger' || f.act === 'behead') && dist(hurt, k) > 90) { const b = bearing(u, hurt); if (dist(hurt, u) > 45) go(b); return i; }
   const want = u.cls === 'orc' ? 62 : u.cls === 'elf' ? 260 : 240; if (d > want + 14) go(a); else if (d < want - 50 && u.cls !== 'orc') go(a + 2.6); if (u.cls === 'orc') { if (d < 130) i.melee = Math.floor(m.time * 9) % 2 === 0; } else i.fire = true; return i;
+}
+/** A bot beside people against him: plays by the book like the squire, and uses its abilities, keeps apart from the others, picks people up before bots, and leaves the great moments to people. */
+export function comrade(m: Match, u: Unit, i: Input): Input {
+  const k = m.units.find(o => o.foe); i.aim = u.aim; if (!k?.foe || !u.alive) return i; const f = k.foe, mates = m.units.filter(o => o !== u && o.team === u.team && !o.out), up = mates.filter(o => o.alive), d = dist(u, k);
+  /* One bot is enough for each of the fallen: the nearest that is not being hunted. */ const free = (o: Unit) => f.at !== o.id || f.act === 'stagger' || f.act === 'behead' || f.act === 'bow';
+  const fallen = mates.filter(o => !o.alive).sort((a, b) => dist(a, u) + (a.bot ? 300 : 0) - dist(b, u) - (b.bot ? 300 : 0)).find(o => { const h = m.helper(o); return (!h || h === u) && !up.some(q => q.bot && free(q) && (dist(q, o) < dist(u, o) || dist(q, o) === dist(u, o) && q.id < u.id)); }) ?? null;
+  squire(m, u, i, ALLY.skill, fallen); if (i.block || i.dash || i.jump || u.pOn || f.act === 'doom' && f.at === u.id) return i;
+  /* Beside someone who has fallen: hands free, until they are up. */ if (fallen && free(u) && dist(fallen, k) > 90) { i.fire = i.melee = false; return i; }
+  /* His bared neck, and his moment on his knees, belong to people. */ const man = up.some(o => !o.bot && dist(o, k) < 500); if (man && (f.act === 'bow' && f.t < ALLY.yields || f.act === 'stagger' && !f.run && u.cls === 'orc' && d < 150 && frameOf(f) < ALLY.last)) { i.fire = i.melee = false; return i; }
+  /* Not all on one spot, or one blow finds them all. */ for (const o of up) { const q = dist(o, u); if (q < 60) { i.mx += (u.x - o.x) / (q || 1) * 0.6 + (q ? 0 : u.id - o.id); i.my += (u.y - o.y) / (q || 1) * 0.6; } } const l = Math.hypot(i.mx, i.my); if (l > 1) { i.mx /= l; i.my /= l; }
+  if (u.cast) { i.tx = u.cast.tx; i.ty = u.cast.ty; return i; } if (u.gcd > 0 || u.melee || untouched(k)) return i;
+  const can = (s: 'q' | 'e' | 'r') => u.cd[s] <= 0 && !u.prev[s], full = u.ult >= 100 && !u.prev.c, hurt = [u, ...up].map(o => ({ o, left: o.hp / CLASSES[o.cls].hp })).sort((a, b) => a.left - b.left)[0]!;
+  if (u.cls === 'human') { if (can('e') && hurt.left < ALLY.mends && dist(hurt.o, u) < 560) { i.e = true; i.tx = hurt.o.x; i.ty = hurt.o.y; } else if (full && d < 600) i.c = true; else if (can('q') && m.kin(u).every(o => o.flame <= 0)) i.q = true; }
+  else if (u.cls === 'elf') { if (full && d < 700) i.c = true; else if (can('e') && k.venom <= 0 && d < 700) i.e = true; else if (can('q') && hurt.o === u && hurt.left < 0.35) i.q = true; }
+  else if (full && hurt.left < 0.55 && dist(hurt.o, u) < 160) i.c = true; else if (u.blade <= 0 && !u.prev.r && u.root <= 0 && m.waiting(u)) i.r = true; else if (can('r') && u.blade <= 0 && d > 90 && d < 300) i.r = true; else if (can('e') && d < 500) i.e = true;
+  return i;
 }

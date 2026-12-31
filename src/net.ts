@@ -6,7 +6,7 @@ import { DEEDS, type Foe } from './green.ts';
 import { Brain } from './bots.ts';
 
 /** Raise this whenever messages or rules change, so an old page cannot join a new one. */
-export const PROTO = 115;
+export const PROTO = 116;
 /** Steps between snapshots (20 a second), and how many recent inputs each packet repeats in case earlier ones were lost. */
 export const EVERY = 3, REPEAT = 5;
 const CLS: Cls[] = ['orc', 'elf', 'human'], SLOT: Slot[] = ['q', 'e', 'r', 'c'], SHOT: Shot['kind'][] = ['gun', 'rime', 'venom', 'star', 'wave', 'slash'], PHASE = ['wind', 'strike', 'rec'] as const;
@@ -44,7 +44,7 @@ function putUnit(o: Out, u: Unit) {
   if (u.cast) { o.u8(SLOT.indexOf(u.cast.slot)); o.fix(u.cast.t, 1000); o.fix(u.cast.dur, 1000); o.fix(u.cast.tx, 8); o.fix(u.cast.ty, 8); }
   if (u.melee) { const m = u.melee; o.u8((m.kind === 'heavy' ? 1 : 0) | PHASE.indexOf(m.phase) << 1 | (m.tgt !== undefined ? 8 : 0) | (m.dir !== undefined ? 16 : 0) | (m.power !== undefined ? 32 : 0) | (m.sky ? 64 : 0) | (m.top ? 128 : 0)); o.fix(m.t, 1000); o.ids(m.hit); if (m.tgt !== undefined) o.u8(m.tgt); if (m.dir !== undefined) { o.f32(m.dir); o.fix(m.v ?? 0, 10); o.f32(m.len ?? 0.08); if (m.kind === 'heavy') o.fix(m.cut === undefined ? -1 : m.cut, 1000); } if (m.power !== undefined) o.f32(m.power); if (m.art) o.u8(ART.indexOf(m.art)); if (m.way) o.u8((m.way === 's' ? 1 : 0) | (m.side === undefined ? 0 : m.side < 0 ? 2 : 4)); }
   if (u.climb) for (const k of CLIMB) o.f32(u.climb[k]);
-  o.u8(u.foe?.men ?? 0); if (u.foe) { const f = u.foe; o.u8(DEEDS.indexOf(f.act)); o.i8(f.at); o.u8((f.off ? 1 : 0) | (f.still ? 2 : 0) | (f.run ? 4 : 0)); for (const k of FOES) o.f64(f[k]); }
+  o.u8(u.foe ? u.foe.men | u.foe.aid << 4 : 0); if (u.foe) { const f = u.foe; o.u8(DEEDS.indexOf(f.act)); o.i8(f.at); o.u8((f.off ? 1 : 0) | (f.still ? 2 : 0) | (f.run ? 4 : 0)); for (const k of FOES) o.f64(f[k]); }
 }
 function getUnit(d: In, u: Unit) {
   for (const k of FULL) u[k] = d.f32(); const b = d.u16(); BITS.forEach((k, n) => { u[k] = !!(b & 1 << n); }); for (const k of SMALL) u[k] = d.i8(); for (const k of POINTS) u[k] = d.fix(50); for (const k of TIMES) u[k] = d.fix(1000); for (const k of CD) u.cd[k] = d.fix(1000);
@@ -52,7 +52,7 @@ function getUnit(d: In, u: Unit) {
   const has = d.u8(); u.cast = has & 1 ? { slot: SLOT[d.u8()]!, t: d.fix(1000), dur: d.fix(1000), tx: d.fix(8), ty: d.fix(8) } : null;
   if (has & 2) { const q = d.u8(), m: NonNullable<Unit['melee']> = { kind: q & 1 ? 'heavy' : 'light', phase: PHASE[q >> 1 & 3]!, t: d.fix(1000), hit: d.ids() }; if (q & 8) m.tgt = d.u8(); if (q & 16) { m.dir = d.f32(); m.v = d.fix(10); m.len = d.f32(); if (q & 1) { const c = d.fix(1000); if (c >= 0) m.cut = c; } } if (q & 32) m.power = d.f32(); if (q & 64) m.sky = true; if (q & 128) m.top = true; if (has & 8) m.lit = true; if (has & 32) m.worn = true; if (has & 64) m.landed = true; if (has & 128) m.art = ART[d.u8()]!; if (has & 16) { const w = d.u8(); m.way = w & 1 ? 's' : 'n'; if (w & 6) m.side = w & 2 ? -1 : 1; } u.melee = m; } else u.melee = null;
   u.climb = has & 4 ? Object.fromEntries(CLIMB.map(k => [k, d.f32()])) as unknown as Unit['climb'] : null;
-  const men = d.u8(); if (men) { const act = DEEDS[d.u8()]!, at = d.i8(), q = d.u8(); u.foe = { men, act, at, off: !!(q & 1), still: !!(q & 2), run: !!(q & 4), ...Object.fromEntries(FOES.map(k => [k, d.f64()])) } as Foe; } else u.foe = null;
+  const men = d.u8(); if (men) { const act = DEEDS[d.u8()]!, at = d.i8(), q = d.u8(); u.foe = { men: men & 15, aid: men >> 4, act, at, off: !!(q & 1), still: !!(q & 2), run: !!(q & 4), ...Object.fromEntries(FOES.map(k => [k, d.f64()])) } as Foe; } else u.foe = null;
 }
 const FIELD: Field['kind'][] = ['dawn', 'slab', 'lake'];
 /** The whole match in about two kilobytes. `ack` is the last input of the receiving guest that the match has used. */
@@ -94,7 +94,7 @@ export function fill(have: Cls[], size = TEAM_SIZE): Cls[] { const all = [...hav
 /** People first, then bots, then empty slots, on each team. `who` holds each seat's player id, or null for a bot. */
 export function lineUp(players: Player[], bots: Bots = FULL_TEAMS, ffa = false, quest = false): { seats: Seat[]; who: (string | null)[] } {
   const seats: Seat[] = [], who: (string | null)[] = []; let n = 0;
-  /* Against the Green Knight everyone stands on one side, without bots, and he is alone on the other. */ if (quest) { for (const q of players.slice(0, TEAM_SIZE)) { seats.push({ team: 0, name: q.name, cls: q.cls, bot: false }); who.push(q.id); } while (seats.length < TEAM_SIZE) { seats.push({ team: 0, name: '', cls: 'orc', bot: true, out: true }); who.push(null); } seats.push({ team: 1, name: 'The Green Knight', cls: 'orc', bot: true }); who.push(null); return { seats, who }; }
+  /* Against the Green Knight everyone stands on one side, with as many bots as the first number of `bots` says, and he is alone on the other. */ if (quest) { for (const q of players.slice(0, TEAM_SIZE)) { seats.push({ team: 0, name: q.name, cls: q.cls, bot: false }); who.push(q.id); } for (const cls of fill(seats.map(q => q.cls), Math.min(TEAM_SIZE, seats.length + bots[0]))) { seats.push({ team: 0, name: NAMES[n++ % NAMES.length]!, cls, bot: true }); who.push(null); } while (seats.length < TEAM_SIZE) { seats.push({ team: 0, name: '', cls: 'orc', bot: true, out: true }); who.push(null); } seats.push({ team: 1, name: 'The Green Knight', cls: 'orc', bot: true }); who.push(null); return { seats, who }; }
   if (ffa) { const all = TEAM_SIZE * 2, p = players.slice(0, all); for (const q of p) { seats.push({ team: seats.length, name: q.name, cls: q.cls, bot: false }); who.push(q.id); } for (const cls of fill(p.map(q => q.cls), Math.min(all, p.length + bots[0]))) { seats.push({ team: seats.length, name: NAMES[n++ % NAMES.length]!, cls, bot: true }); who.push(null); } while (seats.length < all) { seats.push({ team: seats.length, name: '', cls: 'orc', bot: true, out: true }); who.push(null); } return { seats, who }; }
   for (const team of [0, 1] as const) { const p = players.filter(q => q.team === team).slice(0, TEAM_SIZE); for (const q of p) { seats.push({ team, name: q.name, cls: q.cls, bot: false }); who.push(q.id); } for (const cls of fill(p.map(q => q.cls), Math.min(TEAM_SIZE, p.length + bots[team]))) { seats.push({ team, name: NAMES[n++ % NAMES.length]!, cls, bot: true }); who.push(null); } while (seats.length < TEAM_SIZE * (team + 1)) { seats.push({ team, name: '', cls: 'orc', bot: true, out: true }); who.push(null); } }
   return { seats, who };
@@ -105,10 +105,10 @@ export function build(seats: Seat[], seed: number, rules: Rules = PLAIN) { const
 interface Line { queue: Input[]; got: number; used: number; last: Input; quiet: number; spare: number; t: number }
 export class HostGame {
   match: Match; who: (string | null)[]; tick = 0; private brains: Brain[]; private lines = new Map<string, Line>(); private skill: number; private bots: Bots;
-  constructor(players: Player[], skill: number, seed: number, bots: Bots = FULL_TEAMS, rules: Rules = PLAIN) { if (rules.quest) rules = { ...rules, ffa: false, quest: Math.max(1, Math.min(TEAM_SIZE, players.length)) }; const l = lineUp(players, bots, rules.ffa, !!rules.quest); this.bots = bots; this.match = build(l.seats, seed, rules); this.who = l.who; this.skill = skill; this.brains = l.seats.map(s => this.brain()); for (const id of l.who) if (id) this.open(id); }
+  constructor(players: Player[], skill: number, seed: number, bots: Bots = FULL_TEAMS, rules: Rules = PLAIN) { if (rules.quest) rules = { ...rules, ffa: false, quest: Math.max(1, Math.min(TEAM_SIZE, players.length)) }; const l = lineUp(players, bots, rules.ffa, !!rules.quest); this.bots = bots; this.match = build(l.seats, seed, rules); this.who = l.who; this.skill = skill; this.brains = l.seats.map(s => this.brain()); for (const id of l.who) if (id) this.open(id); if (rules.quest) this.men(); }
   /** How this match is played, for whoever arrives. */ get rules(): Rules { const { ffa, quick, quest } = this.match; return quest ? { ffa, quick, quest } : { ffa, quick }; }
   /** Who left the Green Knight's fight lying on the ground: leaving and coming back does not get anyone up. */ private fell = new Set<string>();
-  private men() { this.match.crowd(this.who.filter(Boolean).length); }
+  private men() { const n = this.match.units.filter(u => u.team === 0 && !u.out).length; this.match.crowd(n, n - this.who.filter(Boolean).length); }
   private brain() { return new Brain(this.skill); }
   private open(id: string) { this.lines.set(id, { queue: [], got: 0, used: 0, last: idle(), quiet: 0, spare: 99, t: 0 }); }
   seats(): Seat[] { return this.match.units.map(u => ({ team: u.team, name: u.name, cls: u.cls, bot: u.bot, out: u.out })); }
@@ -117,7 +117,7 @@ export class HostGame {
   /** Someone picks another class during the match. */
   change(id: string, cls: Cls) { const n = this.who.indexOf(id); if (n >= 0) this.match.change(this.match.units[n]!, cls); }
   /** A bot takes over from someone who left, or the slot goes empty if their team already has all the bots it may have. */
-  leave(id: string) { const n = this.who.indexOf(id); this.lines.delete(id); if (n < 0) return; this.who[n] = null; const u = this.match.units[n]!; if (this.match.quest) { if (!u.alive) this.fell.add(id); this.match.vacate(u); this.men(); return; } if (this.match.units.filter((q, i) => (this.match.ffa || q.team === u.team) && !q.out && this.who[i] === null).length > this.bots[this.match.ffa ? 0 : u.team as 0 | 1]) { this.match.vacate(u); return; } const used = new Set(this.match.units.map(q => q.name)); u.bot = true; u.name = NAMES.find(q => !used.has(q)) ?? 'Bot'; this.brains[n] = this.brain(); }
+  leave(id: string) { const n = this.who.indexOf(id); this.lines.delete(id); if (n < 0) return; this.who[n] = null; const u = this.match.units[n]!; if (this.match.quest) { if (!u.alive) this.fell.add(id); } if (this.match.units.filter((q, i) => (this.match.ffa || q.team === u.team) && !q.out && !q.foe && this.who[i] === null).length > this.bots[this.match.ffa ? 0 : u.team as 0 | 1]) { this.match.vacate(u); this.men(); return; } const used = new Set(this.match.units.map(q => q.name)); u.bot = true; u.name = NAMES.find(q => !used.has(q)) ?? 'Bot'; this.brains[n] = this.brain(); this.men(); }
   receive(id: string, b: ArrayBuffer) {
     const l = this.lines.get(id); if (!l) return; let p; try { p = unpackInputs(b); } catch { return; } const first = p.seq - p.list.length + 1; if (p.seq > l.got + 600) return;
     p.list.forEach((i, n) => { if (first + n > l.got) { l.got = first + n; l.queue.push(i); } });
@@ -130,7 +130,7 @@ export class HostGame {
     l.used = l.got - l.queue.length; return l.last;
   }
   /** Advance one step. `mine` is the input of the player on this machine, whose id is `me`. */
-  step(me: string, mine: () => Input) { const m = this.match; m.step(m.units.map((u, i) => { const id = this.who[i]; return id === null ? m.quest ? idle() : this.brains[i]!.decide(m, u) : id === me ? mine() : this.next(this.lines.get(id!)!); })); this.tick++; }
+  step(me: string, mine: () => Input) { const m = this.match; m.step(m.units.map((u, i) => { const id = this.who[i]; return id === null ? u.foe ? idle() : this.brains[i]!.decide(m, u) : id === me ? mine() : this.next(this.lines.get(id!)!); })); this.tick++; }
   snapshot(id: string) { return pack(this.match, this.tick, this.lines.get(id)?.used ?? 0); }
 }
 

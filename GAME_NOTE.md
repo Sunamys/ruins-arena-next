@@ -139,7 +139,7 @@ A boss for one to five people on one side, first of a tower to climb with friend
 - He owes one huge blow, marked by green rings. Stand still and it only scratches, then he bows and his head can be taken. Move and it lands in full.
 - Without his head he fights on, faster, holding it in one hand.
 - With friends, whoever falls lies there until someone stands beside them for three seconds or more with free hands, and he goes for whoever is helping. The fight is lost when all are down.
-- More people make him tougher and quicker to go from one to the next, and his chop sends out several cracks. His blows never get harder. Friends can join or leave in the middle.
+- More people make him tougher and quicker to go from one to the next, and his chop sends out several cracks. His blows never get harder. Friends can join or leave in the middle. Up to four bots can fight beside you, alone or with friends: Bots beside you, in the options. They pick up the fallen, leave his bared neck to you at first, and make him tougher too, the first one hardly at all.
 - The fight takes place at the Green Chapel, a hollow mound in a misty wood.
 - He is really hard. He often holds a blow back at the top, as bosses do in Dark Souls and Elden Ring, so watch the axe and not the clock. Sixteen sounds were made for him with ElevenLabs, nobody has judged them yet.
 

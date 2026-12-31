@@ -93,7 +93,7 @@ export const CLASSES: Record<Cls, ClassDef> = {
 /** It bursts out as fast as it throws people, 600 a second, and slows as it settles, so a knock up looks like the stone's doing. Those on top are let go `let` of the way through, while it still moves fast. */
 export const slabTop = (f: { t: number }) => SLAB.top * Math.max(0, Math.min(1 - (1 - Math.min(1, (SLAB.time - f.t) / SLAB.rise)) ** 2, f.t / SLAB.sink));
 /** What a fighter is. */
-export const def = (u: { cls: Cls; foe?: Foe | null }): ClassDef => u.foe ? knightDef(u.foe.men, CLASSES.orc) : CLASSES[u.cls];
+export const def = (u: { cls: Cls; foe?: Foe | null }): ClassDef => u.foe ? knightDef(u.foe, CLASSES.orc) : CLASSES[u.cls];
 /** Picking up a friend in the Green Knight's fight: how near, how long the first time and how much longer after every further fall, what share of their health they get up with, how long that takes them, how fast it is lost again when nobody is there, and until when one may still change class at once. The numbers are ours. */
 export const LIFT = { near: 72, time: 3, more: 1.5, most: 8, hp: 0.4, up: 0.9, fade: 0.5, dress: 4 };
 /** With both hands free: not striking, shooting, casting or blocking. */ const idles = (u: Unit) => !u.melee && !u.cast && !u.climb && !u.air && !u.pOn && u.block <= 0 && u.fireCd <= 0 && u.volley <= 0 && u.hold <= 0 && u.rush <= 0 && u.claim <= 0;
@@ -465,7 +465,7 @@ export class Match {
   /** Change class: at once if they are waiting to come back or have only just done so, or else the next time they do. */
   change(u: Unit, cls: Cls) { this.next[u.id] = cls; if (u.alive && u.safe > 0 && u.cls !== cls && (!this.quest || this.time < LIFT.dress)) this.spawn(u); }
   /** Somebody joined or left the Green Knight's fight: he grows or shrinks to fit, and keeps the share of his health he had. */
-  crowd(n: number) { const k = this.units.find(u => u.foe); if (!this.quest || !k) return; const was = def(k).hp; this.quest = k.foe!.men = Math.max(1, Math.min(TEAM_SIZE, n)); k.hp *= def(k).hp / was; }
+  crowd(n: number, /** How many of them are bots. */ aid = 0) { const k = this.units.find(u => u.foe); if (!this.quest || !k) return; const was = def(k).hp; this.quest = k.foe!.men = Math.max(1, Math.min(TEAM_SIZE, n)); k.foe!.aid = Math.min(aid, this.quest - 1); k.hp *= def(k).hp / was; }
   /** In his fight nobody comes back by themselves: whoever falls lies there until a friend has stood beside them for a while, with their hands free. */
   helper(u: Unit) { return this.units.find(o => o !== u && o.team === u.team && o.alive && !o.out && dist(o, u) < LIFT.near && Math.abs(o.z - u.z) < 40 && idles(o) && this.free(o)); }
   private lies(u: Unit) {
@@ -477,7 +477,7 @@ export class Match {
   vacate(u: Unit) { u.out = true; u.alive = false; u.bot = true; u.cast = u.melee = u.climb = null; }
   spawn(u: Unit) {
     const want = this.next[u.id]; if (want && want !== u.cls) { u.cls = want; u.ult = 0; }
-    const c = def(u), i = this.units.filter(o => o.team === u.team).indexOf(u), x0 = 300 + i % 3 * 80; let x = u.team ? W - x0 : x0, y = 780 + (i / 3 | 0) * 95 - i % 3 * 40; if (this.ffa) ({ x, y } = this.corner(u)); if (this.quest) { x = W / 2 + (u.foe ? 0 : (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 64); y = H / 2 + (u.foe ? -60 : 470); if (u.foe) u.foe = freshFoe(this.quest); } // team 1 lines up as the reflection of team 0
+    const c = def(u), i = this.units.filter(o => o.team === u.team).indexOf(u), x0 = 300 + i % 3 * 80; let x = u.team ? W - x0 : x0, y = 780 + (i / 3 | 0) * 95 - i % 3 * 40; if (this.ffa) ({ x, y } = this.corner(u)); if (this.quest) { x = W / 2 + (u.foe ? 0 : (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 64); y = H / 2 + (u.foe ? -60 : 470); if (u.foe) u.foe = freshFoe(this.quest, u.foe.aid); } // team 1 lines up as the reflection of team 0
     Object.assign(u, { x, y, vx: 0, vy: 0, aim: u.foe ? Math.PI / 2 : Math.atan2(H / 2 - y, W / 2 - x), hp: c.hp, calm: 9, alive: true, respawn: 0, safe: u.foe ? 0 : SAFE, flung: 0, spin: 0, spun: 0, claim: 0, blade: 0, cd: { q: 0, e: 0, r: 0, dash: 0, air: 0, block: 0 }, gcd: 0, cast: null, melee: null, hold: 0, spree: 0, flank: 1, jab: 0, form: 3, jabT: 0, want: 0, pend: false, block: 0, pOn: false, pT: 9, stam: 1, z: 0, vz: 0, air: false, jumps: 1, squat: 0, held: 0, grab: 0, land: 0, spring: 0, blown: 0, again: 0, hop: false, glide: false, fast: false, climb: null, ward: 0, wardHp: 0, perf: 0, rest: 0, drop: 0, rearm: 0, clean: false, ice: 0, riposte: 0, fool: 0, skim: 0, wave: 0, ride: 0, off: 0, rode: false, after: 0, dashNext: false, kicked: -1, tilt: 0, broken: 0, knees: 0, flow: 0, low: false, slide: 0, stun: 0, root: 0, slow: 0, hex: 0, volley: 0, sleep: 0, stealth: 0, trip: 0, ultT: 0, rush: 0, rushDir: 0, dashT: 0, airT: 0, venom: 0, venomBy: -1, lift: 0, burn: 0, burnBy: -1, flame: 0, flames: 0, searBy: -1, bleed: 0, bleedN: 0, bleedBy: -1, deep: false, drN: 0, drT: 0, ammo: c.gun.mag, reload: 0, fireCd: 0, prev: idle() } satisfies Partial<Unit>);
     // Somebody may have raised a standing stone on the spot: then they come back on top of it.
     for (const f of this.fields) if (f.kind === 'slab' && inside({ kind: 'sarsen', lo: 0, top: SLAB.top, capped: false, x: f.x, y: f.y, w: SLAB.w, d: SLAB.d, a: f.a ?? 0 }, x, y, 10)) u.z = Math.max(u.z, slabTop(f));
