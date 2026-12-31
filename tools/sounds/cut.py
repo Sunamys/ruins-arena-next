@@ -130,6 +130,8 @@ TAKES = {
   'balm': (.15, [choir(c, 1.45) for c in CHORDS]), 'string': (.16, [pluck(n) for n in STRUMS]), 'amen': (.17, [lay(AMEN, pluck(0, 1.5) * level(AMEN) / level(pluck(0, 1.5)), .86, .5)]), 'mercy': (.2, [bit('mercy', .86, 2.9, .05, .5)]), 'sunrise': (.54, [tune(bit('sunrise', .5, 4.7, .004, .5), 1.006)]),
   # Final Dawn before it breaks. The wheels: their hum, the same an octave up so that small speakers have it too, and the first of the pull under its end. Then the pull itself, which stops dead at its loudest.
   'wheels': (.3, [lay(lay(bit('wheels', 1.5, 2.44, .12, .08), tune(bit('wheels', .9, 2.78, .2, .08), 2), 0, .9), bit('implode', 1.32, 2.02, .3, .08), .24, .7)]), 'implode': (.5, [bit('implode', 1.98, 2.45, .05, .06)]),
+  # Whoever Final Dawn kills: a bloom of light as they turn white, and from 0.2 s flakes of glass and paper that thin out. The clip has only the flakes, so the bloom is a moment of them slowed down four times.
+  'undone': (.2, [lay(lay(tune(thin(bit('undone', a, a + .22, .02, .75), 1500), .25), tune(thin(bit('undone', a, a + .75, .05, .6), 1500), k), .12, 1.1), thin(bit('undone', b, b + .75, .06, .5), 1500), .4, .9) for a, b, k in ((1.78, 2.32, .6), (2.38, 1.78, .55))]),
   # The wall of light going by: the first is heard coming, the second is for whoever stands near. `PASS` in audio.ts says when each is loudest.
   'sunpass': (.4, [bit('sunpass', 1.3, 5.5, .3, .4), bit('sunpass', 2.3, 5.5, .12, .5)]),
   'dawn': (.54, [bit('dawn', .12, 4.8, .01, .4)]), 'volley': (.45, [bit('volley', .2, 1.9, .06, .5)]), 'wings': (.32, [bit('wings', .25, 1.8, .05, .5)]),
