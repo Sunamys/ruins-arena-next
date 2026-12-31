@@ -59,6 +59,18 @@ export function sky(): HTMLCanvasElement {
 }
 /** The downland inside the bank, painted once. */
 export const M = 200;
+/** The clearing before the Green Chapel: moss, wet leaves and a ring worn into the ground by whoever waits there. Laid out like the other ground, but only its middle is painted. */
+export function paintGlade(): Sheet {
+  reseed(414); const under = sheet(W + M * 2, H + M * 2, M, M, 0.8), g = under.g, X = W / 2, Y = H / 2, spot = (r: number): Pt => { const a = rnd() * 6.283, q = Math.sqrt(rnd()) * r; return [X + Math.cos(a) * q, Y + Math.sin(a) * q]; };
+  g.fillStyle = '#4c6f42'; g.fillRect(-M, -M, W + M * 2, H + M * 2);
+  for (let i = 0; i < 90; i++) { const [x, y] = spot(1000); wash(g, ellipse(x, y, 80 + rnd() * 150, 55 + rnd() * 100), hex(['#6f8f45', '#39604a', '#8a9a4c', '#2f5243', '#5f8a50'][i % 5]!), 0.4, 7, 0.42); }
+  for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, r = 300 + Math.sin(i * 2.3) * 26; wash(g, ellipse(X + Math.cos(a) * r, Y + Math.sin(a) * r, 62, 44), hex('#8d8150'), 0.4, 6, 0.4); }
+  for (let i = 0; i < 130; i++) { const [x, y] = spot(820), a = rnd() * 6.283, l = 40 + rnd() * 90, w = 8 + rnd() * 18, c = Math.cos(a), n = Math.sin(a); wash(g, ellipse(0, 0, l, w, 12).map(([u, v]) => [x + u * c - v * n, y + u * n + v * c] as Pt), hex(['#a3ae55', '#3d6b52', '#7f9a4a', '#c0b266', '#2c4d42'][i % 5]!), 0.45, 4, 0.22); }
+  for (let i = 0; i < 2600; i++) { const [x, y] = spot(900); stroke(g, x, y, -down + gauss() * 0.8, 8 + rnd() * 11, 2.8, css(mix(hex('#34563f'), hex('#b9c266'), rnd()), 0.45), gauss() * 0.3); }
+  for (let i = 0; i < 260; i++) { const [x, y] = spot(760); stroke(g, x, y, rnd() * 6.283, 8, 5, css(hex(['#b5742c', '#8f4a22', '#d3a03c'][i % 3]!), 0.75)); }
+  for (const q of STONES) { if (q.lo) continue; wash(g, ellipse(q.x + 5, q.y + 5, q.w * 0.62, q.w * 0.62), hex('#23392f'), 0.5, 8, 0.2); }
+  settle(under, 0.42); return under;
+}
 export function paintGround(): Sheet {
   reseed(909); const under = sheet(W + M * 2, H + M * 2, M, M, 1.35), g = under.g, T = ['#5d8a78', '#93a865', '#cdc169', '#ecd98a'].map(hex);
   g.fillStyle = '#b7bb68'; g.fillRect(-M, -M, W + M * 2, H + M * 2);

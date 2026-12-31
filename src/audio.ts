@@ -182,6 +182,7 @@ export const sfx = {
   /** Arthur storms a wall. */ storm(v: number) { say('storm', 0.85 * v, { wet: 0.35 }); },
   /** The Round Table: shields set down one after another, over a held chord. */ table(v: number) { for (let n = 0; n < 7; n++) say('shield', (0.42 + 0.06 * n) * v, { wait: n * 0.075, rate: 1.1 - n * 0.03, wet: 0.35 }); say('knights', 0.6 * v, { loose: 0, wait: 0.15, holy: 0.3 }); },
   /** Rock coming out of the ground. */ stone(v: number) { say('quake', 0.85 * v, { wet: 0.25 }); }, /** One beat of great wings. */ flap(v: number) { say('wing', 0.9 * v); }, seraph(v: number) { say('wings', 0.65 * v, { holy: 0.2 }); },
+  horn(v: number) { say('horn', 0.55 * v, { loose: 0, wet: 0.35 }); },
   zone(us: boolean) { say(us ? 'ours' : 'theirs', 0.5, { own: true, loose: 0, wet: 0.3 }); }, deny() { say('no', 0.45, { own: true }); },
   /** One bolt of the Elf's ultimate, climbing the scale as the volley goes on. */ star(n: number, v: number) { say('star', 0.62 * v, { n: Math.floor(n / 2) % 6, loose: 0.004 }); },
   sweep(v: number) { say('spin', 0.8 * v); }, mantle(v: number) { say('climb', 0.6 * v); }, wave(v: number) { say('skim', 0.5 * v, { rate: 1.15 }); }, kick(v: number) { say('kick', 0.6 * v); }, airdash(v: number) { say('dash', 0.6 * v); },

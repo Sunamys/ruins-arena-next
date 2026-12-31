@@ -22,10 +22,11 @@ export function jewel(g: CanvasRenderingContext2D, x: number, y: number, r: numb
   const put = (r: number, c: string | CanvasGradient) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }; put(r + 2.6, 'rgba(38,20,14,.92)'); put(r + 1.5, HUE.gold); const q = g.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.1, x, y, r); if (lit) { q.addColorStop(0, '#fffbe0'); q.addColorStop(0.5, '#ffd84a'); q.addColorStop(1, '#d98a12'); } else { q.addColorStop(0, '#5b4a58'); q.addColorStop(1, '#22161f'); } put(r, q);
 }
 
-const raw: Partial<Record<Cls, [HTMLCanvasElement, HTMLCanvasElement]>> = {}, kept: Record<string, HTMLCanvasElement> = {};
+/** Whose face: a class, or the Green Knight. */ export type Mug = Cls | 'green';
+const raw: Partial<Record<Mug, [HTMLCanvasElement, HTMLCanvasElement]>> = {}, kept: Record<string, HTMLCanvasElement> = {};
 /** Takes the two pictures of a class's face, one on each side's color (`View.faces`). */
-export const hang = (c: Cls, both: [HTMLCanvasElement, HTMLCanvasElement]) => { raw[c] = both; delete kept[c + 0]; delete kept[c + 1]; };
+export const hang = (c: Mug, both: [HTMLCanvasElement, HTMLCanvasElement]) => { raw[c] = both; delete kept[c + 0]; delete kept[c + 1]; };
 /** Someone's face in its rim, 0 or 1 as `tint` gives it. */
-export function medal(c: Cls, side: 0 | 1) { const f = raw[c]?.[side]; return f ? kept[c + side] ??= rose(f, side) : null; }
+export function medal(c: Mug, side: 0 | 1) { const f = raw[c]?.[side]; return f ? kept[c + side] ??= rose(f, side) : null; }
 /** The same for the page. The name always stands beside it, so it says nothing to a screen reader. */
-export function face(c: Cls, side: 0 | 1) { const q = document.createElement('canvas'), m = medal(c, side); q.className = 'face'; q.setAttribute('aria-hidden', 'true'); if (m) { q.width = m.width; q.height = m.height; q.getContext('2d')!.drawImage(m, 0, 0); } return q; }
+export function face(c: Mug, side: 0 | 1) { const q = document.createElement('canvas'), m = medal(c, side); q.className = 'face'; q.setAttribute('aria-hidden', 'true'); if (m) { q.width = m.width; q.height = m.height; q.getContext('2d')!.drawImage(m, 0, 0); } return q; }

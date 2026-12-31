@@ -15,14 +15,14 @@ HAFT = {
     'walk': [(0, (0.36, -0.06, 0.06), (-0.10, 0.74, 0.62), (0.9, 0.1, 0.3), 0.50)],
     'charge': [(0, (0.30, -0.22, 0.20), (-0.66, 0.22, 0.70), (0.2, -0.9, 0.2), 0.46)],
     'sweep': [(0, *GUARD), (8, (0.30, 0.02, 0.22), (-0.62, 0.42, 0.66), (0.4, 0.2, 0.9), 0.50), (14, (0.30, 0.00, 0.26), (-0.70, 0.22, 0.70), (0.7, 0, 0.7), 0.48),
-              (17, (0.46, -0.10, 0.06), (0.62, -0.02, 0.78), (0.78, 0, -0.62), 0.36), (19, (0.48, -0.12, -0.06), (0.97, -0.10, -0.10), (0.1, 0, -1), 0.30), (22, (0.36, -0.16, -0.22), (0.30, -0.12, -0.95), (-0.95, 0, -0.3), 0.32),
+              (17, (0.44, -0.28, 0.06), (0.62, -0.20, 0.74), (0.78, 0, -0.62), 0.36), (19, (0.46, -0.32, -0.06), (0.96, -0.24, -0.10), (0.1, 0, -1), 0.30), (22, (0.36, -0.30, -0.22), (0.30, -0.24, -0.92), (-0.95, 0, -0.3), 0.32),
               (32, *END), (52, (0.36, -0.18, -0.16), (0.35, 0.1, -0.9), (-0.9, 0, -0.3), 0.38), (64, (0.38, -0.02, 0.0), (0.35, 0.92, -0.1), (0.9, -0.3, 0.2), 0.46), (76, *GUARD), (83, *GUARD)],
-    'back': [(0, *END), (10, (0.32, -0.20, -0.22), (-0.18, -0.12, -0.97), (0.97, 0.1, -0.2), 0.36), (15, (0.46, -0.10, -0.10), (0.58, -0.02, -0.80), (0.80, 0.1, 0.58), 0.33), (18, (0.50, 0.0, 0.04), (0.98, 0.10, 0.08), (-0.08, 0.2, 0.97), 0.30), (21, (0.44, 0.08, 0.16), (0.48, 0.32, 0.80), (-0.75, 0.3, 0.5), 0.34), (26, (0.42, 0.06, 0.16), (-0.12, 0.62, 0.76), (-0.3, 0.6, -0.4), 0.42), (34, *GUARD)],
-    'spin': [(0, *GUARD), (9, (0.36, -0.16, -0.16), (0.10, -0.12, -0.98), (0.95, 0, 0.1), 0.40), (20, (0.34, -0.18, -0.20), (-0.10, -0.14, -0.98), (0.97, 0, -0.1), 0.38), (32, (0.46, -0.16, -0.06), (0.78, -0.08, -0.60), (0.6, 0, 0.8), 0.30), (40, (0.50, -0.15, 0.0), (0.99, -0.05, 0.0), (0, 0, 1), 0.28), (48, (0.50, -0.14, 0.02), (0.97, -0.04, 0.20), (-0.2, 0, 1), 0.28), (56, (0.46, -0.08, 0.10), (0.70, 0.06, 0.70), (-0.7, 0, 0.7), 0.30), (66, (0.44, 0.04, 0.14), (-0.10, 0.66, 0.74), (-0.5, 0.6, 0.0), 0.42), (78, *GUARD)],
+    'back': [(0, *END), (10, (0.32, -0.20, -0.22), (-0.18, -0.12, -0.97), (0.97, 0.1, -0.2), 0.36), (15, (0.44, -0.30, -0.10), (0.58, -0.22, -0.78), (0.80, 0.1, 0.58), 0.33), (18, (0.46, -0.34, 0.04), (0.95, -0.24, 0.08), (-0.08, 0.2, 0.97), 0.30), (21, (0.42, -0.22, 0.14), (0.50, -0.05, 0.84), (-0.75, 0.2, 0.5), 0.34), (26, (0.42, 0.06, 0.16), (-0.12, 0.62, 0.76), (-0.3, 0.6, -0.4), 0.42), (34, *GUARD)],
+    'spin': [(0, *GUARD), (9, (0.36, -0.16, -0.16), (0.10, -0.12, -0.98), (0.95, 0, 0.1), 0.40), (20, (0.34, -0.18, -0.20), (-0.10, -0.14, -0.98), (0.97, 0, -0.1), 0.38), (32, (0.44, -0.28, -0.06), (0.76, -0.22, -0.58), (0.6, 0, 0.8), 0.30), (40, (0.46, -0.32, 0.0), (0.96, -0.26, 0.0), (0, 0, 1), 0.28), (48, (0.46, -0.32, 0.02), (0.94, -0.26, 0.18), (-0.2, 0, 1), 0.28), (56, (0.44, -0.24, 0.10), (0.72, -0.16, 0.66), (-0.7, 0, 0.7), 0.30), (66, (0.44, 0.04, 0.14), (-0.10, 0.66, 0.74), (-0.5, 0.6, 0.0), 0.42), (78, *GUARD)],
     'chop': [(0, *GUARD), (8, (0.34, 0.34, 0.10), (-0.42, 0.88, 0.16), (0.9, 0.42, 0), 0.46), (16, (0.26, 0.56, 0.06), (-0.82, 0.42, 0.10), (0.42, 0.9, 0), 0.40), (47, (0.24, 0.57, 0.05), (-0.88, 0.30, 0.08), (0.3, 0.95, 0), 0.38),
-             (50, (0.40, 0.44, 0.03), (0.10, 0.99, 0.02), (0.99, -0.1, 0), 0.32), (52, (0.52, 0.12, 0.0), (0.88, 0.46, 0), (0.4, -0.9, 0), 0.28), (54, (0.50, -0.20, 0.0), (0.88, -0.46, 0), (-0.4, -0.9, 0), 0.28), (64, (0.48, -0.20, 0.0), (0.88, -0.46, 0), (-0.4, -0.9, 0), 0.30), (72, (0.40, -0.08, 0.04), (0.55, 0.62, 0.3), (0.8, -0.5, 0.1), 0.42), (83, *GUARD)],
+             (50, (0.40, 0.44, 0.03), (0.10, 0.99, 0.02), (0.99, -0.1, 0), 0.32), (52, (0.52, 0.06, 0.0), (0.93, 0.36, 0), (0.36, -0.93, 0), 0.28), (54, (0.48, -0.34, 0.0), (0.78, -0.62, 0), (-0.62, -0.78, 0), 0.28), (64, (0.46, -0.34, 0.0), (0.78, -0.62, 0), (-0.62, -0.78, 0), 0.30), (72, (0.40, -0.08, 0.04), (0.55, 0.62, 0.3), (0.8, -0.5, 0.1), 0.42), (83, *GUARD)],
     'doom': [(0, *GUARD), (12, (0.36, -0.10, 0.18), (-0.30, 0.66, 0.68), (0.8, 0.3, 0.3), 0.50), (30, (0.30, 0.50, 0.12), (-0.20, 0.97, 0.12), (0.97, 0.2, 0), 0.46), (40, (0.24, 0.58, 0.10), (-0.50, 0.85, 0.14), (0.85, 0.5, 0), 0.42), (93, (0.22, 0.59, 0.09), (-0.62, 0.77, 0.14), (0.77, 0.62, 0), 0.40),
-             (96, (0.42, 0.42, 0.04), (0.20, 0.97, 0), (0.97, -0.2, 0), 0.34), (98, (0.54, 0.05, 0.0), (0.93, 0.30, 0), (0.3, -0.95, 0), 0.28), (100, (0.50, -0.22, 0.0), (0.92, -0.38, 0), (-0.38, -0.92, 0), 0.28), (126, (0.48, -0.22, 0.0), (0.92, -0.38, 0), (-0.38, -0.92, 0), 0.30), (143, (0.40, -0.08, 0.06), (0.4, 0.75, 0.4), (0.8, -0.4, 0.1), 0.44)],
+             (96, (0.42, 0.42, 0.04), (0.20, 0.97, 0), (0.97, -0.2, 0), 0.34), (98, (0.54, 0.05, 0.0), (0.93, 0.30, 0), (0.3, -0.95, 0), 0.28), (100, (0.48, -0.36, 0.0), (0.78, -0.62, 0), (-0.62, -0.78, 0), 0.28), (126, (0.46, -0.36, 0.0), (0.78, -0.62, 0), (-0.62, -0.78, 0), 0.30), (143, (0.40, -0.08, 0.06), (0.4, 0.75, 0.4), (0.8, -0.4, 0.1), 0.44)],
 }
 # In the right hand alone: when, where the fist is from his chest (none: where Meshy has it), where the head points, where the edge looks, where on the shaft the fist lies.
 LOW = (None, (0.90, -0.28, 0.30), (-0.3, -0.95, 0), 0.10); KNEE = ((0.30, -0.44, 0.34), (0.90, -0.10, 0.42), (-0.3, -0.95, 0), 0.10); SHOULDER = ((0.30, -0.10, 0.36), (-0.52, 0.74, 0.42), (0.8, 0.5, 0.1), -0.22)
@@ -34,6 +34,12 @@ ONE = {
     'chop1': [(0, *SHOULDER)] + single(HAFT['chop'][1:8]) + [(73, (0.42, -0.02, 0.26), (0.4, 0.85, 0.3), (0.8, -0.4, 0.1), -0.1), (83, *SHOULDER)],
 }
 HELD = (0.50, 0.17, -0.30); ASIDE = (0.32, 0.02, -0.46)    # where he holds his head out, and where it is while he strikes
+# He is a head and a half taller than those he fights, so in his level blows he sinks and bends his whole trunk after the blade: when, how far (radians) ahead and to his right.
+BOW = {
+    'sweep': [(0, 0, 0), (9, 0.04, 0.10), (15, 0.34, 0.26), (17, 0.44, 0.06), (18, 0.40, -0.22), (20, 0.18, -0.42), (28, 0.16, -0.26), (48, 0, 0)],
+    'back': [(0, 0.16, -0.26), (12, 0.14, -0.40), (15, 0.28, -0.38), (17, 0.44, -0.18), (19, 0.44, 0.10), (22, 0.24, 0.30), (35, 0, 0)],
+    'spin': [(0, 0, 0), (14, 0.10, 0), (36, 0.06, -0.20), (45, 0.06, -0.40), (49, 0.28, -0.40), (52, 0.42, -0.22), (57, 0.44, 0.04), (64, 0.22, 0.12), (78, 0, 0)],
+}; BOW['sweep1'] = BOW['sweep']
 # Which part of which movement (a list of frames, by numbers that need not be whole), and what else is true of it.
 R = lambda a, b, s=1.0: [a + s * i for i in range(int((b - a) / s) + 1)]
 CLIPS = {
@@ -185,6 +191,12 @@ def clip(name):
     c = CLIPS[name]; rows = fetch(c); act = bpy.data.actions.new(name); arm.animation_data_create(); arm.animation_data.action = act; lag, last, worst, gave, thrown, plant, prev, arms_now, near0, trunks = {}, {}, {}, 0, None, None, None, {}, [], {}; two = name in HAFT; cut, grab = c.get('cut'), c.get('grab'); asked, best, give, free, fixed = {}, {}, {}, {}, {}
     chests = []; [chests.append(yaw(r['chest'])) for r in rows]
     for _ in range(3): chests = [chests[max(i - 1, 0)].slerp(chests[min(i + 1, len(chests) - 1)], 0.5).slerp(q, 0.5) if chests[max(i - 1, 0)].dot(chests[min(i + 1, len(chests) - 1)]) > 0 else q for i, q in enumerate(chests)]
+    tilt = [Q()] * len(rows)
+    if name in BOW:
+        K = BOW[name]; L = np.array([[np.interp(f, [k[0] for k in K], [k[j] for k in K]) for j in (1, 2)] for f in range(len(rows))])
+        for _ in range(2): L[1:-1] = (L[:-2] + 2 * L[1:-1] + L[2:]) / 4
+        for i, (r, (ahead, right)) in enumerate(zip(rows, L)):
+            by = math.hypot(ahead, right); axis = V((0, 0, 1)).cross(V((-right, -ahead, 0))); turn = lambda k: Q(axis, by * k) if by > 1e-4 else Q(); tilt[i] = turn(1); r |= {'hips': turn(0.25) @ r['hips'], 'spine': turn(0.7) @ r['spine'], 'chest': turn(1) @ r['chest'], 'head': turn(0.55) @ r['head'], 'hip': r['hip'] + V((right * 0.22, ahead * 0.22, -0.34 * by))}
     turns = [r['hips'] for r in rows]
     def pose(f, r, store):
         nonlocal gave, thrown, plant, prev, arms_now
@@ -195,7 +207,7 @@ def clip(name):
         for n, q in (('Spine', near(a, b, 0.5)), ('Spine1', b), ('Spine2', ch), ('Neck', near(ch, h, 0.4)), ('Head', h)): put(S(n), q.to_matrix(), child(S(n)))
         for s in SIDES:
             k = s[0]; u, l, t = S(s + 'UpLeg'), S(s + 'Leg'), S(s + 'Foot'); top = child(u); knee, end = bend(top, r['ankle' + k], r['knee' + k], (head(l) - head(u)).length, (head(t) - head(l)).length); fr = knee - (top + end) / 2; fr = fr.normalized() * min(1, fr.length * 12) + r['foot' + k] @ V((0, -1, 0)) * 0.35; put(u, limb(u, l, top, knee, fr), top); put(l, limb(l, t, knee, end, fr), knee); put(t, r['foot' + k].to_matrix() @ Matrix.Rotation(-yaw0[s], 3, 'Z'), end)
-        ah = chests[f] @ V((0, -1, 0)); X = Matrix((ah, V((0, 0, 1)), ah.cross(V((0, 0, 1))))).transposed(); mid = M[S('Spine2')].to_translation(); grips, D, E, at = {}, None, None, 0; yields = V(give[f][:3]) if f in give else V(); leans = V(give[f][3:]) if f in give else V()
+        ah = chests[f] @ V((0, -1, 0)); X = tilt[f].to_matrix() @ Matrix((ah, V((0, 0, 1)), ah.cross(V((0, 0, 1))))).transposed(); mid = M[S('Spine2')].to_translation(); grips, D, E, at = {}, None, None, 0; yields = V(give[f][:3]) if f in give else V(); leans = V(give[f][3:]) if f in give else V()
         shoulder0 = {s: M[S('Spine2')] @ rest[S('Spine2')].inverted() @ head(S(s + 'Arm')) for s in SIDES}; meshy = {s: shoulder0[s] + r['hand' + s[0]] for s in SIDES}
         if two:
             C, D, E, gap = key(HAFT[name], f); C = mid + X @ C + yields; D = (X @ D + leans).normalized(); E = X @ E; grips = {'Left': C - D * gap / 2, 'Right': C + D * gap / 2}; at = butt(gap) + gap; free[f] = (C, D, gap, at - gap / 2)
@@ -290,7 +302,7 @@ def clip(name):
         F = sorted(f for q, f in asked if q == s)
         if F: best.update({(s, f): k for f, k in zip(F, way([asked[s, f] for f in F], bool(c.get('loop'))))})
     last.clear(); lag.clear(); plant = None if not c.get('staff') else plant
-    for again in range(6):
+    for again in range(12):
         # Where a joint would go too far the axe gives way, and its neighbours in time with it, so that it stays one sweep.
         says = {}; last.clear(); seeds = {}
         for f, r in enumerate(rows): pose(f, r, False); says[f] = {s: arms_now[s] for s in arms_now}
@@ -299,11 +311,11 @@ def clip(name):
         new = {}
         for f in bad:
             C, D, gap, at = free[f]; hands = [s for s in SIDES if s in says[f] and (two or s == 'Right')]; arms = [(s, C, D, (-gap / 2 if s == 'Left' else gap / 2), asked[s, f][3], asked[s, f][4]) for s in hands]; new[f] = ease_off(arms, [says[f][s][0] for s in hands], [0] * 5, at, trunks[f])
-        N = len(rows); add = np.zeros((N, 6)); has = np.zeros(N)
+        N = len(rows); add = np.zeros((N, 6)); has = np.zeros(N); mass = np.zeros(N)
         for f, v in new.items():
             for g in range(max(0, f - 5), min(N, f + 6)):
-                w = 1 - ease(abs(g - f) / 6); 
-                if w > has[g]: has[g] = w; add[g] = np.array(v) * w
+                w = 1 - ease(abs(g - f) / 6); has[g] = max(has[g], w); add[g] += np.array(v) * w; mass[g] += w
+        add *= (has / np.maximum(mass, 1e-6))[:, None]    # neighbours that must give way agree on how far, or the axe would tremble
         for g in range(N):
             if has[g] > 0: give[g] = tuple(np.array(give.get(g, (0,) * 6)) + add[g])
         for s in SIDES:
