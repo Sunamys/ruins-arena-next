@@ -7,12 +7,13 @@
 - **The lore is to be styled like Dark Souls 3.** That game tells little outright: players piece it together from item descriptions, places and what people hint at.
 - **Some things are exceptions and more in your face, King Arthur above all.** His legend can be shown and named openly.
 - **Elves are exceedingly rare to see, as in Frieren.** **Lilith is one of a few, not the last** (the owner's answer, the same day). So do not add another elf, or a crowd or town of them, without asking the owner.
-- **Maybe a hidden group behind everything** ("I think I might want"): unknown to the world, it plans the rise and fall of civilizations, wars, and economic stability or instability, perhaps across many worlds. **They have two names** (the owner likes this): an old one that people in this world whisper, not found yet, and a modern one found only once, where it cannot belong, perhaps Transnational Capital (a real term from the study of the world economy).
+- **Maybe a hidden group behind everything** ("I think I might want"): unknown to the world, it plans the rise and fall of civilizations, wars, and economic stability or instability, perhaps across many worlds. **They have two names** (the owner likes this): an old one that people in this world whisper, **the Wheelwrights** (the owner's choice; makers of wheels, after Fortune's wheel, which lifts kings and throws them down), and a modern one found only once, where it cannot belong, perhaps Transnational Capital (a real term from the study of the world economy).
   - **Keep it clear of a real slander** (the owner agreed): a secret group behind wars and money is the plot of the *Protocols of the Elders of Zion*, a forged antisemitic text (https://encyclopedia.ushmm.org/content/en/article/protocols-of-the-elders-of-zion). So nothing Jewish about them in sign, name, face or dress, no banker caricatures, and care because Lilith and Mary come from Jewish and biblical stories: neither is to be one of them.
   - **What they want** (the owner, 31 December 2026): reality is controlled by the collective conscious, so they try to control how the world perceives reality, in order to create it that way.
   - The tabletop game *Mage: The Ascension* has the same premise (shared belief makes reality, and the Technocracy steers it: https://whitewolf.fandom.com/wiki/Technocratic_Union_(MTAs)). Ours must differ: old, quiet and legendary, no war of mages against science.
-  - Offered, not decided: elves are rare because people were made to stop believing in them; Arthur is strong because everyone knows his legend; Mary hides because she remembers what truly happened. The Tellers as their old name (to tell meant to count before it meant to narrate, https://worldwidewords.org/qa-tel1.html).
-  - Offered, not decided: Fortune's wheel as their sign (Arthur dreams of it in the *Alliterative Morte Arthure*, about 1400); many worlds as the reason why these fighters meet, and why there can be several Liliths in a match.
+  - Offered, not decided: elves are rare because people were made to stop believing in them; Arthur is strong because everyone knows his legend; Mary hides because she remembers what truly happened.
+  - Mary's Final Dawn already has wheels within wheels (Ezekiel, `mary.md`): a sign of the Wheelwrights must not be mistaken for hers.
+  - Offered, not decided: a small plain wheel as their sign, after Fortune's wheel (Arthur dreams of it in the *Alliterative Morte Arthure*, about 1400); many worlds as the reason why these fighters meet, and why there can be several Liliths in a match.
 
 ## Already settled elsewhere, and part of it
 
@@ -22,7 +23,6 @@
 
 ## Open, for the owner
 
-- The hidden group's old name.
 - Where players find the lore (boss trophies, places in the tower, a page of the book).
 - Why there are so few elves, and where the others are.
 - A match can have several Liliths in it: whether the story takes any notice of that.
