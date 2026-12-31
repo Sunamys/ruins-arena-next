@@ -36,7 +36,7 @@ The owner wants a PvE mode for playing online with friends in the browser: a tow
 - **Rewards:** boss trophies (new versions of moves) and class mastery work only in the tower; only looks carry over to PvP.
 - **Bosses:** the Green Knight first, then the Giant of Mont Saint-Michel, the Questing Beast, Morgan le Fay, the two dragons. **Not Ozrimar or anything of the old demon raid.** The owner liked that raid, but not its models.
 - **All models and animations with Meshy**, finished in Blender; no stand-ins from the raid.
-- **Credits: up to 1,000 Meshy credits in all for the tower** (pictures, models, movements) need no question; ask before going past that. Keep the count here: **18 used** (two pictures of the Green Knight at 9). Show the owner each design before making a model of it.
+- **Credits: up to 1,000 Meshy credits in all for the tower** (pictures, models, movements) need no question; ask before going past that. Keep the count here: **27 used** (three pictures of the Green Knight at 9). Show the owner each design before making a model of it.
 - **Pictures from Meshy work**: `npm exec --yes --package=meshy-cli@0.4.0 -- meshy text-to-image create` (9 credits with `nano-banana-pro`; `--pose-mode t-pose`), after the owner signs in once per session with `auth login --device`.
 - **The Green Knight** is from *Sir Gawain and the Green Knight*, late 1300s (https://www.gutenberg.org/ebooks/14568): a giant, green all over, red eyes, a beard like a bush, fine green clothes with gold and gold spurs, no armor, a holly branch and a huge axe. In the fight (ours, after the story) his head comes off and he goes on with it in one hand, and he owes one huge blow that has to be faced.
 
