@@ -6,7 +6,7 @@ import { DEEDS, type Foe } from './green.ts';
 import { Brain } from './bots.ts';
 
 /** Raise this whenever messages or rules change, so an old page cannot join a new one. */
-export const PROTO = 116;
+export const PROTO = 117;
 /** Steps between snapshots (20 a second), and how many recent inputs each packet repeats in case earlier ones were lost. */
 export const EVERY = 3, REPEAT = 5;
 /** What the host takes from one guest: at most `queue` steps waiting (half a second), and packets at `rate` a step, with `burst` saved up for when either page has been stuck. A guest sends one a step. */
