@@ -230,7 +230,7 @@ function frame(now: number) {
   if (attract) { look.yaw += Math.atan2(Math.sin(me.aim - look.yaw), Math.cos(me.aim - look.yaw)) * (1 - Math.exp(-2 * dt)); look.pitch = -0.16; } else if (live) edges(dt);
   m = match!; const off = net?.kind === 'guest' && net.game ? net.game.off : null, shift = (k: number) => off?.forEach((o, i) => { const u = m.units[i]!; u.x += o.x * k; u.y += o.y * k; u.z += o.z * k; });
   shift(1); view.draw(m, me, look, finale >= 0 ? dt * (finale += dt, finale < 1.6 ? 0.22 : 0.6) : live || attract || net?.game ? dt * pace() + stepped : 0, acc / DT, prev, attract); shift(-1); if (!attract) hud(dt);
-  music(!attract && !m.over, live);
+  music(!attract && !m.over, live, !m.quest);
   if (net?.kind === 'guest' && net.game && now - net.heard > 2500 && !m.over) say('Waiting for the host', 0.1);
 }
 // ---- Online: one browser hosts the match, the others connect to it with an invite link.
