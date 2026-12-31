@@ -52,6 +52,9 @@ def choir(notes, long, rise=.14, fall=.6):
     y = y[:int(long * SR)]; r = int(rise * SR); f = int(fall * len(y)); y[:r] *= (np.sin(np.linspace(0, np.pi / 2, r)) ** 2)[:, None]; y[-f:] *= (np.cos(np.linspace(0, np.pi, f)) * .5 + .5)[:, None]; return y
 pluck = lambda n, long=1.2: end(tune(third, HZ(n) / 311.1), long, .75)
 CHORDS = ((-5, 0, 4), (-3, 0, 4), (-3, 0, 5), (-5, -1, 2)); STRUMS = (0, 0, 5, 7) # C, A minor, F and G; the harp has C E, C E, F A and G B
+# Mary's jar: `jar` has the crack and light shards, `oil` the drops, and neither has a stream. So the crack gets a body from itself at half speed, the shards are brought forward, and the drops are slowed, which makes them thick, and laid over each other until they run together.
+CRACK = thin(bit('jar', 0.233, 0.436, .002, .7), 900); SHARDS = thin(bit('jar', 1.15, 2.05, .02, .3), 1800); DRIP = thin(bit('oil', .46, 1.9, .01, .2), 260); OIL = end(lay(lay(tune(DRIP, .62), tune(DRIP, .5), .13, .8), tune(DRIP, .74), .31, .6), 2.1, .6)
+JAR = lay(lay(lay(CRACK / level(CRACK), tune(CRACK / level(CRACK), .45), .0001, .7), SHARDS / level(SHARDS), .1, .4), OIL / level(OIL), .22, .55)
 AMEN = lay(choir((-3, 0, 5), 1.25, .1, .5), choir((-5, 0, 4, 7), 2.3, .22, .65), .8, 1.15)
 def loosed(t):
     """The arrow more than the bow, as the owner asked: of the bow only the snap of the string is left, thin and short, and the arrow rushing off after it, which the recording has some 30 dB below that, is brought forward."""
@@ -134,7 +137,7 @@ TAKES = {
   # Magic.
   'plunge': (.5, [bit('plunge', .02, 2.8, .005, .4)]), 'draw': (.23, [bit('draw', .15, 1.6, .02, .5)]), 'legend': (.49, [bit('legend', 0, 3.6, .002, .4)]), 'storm': (.48, [bit('storm', .5, 2.7, .12, .5)]),
   'shield': (.35, [hit('shield', .25, .003, 1, fall=.8)]), 'knights': (.27, [bit('knights', .08, 3.7, .1, .4)]), 'breath': (.21, [bit('breath', .1, .95, .03, .7)]),
-  'faith': (.46, [bit('faith', .02, 2.7, .003, .4)]), 'night': (.5, [lay(bit('hush', 3.2, 3.95, .6, .03) * 1.6, toll, .72, 1)]), 'grace': (.31, [tune(bit('prayer', .15, 4.9, .1, .35), 1.019)]),
+  'faith': (.46, [bit('faith', .02, 2.7, .003, .4)]), 'night': (.5, [lay(bit('hush', 3.2, 3.95, .6, .03) * 1.6, toll, .72, 1)]), 'jar': (.34, [JAR]), 'grace': (.31, [tune(bit('prayer', .15, 4.9, .1, .35), 1.019)]),
   'balm': (.15, [choir(c, 1.45) for c in CHORDS]), 'string': (.16, [pluck(n) for n in STRUMS]), 'amen': (.17, [lay(AMEN, pluck(0, 1.5) * level(AMEN) / level(pluck(0, 1.5)), .86, .5)]), 'mercy': (.2, [bit('mercy', .86, 2.9, .05, .5)]), 'sunrise': (.54, [tune(bit('sunrise', .5, 4.7, .004, .5), 1.006)]),
   # Final Dawn before it breaks. The wheels: their deep hum, the same an octave up so that small speakers have it too, and over it their glass singing on C, mostly an octave below how it was sung. It goes round for as long as they turn, and the game bends it to what they do. Then the pull into the black hole, which stops dead at its loudest.
   'wheels': (.3, [spare(np.vstack([ring(SLOW, 1.36, .26) + .7 * np.vstack([ring(QUICK, .68, .13)] * 2)] * 2) + .8 * ring(tune(SING, .4967), 2.72, .5) + .25 * ring(tune(SING, .9935), 2.72, .5))]), 'implode': (.5, [bit('implode', 1.98, 2.45, .05, .06)]),
