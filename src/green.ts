@@ -10,17 +10,17 @@ export interface Foe {
   /** His head is off. */ off: boolean; /** Seconds until he may begin something. */ wait: number; /** Seconds until he may charge again, and until he owes the next great blow. */ rest: number; owes: number;
   /** Where the one he owes a blow stood, and whether they have stood still so far. */ mx: number; my: number; still: boolean; /** Which way a blow or its crack goes, fixed as it falls. */ dir: number;
 }
-export const FOE = { fps: 24, tall: 116, girth: 30, hp: 5000, more: 0.72, /** The share of his health at which his head comes off by itself. */ neck: 0.42, /** He first calls in his blow at this share. */ calls: 0.8, again: 24, keep: 590, poise: 150, calm: 9, /** Hurt this much more while he is down. */ open: 1.4, /** What Final Dawn does to him, whom no blow kills at once. */ dawn: 240, wake: 1.6, bow: 4.2, share: 420 };
+export const FOE = { fps: 24, tall: 116, girth: 30, hp: 4500, more: 0.72, /** The share of his health at which his head comes off by itself. */ neck: 0.42, /** He first calls in his blow at this share. */ calls: 0.8, again: 24, keep: 590, poise: 150, calm: 9, /** Hurt this much more while he is down. */ open: 1.4, /** What Final Dawn does to him, whom no blow kills at once. */ dawn: 240, wake: 1.6, bow: 4.2, share: 420 };
 /** One blow: when it is dangerous (frames), when his feet and aim are settled, where the axe is as it lands (radians to his right), damage, what it takes off a block on top, how it throws, how fast it is played, how far he steps into it, and from which frame he may go on. */
 interface Cut { from: number; to: number; set: number; to2?: number; aim: number; dmg: number; crush: number; push: number; up: number; pace: number; go: number; done: number; name: string }
 export const CUTS_OF: Partial<Record<Deed, Cut>> = {
   sweep: { name: 'Tour de bras', from: 15, to: 21, set: 13, aim: 0, dmg: 70, crush: 0, push: 330, up: 14, pace: 1, go: 42, done: 58 },
   back: { name: 'Tour de bras', from: 14, to: 24, set: 12, aim: 0, dmg: 62, crush: 0, push: 330, up: 14, pace: 1, go: 30, done: 34 },
   spin: { name: 'The great wheel', from: 46, to: 62, set: 40, aim: 0, dmg: 98, crush: 40, push: 460, up: 24, pace: 1.15, go: 30, done: 74 },
-  chop: { name: 'The cleave', from: 50, to: 57, set: 46, aim: -0.68, dmg: 140, crush: 110, push: 120, up: 0, pace: 1.2, go: 34, done: 76 },
+  chop: { name: 'The cleave', from: 50, to: 57, set: 46, aim: -0.68, dmg: 122, crush: 110, push: 120, up: 0, pace: 1.2, go: 34, done: 76 },
   doom: { name: 'The blow he owes', from: 96, to: 103, set: 92, aim: 1.05, dmg: 330, crush: 1e4, push: 300, up: 0, pace: 1, go: 0, done: 140 },
   sweep1: { name: 'Tour de bras', from: 15, to: 22, set: 13, aim: 0, dmg: 66, crush: 0, push: 330, up: 14, pace: 1.12, go: 48, done: 50 },
-  chop1: { name: 'The cleave', from: 50, to: 57, set: 46, aim: -0.42, dmg: 130, crush: 110, push: 120, up: 0, pace: 1.35, go: 36, done: 70 },
+  chop1: { name: 'The cleave', from: 50, to: 57, set: 46, aim: -0.42, dmg: 114, crush: 110, push: 120, up: 0, pace: 1.35, go: 36, done: 70 },
 };
 /** The crack that runs along the ground from where a chop lands, further once his head is off, or his great blow when it was dodged: it is jumped over. */
 export const CRACK = { speed: 620, far: 560, /** With his head on it is a short one. */ short: 330, wide: 24, high: 20, dmg: 90, great: 170 };
