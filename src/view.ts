@@ -195,7 +195,6 @@ function crescents(n: number) {
   const W = cols.length; for (let i = 0; i < M; i++) for (let k = 0; k < W - 1; k++) { const a = i * W + k, b = a + W; ix.push(a, a + 1, b, a + 1, b + 1, b); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(at, 3)); g.setAttribute('color', new T.Float32BufferAttribute(dye, 3)); g.setIndex(ix); g.computeVertexNormals();
   const o = new T.InstancedMesh(g, toon(null, { vertexColors: true, side: T.DoubleSide, emissive: '#c4cdea', emissiveIntensity: 0.55 }), n); for (let i = 0; i < n; i++) o.setColorAt(i, c.set(['#ffffff', '#dfe8ff', '#fff4d8', '#cfdcff'][i % 4]!)); o.frustumCulled = false; o.castShadow = true; return o;
 }
-/** A little whirlwind: a soft funnel of dusty air with two strokes of wind winding up it, thin at the foot, wide and fading at the top, and a bend in the middle. */
 /** Holy light under the Human while she winds up: a painted rose on the ground, or (`up`) the light that rises from it. */
 const holy = (uniforms: Record<string, { value: number }>, up: number) => new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms, vertexShader: 'varying vec3 at; void main() { at = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `varying vec3 at; uniform float time, power, spin; float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
@@ -203,14 +202,6 @@ const holy = (uniforms: Record<string, { value: number }>, up: number) => new T.
       ${up ? `float h = at.y / 92.0, ray = 0.5 + 0.5 * sin(th * 9.0 + 0.8 * sin(th * 4.0)), fine = noise(vec2(q.x * 9.0 + 20.0, q.y * 9.0) + h * 0.5); a = (0.12 + 0.6 * ray * ray * (0.4 + 0.9 * fine)) * pow(1.0 - h, 1.6) * (0.85 + 0.15 * sin(time * 2.0 + th * 3.0)); a = min(1.0, a * 1.5) * smoothstep(0.0, 0.05, h); col = mix(gold, pale, 0.35 + 0.65 * ray);`
     : `float petal = abs(cos(th * 4.0)), rose = 0.36 + 0.24 * petal, line = 1.0 - smoothstep(0.012, 0.035, abs(r - rose)), rim = 1.0 - smoothstep(0.012, 0.03, min(abs(r - 0.86), abs(r - 0.78))), beam = smoothstep(0.93, 1.0, abs(cos(th * 8.0))) * step(0.62, r) * step(r, 0.78), eye = 1.0 - smoothstep(0.0, 0.5, r); float lit = max(max(line, rim), beam); a = max(lit * 0.95, (0.7 * eye + 0.4 * step(r, rose) + 0.34 * step(r, 0.82)) * (0.6 + 0.7 * wash)) * (1.0 - smoothstep(0.86, 0.98, r + 0.05 * wash)); col = mix(mix(gold, pale, eye + 0.4 * wash), gold * 0.85, lit * 0.7);`}
       a *= smoothstep(0.0, 0.7, power); col *= 0.95 + 0.3 * wash; gl_FragColor = vec4(pow(col, vec3(1.6)), clamp(a, 0.0, 0.95)); }` });
-function twister() {
-  const pos: number[] = [], col: number[] = [], idx: number[] = [], n = 48, tall = 84, c = new T.Color(), rad = (q: number) => 3 + 19 * q ** 1.4, bend = (q: number) => Math.sin(q * 4.2) * 5;
-  const strip = (at: (q: number, e: number) => [number, number, number], tint: string, alpha: (q: number) => number) => { const o = pos.length / 3; c.set(tint); for (let i = 0; i <= n; i++) for (const e of [0, 1]) { pos.push(...at(i / n, e)); col.push(c.r, c.g, c.b, alpha(i / n)); if (i < n && e) idx.push(o + i * 2, o + i * 2 + 1, o + i * 2 + 2, o + i * 2 + 1, o + i * 2 + 3, o + i * 2 + 2); } };
-  const edge = (q: number) => Math.min(1, q * 8 + 0.4) * Math.min(1, (1 - q) * 3);
-  for (let k = 0; k < 10; k++) strip((q, e) => { const a = (k + e) * 0.6283; return [Math.cos(a) * rad(q) * 0.92 + bend(q), q * tall, Math.sin(a) * rad(q) * 0.92]; }, k % 3 ? '#d9d2b4' : '#b9c2ae', q => 0.42 * edge(q));
-  for (let k = 0; k < 2; k++) strip((q, e) => { const a = k * Math.PI + q * 17; return [Math.cos(a) * rad(q) + bend(q), q * tall + (e - 0.5) * (4 + 7 * q), Math.sin(a) * rad(q)]; }, k ? '#fff4d8' : '#fffdf5', q => 0.95 * edge(q));
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 4)); g.setIndex(idx); return g;
-}
 
 /** How long the sun looks through when someone falls, and its light: a dappled pool on the ground, or the rays that lead down to it. */
 const SUNBREAK = 2.4, daylight = (rays: boolean) => new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { on: { value: 0 }, open: { value: 0 }, seed: { value: 0 } }, vertexShader: 'varying vec2 q; void main() { q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `varying vec2 q; uniform float on, open, seed;
@@ -222,7 +213,7 @@ const SUNBREAK = 2.4, daylight = (rays: boolean) => new T.ShaderMaterial({ trans
 /** Where the low morning sun stands, from whoever the picture is about. The gold in the painted sky (`EAST` in `art.ts`) is on the same side. */
 const SUN = [-690, 760, -505] as const;
 export class View {
-  private funnel = twister(); private wind = wet({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide }); private wakes: Wake[] = []; private spots: { m: T.Mesh; t: number }[] = []; private slabs: Relic[] = []; private flatten = new T.PlaneGeometry(2, 2);
+  private wakes: Wake[] = []; private spots: { m: T.Mesh; t: number }[] = []; private slabs: Relic[] = []; private flatten = new T.PlaneGeometry(2, 2);
   /** Blood dripping from a wound: drops fall from the body and leave small spots of red paint behind. */
   private drip(u: Unit, at: At, dt: number) {
     if (Math.random() > dt * (5 + 90 * u.bleedN)) return; const q = Math.random() * 6.283, x = at.x + Math.cos(q) * 13, y = at.y + Math.sin(q) * 13, h = (34 + Math.random() * 26) * SIZE[u.cls], floor = floorAt(x, y, at.z + 4);
@@ -256,15 +247,13 @@ export class View {
     for (let i = 0; i < MOONS; i++) { const a = (i * 0.5698) % 1, b = (i * 0.414 + 0.3) % 1, c = (i * 0.236 + 0.1) % 1, up = (a + g.userData.a * (0.09 + 0.05 * b)) % 1, q = g.userData.a * (1.25 + 0.7 * c) + i * 4.743, r = (30 + 26 * b + 14 * up + 5 * Math.sin(q * 1.7 + i)) * (1 + 1.6 * flown), h = 5 + 96 * up * (0.55 + 0.45 * pw + 0.45 * flown) + 6 * Math.sin(q * 2.1 + i * 1.3); at.position.set(Math.cos(q) * r, h, Math.sin(q) * r); at.rotation.order = 'YXZ'; at.rotation.set((i % 2 ? 1 : -1) * 1.05 + Math.sin(q * 1.6 + i) * 0.8, -q - Math.PI / 2 + 0.6 * Math.sin(q + i * 2), Math.sin(q * 1.3 + i * 0.7) * 0.9); at.scale.setScalar(Math.min(1, p.gyre * 1.5) * Math.min(1, up * 7, (1 - up) * 7) * (0.75 + 0.55 * c) * (i / MOONS < 0.6 + 0.5 * pw + flown ? 1 : 0.001)); at.updateMatrix(); o.setMatrixAt(i, at.matrix); } o.instanceMatrix.needsUpdate = true;
   }
   private moonAt = new T.Object3D();
-  /** Little whirlwinds circle Arthur charging a heavy, growing and quickening with the charge. */
+  /** What is seen round someone charging a heavy, growing with the charge. Arthur has nothing: his stance alone shows it. */
   private whirl(p: Pose, pw: number, dt: number) {
-    if (p.cls === 'elf') { this.litter(p, pw, dt); return; }
+    if (p.cls === 'elf') { this.litter(p, pw, dt); return; } if (p.cls !== 'human') return;
     p.gyre += ((pw > 0 ? 0.55 + 0.45 * pw : 0) - p.gyre) * (1 - Math.exp(-(pw > 0 ? 9 : 14) * dt)); if (p.gyre < 0.03) { if (p.twist) p.twist.visible = false; return; }
-    if (p.cls === 'human') { // The Human has holy light instead: a rose of it opens under her feet and shines up round her, and slowly begins to turn.
+    // The Human has holy light: a rose of it opens under her feet and shines up round her, and slowly begins to turn.
       if (!p.twist) { p.twist = new T.Group(); const u = { time: { value: 0 }, power: { value: 0 }, spin: { value: 0 } }; for (const up of [0, 1]) { const g = up ? new T.CylinderGeometry(58, 40, 92, 48, 8, true).translate(0, 46, 0) : new T.CircleGeometry(64, 64).rotateX(-Math.PI / 2).translate(0, 2.2, 0), o = new T.Mesh(g, holy(u, up)); o.renderOrder = 3; p.twist.add(o); } p.twist.userData.u = u; p.fig.root.add(p.twist); }
-      const g = p.twist, k = g.userData.u as Record<'time' | 'power' | 'spin', { value: number }>; if (!g.visible) k.spin.value = 0; g.visible = true; k.time.value = this.t; k.power.value = p.gyre; k.spin.value += (0.1 + 1.5 * pw * pw) * (this.calm ? 0.3 : 1) * dt; g.rotation.y = -p.fig.root.rotation.y; return; }
-    if (!p.twist) { p.twist = new T.Group(); for (let i = 0; i < 3; i++) { const o = new T.Mesh(this.funnel, this.wind); o.position.set(Math.cos(i * 2.094) * 58, 0, Math.sin(i * 2.094) * 58); o.rotation.y = i * 2; p.twist.add(o); } p.fig.root.add(p.twist); }
-    const g = p.twist, slow = this.calm ? 0.25 : 1; g.visible = true; g.userData.a = (g.userData.a ?? 0) + (2.4 + 2.6 * pw) * slow * dt; g.rotation.y = g.userData.a - p.fig.root.rotation.y; g.children.forEach((o, i) => { o.rotation.y -= 13 * slow * dt; o.scale.setScalar(p.gyre * [1, 0.82, 0.92][i]!); });
+      const g = p.twist, k = g.userData.u as Record<'time' | 'power' | 'spin', { value: number }>; if (!g.visible) k.spin.value = 0; g.visible = true; k.time.value = this.t; k.power.value = p.gyre; k.spin.value += (0.1 + 1.5 * pw * pw) * (this.calm ? 0.3 : 1) * dt; g.rotation.y = -p.fig.root.rotation.y;
   }
   /** Behind a heavy: ribbons of wind, and a gust that blows dust back the way it came. */
   private gale(u: Unit, p: Pose, at: At) {
