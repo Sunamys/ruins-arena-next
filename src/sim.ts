@@ -70,7 +70,7 @@ export interface ClassDef { name: string; role: string; hp: number; speed: numbe
 export const CLASSES: Record<Cls, ClassDef> = {
   orc: { name: 'Arthur', role: 'King who leads the charge and holds the line', hp: 510, speed: 252,
     gun: { name: 'Excalibur', dmg: 40 * HARM, cd: 0.5, range: 560, speed: 1150, spread: 0, mag: 8, reload: 1.6, fade: { near: 240, least: 0.6 }, cuts: true, about: { name: 'Cutting wind', text: 'Each cut also throws a blade of wind. Hit with the very tip of the sword to land both.' } },
-    kit: { q: { name: 'Hengroen', text: 'Charge on your horse and throw enemies ahead of you. Look to steer, jump to leap.', cd: 13, cast: 0 }, e: { name: 'Lady of the Lake', text: 'A pool that pulls enemies to its middle and holds them.', cd: 12, cast: 0.25 }, r: { name: 'Sword in the Stone', text: 'Raise a stone that blocks shots and can be climbed. Press again to draw Excalibur: for 7 seconds your attacks are golden and stronger.', cd: 16, cast: 0.3 }, c: { name: 'Round Table', text: 'Ultimate. A large, strong shield round you for 8 seconds. Friends inside slowly heal.', cd: 0, cast: 0.5 } } },
+    kit: { q: { name: 'Hengroen', text: 'Charge on your horse and throw enemies ahead of you. Look to steer, jump to leap.', cd: 13, cast: 0 }, e: { name: 'Lady of the Lake', text: 'A pool that pulls enemies to its middle and holds them.', cd: 12, cast: 0.25 }, r: { name: 'Sword in the Stone', text: 'Raise a stone that blocks shots and can be climbed. Press again to draw Excalibur: for 7 seconds your attacks are golden, reach further and do 50% more damage.', cd: 16, cast: 0.3 }, c: { name: 'Round Table', text: 'Ultimate. A large, strong shield round you for 8 seconds. Friends inside slowly heal.', cd: 0, cast: 0.5 } } },
   elf: { name: 'Lilith', role: 'Hunter who picks when to fight', hp: 380, speed: 289,
     gun: { name: 'Moonwood bow', /** The most of any left click, the owner's wish: a plain arrow over any plain quick cut of Arthur's, a headshot over the tip of his sword and its wind together. */ dmg: 84 * HARM, cd: 0.6, range: 980, speed: 2500, spread: 0.012, mag: 9, reload: 0, endless: true },
     kit: { q: { name: 'Vanish', text: 'Go unseen for 4 seconds. Melee from hiding hits harder.', cd: 16, cast: 0 }, e: { name: 'Venom shot', text: 'Shoot an arrow that poisons an enemy, slows them and puts them to sleep, even through a block. Damage wakes them.', cd: 9, cast: 0 }, r: { name: 'Moonwheel', text: 'A spinning kick that stuns everyone around you. Crouching avoids it.', cd: 14, cast: 0.3 }, c: { name: 'Starfall', text: 'Ultimate. A second of rapid bolts that pierce everyone in line. The last one breaks blocks, unless they are perfect.', cd: 0, cast: 0.4 } } },
@@ -255,8 +255,9 @@ export const SLAB = { range: 320, w: 132, d: 116, top: 72, rise: 0.3, let: 0.4, 
 /** The Elf's Moonwheel. It spins for `time` seconds and meets everyone within `r` once. On the ground she stands on her hands, and her legs pass from `low` to `high` above it: over anyone crouched or sliding. In the air, where it starts after `quick` and lifts her a little, they pass `leg` above her feet, give or take `thick`; it only stuns someone whose head is within `head` of them. */
 export const WHEEL = { time: 0.48, r: 112, dmg: 34 * HARM, stun: 1.2, low: 50, high: 86, leg: 32, thick: 26, head: 30, quick: 0.1, lift: rise(12), push: 130, walk: 0.5 };
 
-/** Arthur's melee while the light of Excalibur is on his blade (`melee.lit`, settled as a swing begins, so it never changes halfway). Quick strikes sweep one-handed, `reach` further and `arc` to each side, all three of them. The heavy is the overhead chop, `wide` to each side, and what it throws is no wind but the Human's Double-edged Faith (`FAITH`), whole: across the map, through stones, blocks and friends. (Without the light it is a level slash from his side, half round him.) Pendragon turns about himself with the blade held out, and cuts everyone within `sky`. The blow over the edge goes twice round the stone, `ring` times as far, and throws people up at `lift`. */
-export const LIT = { reach: 26, arc: 2.2, heavy: 28, wide: 1.1, sky: 112, ring: 1.35, lift: rise(36) };
+/** Arthur's melee while the light of Excalibur is on his blade (`melee.lit`, settled as a swing begins, so it never changes halfway). Quick strikes sweep one-handed, `reach` further and `arc` to each side, all three of them. The heavy is the overhead chop, `wide` to each side, and what it throws is no wind but the Human's Double-edged Faith (`FAITH`), whole: across the map, through stones, blocks and friends. (Without the light it is a level slash from his side, half round him.) Pendragon turns about himself with the blade held out, and cuts everyone within `sky`. The blow over the edge goes twice round the stone, `ring` times as far, and throws people up at `lift`. Everything his sword does then, its arcs, Double-edged Faith and the bleeding too, hurts `might` times as much. */
+export const LIT = { might: 1.5, reach: 26, arc: 2.2, heavy: 28, wide: 1.1, sky: 112, ring: 1.35, lift: rise(36) };
+/** How much harder Arthur's sword hits right now. */ export const might = (u: Unit) => u.cls === 'orc' && (u.melee ? u.melee.lit || (u.melee.art && u.blade > 0) : u.blade > 0) ? LIT.might : 1;
 const lit = (u: Unit) => u.cls === 'orc' && (u.melee ? !!u.melee.lit : u.blade > 0);
 /** How far a melee swing lands right now, with every bonus counted. */
 export const meleeLunge = (u: Unit, kind: 'light' | 'heavy') => u.cls === 'elf' ? /* Lilith's blows leave her where she stands, as the owner asked: only her own keys move her. They reach further instead. */ 0 : MELEE[kind].lunge + (kind === 'heavy' ? SMASH.lunge * (u.melee?.power ?? 0) : 0);
@@ -748,13 +749,13 @@ export class Match {
   /** Fire takes hold of someone, or burns longer. */
   private burn(o: Unit, by: number) { if (!o.alive || o.safe > 0) return; o.burn = Math.min(TONGUES.top, o.burn + TONGUES.add); o.burnBy = by; this.events.push({ type: 'burn', id: o.id, by }); }
   /** Double-edged Faith, which comes off Excalibur. */
-  private faith(u: Unit, x: number, y: number, aim: number, hit: number[] = []) { this.shots.push({ x, y, z: muzzle(u), sl: 0, vx: Math.cos(aim) * FAITH.speed, vy: Math.sin(aim) * FAITH.speed, left: FAITH.range, dmg: FAITH.dmg, team: u.team, by: u.id, kind: 'rime', hit }); }
+  private faith(u: Unit, x: number, y: number, aim: number, hit: number[] = []) { this.shots.push({ x, y, z: muzzle(u), sl: 0, vx: Math.cos(aim) * FAITH.speed, vy: Math.sin(aim) * FAITH.speed, left: FAITH.range, dmg: FAITH.dmg * might(u), team: u.team, by: u.id, kind: 'rime', hit }); }
   /** What the wind of this blow does to somebody close. */
-  private breeze(u: Unit) { const m = u.melee!; return m.kind === 'heavy' ? WIND.heavy + WIND.full * (m.power ?? 0) : (m.sky ? m.way !== 'n' || m.lit : u.jab === MELEE.chain - 1) ? WIND.last : WIND.dmg; }
+  private breeze(u: Unit) { const m = u.melee!; return might(u) * (m.kind === 'heavy' ? WIND.heavy + WIND.full * (m.power ?? 0) : (m.sky ? m.way !== 'n' || m.lit : u.jab === MELEE.chain - 1) ? WIND.last : WIND.dmg); }
   /** The sword has just struck `o`. If only its tip reaches them, all through the blow, the wind breaks on them as well. `long` is its whole reach, their body included. */
   private tip(u: Unit, o: Unit, long: number) {
     const m = u.melee; if (!m || m.worn || windOf(u) < 0 || !o.alive || o.safe > 0) return; const left = Math.max(0, (m.len ?? 0) - m.t), v = m.v ?? 0, a = (m.dir ?? u.aim) + veer(m), dx = m.v ? Math.cos(a) * v : u.vx, dy = m.v ? Math.sin(a) * v : u.vy;
-    /* The nearest he comes to them on the way, so flying right through somebody is no tip. */ const x = o.x - u.x, y = o.y - u.y, q = Math.max(0, Math.min(left, (x * dx + y * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(x - dx * q, y - dy * q); if (d > long - WIND.tip) { if (faithful(m)) { this.hurt(o, u.id, FAITH.dmg, false, false, true, true); if (o.alive) this.cc(o, 'slow', FAITH.slow); } else this.hurt(o, u.id, this.breeze(u), false, false, true, true); }
+    /* The nearest he comes to them on the way, so flying right through somebody is no tip. */ const x = o.x - u.x, y = o.y - u.y, q = Math.max(0, Math.min(left, (x * dx + y * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(x - dx * q, y - dy * q); if (d > long - WIND.tip) { if (faithful(m)) { this.hurt(o, u.id, FAITH.dmg * might(u), false, false, true, true); if (o.alive) this.cc(o, 'slow', FAITH.slow); } else this.hurt(o, u.id, this.breeze(u), false, false, true, true); }
   }
   /** Enemy closest to the cursor, in range and in sight. */
   private pick(u: Unit, x: number, y: number) { return this.units.filter(o => o.team !== u.team && o.alive && o.stealth <= 0 && dist(o, { x, y }) < 130 && dist(o, u) < NIGHT && sees(u, o)).sort((a, b) => dist(a, { x, y }) - dist(b, { x, y }))[0]; }
@@ -807,7 +808,7 @@ export class Match {
     const v = VAULTS[u.cls], bright = u.cls === 'orc' && u.blade > 0, far = v.r * (bright ? LIT.ring : 1); u.safe = 0; u.stealth = 0; if (u.cls === 'elf') u.cd.dash = u.cd.air = 0; this.events.push({ type: 'vault', id: u.id, x: c.x1, y: c.y1, z: c.z1 });
     for (const o of this.units) { if (o === u || !o.alive || o.out || o.safe > 0 || o.climb || Math.abs(o.z - c.z1) > VAULT.level || Math.hypot(o.x - c.x1, o.y - c.y1) > far + R) continue;
       if (o.team === u.team) { const n = Math.min(this.cure(o, v.heal), def(o).hp - o.hp); if (n >= 0.5) { o.hp += n; u.healed += n; (this.aid[o.id] ??= [])[u.id] = this.time; this.events.push({ type: 'heal', id: o.id, by: u.id, n: Math.round(n), beam: true }); } continue; }
-      if (this.stops(o, u, v.dmg, strikesWith(u))) continue; this.hurt(o, u.id, v.dmg, true); if (!o.alive) continue; if (u.cls === 'orc') this.wound(o, u, BLEED.light);
+      if (this.stops(o, u, v.dmg * might(u), strikesWith(u))) continue; this.hurt(o, u.id, v.dmg * might(u), true); if (!o.alive) continue; if (u.cls === 'orc') this.wound(o, u, BLEED.light);
       if (o.rush > 0) continue; const a = Math.atan2(o.y - u.y, o.x - u.x); o.flung = RAM.time; o.vx = Math.cos(a) * v.push; o.vy = Math.sin(a) * v.push; o.vz = bright ? LIT.lift : v.lift; o.air = true; o.fast = false; o.hold = 0; o.squat = o.slide = o.wave = o.ride = o.airT = o.dashT = o.skim = o.rush = 0; }
   }
   /** The Moonwheel meets everyone in reach of her legs, each once. */
@@ -884,7 +885,7 @@ export class Match {
       const far = o ? dist(o, u) : 0, go = m.art === 'counter' && far > b.reach ? Math.min(CLASH.chase, Math.max(b.go, far - b.reach * 0.75)) : b.go; m.v = u.root > 0 ? 0 : (o ? Math.max(0, Math.min(go, far - 60)) : b.go) / b.len; return;
     }
     if (victim) { b.beats!.forEach(([at, share], k) => { if (m.t < at - 0.001 && !(k === 0 && m.t <= DT * 1.5) || m.t - DT >= at - 0.001 && k > 0 || k === 0 && m.t > DT * 1.5 || !victim.alive || dist(victim, u) > b.reach) return; const last = k === b.beats!.length - 1;
-        if (!m.hit.includes(victim.id)) m.hit.push(victim.id); this.events.push({ type: 'crit', id: victim.id, by: u.id, n: k, last }); if (victim.foe) victim.foe.run = true; this.hurt(victim, u.id, b.dmg * share * (victim.foe ? FOE.crit : 1), true); if (last) { this.bless(u, b.heal);
+        if (!m.hit.includes(victim.id)) m.hit.push(victim.id); this.events.push({ type: 'crit', id: victim.id, by: u.id, n: k, last }); if (victim.foe) victim.foe.run = true; this.hurt(victim, u.id, b.dmg * might(u) * share * (victim.foe ? FOE.crit : 1), true); if (last) { this.bless(u, b.heal);
           if (victim.foe) this.wound2(victim, u, true); else if (victim.alive) { /* The end of it, and of their helplessness. */ for (const k of OPENS) victim[k] = 0; victim.stun = victim.trip = CRIT.down; victim.vx = Math.cos(m.dir!) * b.push; victim.vy = Math.sin(m.dir!) * b.push; this.wound2(victim, u, true); } } });
       if (m.t >= b.len - 0.001) { m.phase = 'rec'; m.t = 0; } return; }
     if (m.art === 'rise') this.steer(u, i);
@@ -892,7 +893,7 @@ export class Match {
     const by = near.map(o => this.blocker(u, o)).find(p => p); if (by) { this.blocked(u, by, b.dmg, b.crush); return; }
     for (const o of near) {
       m.hit.push(o.id); const a = Math.atan2(o.y - u.y, o.x - u.x); if (m.art === 'counter' || m.art === 'rise') this.launch(o, a, b.push, b.lift ?? 8); else this.shove(o, a, b.push);
-      this.hurt(o, u.id, b.dmg, true); this.wound2(o, u); this.tip(u, o, long); if (m.v && o.alive) m.len = Math.min(m.len!, m.t + Math.max(0, dist(o, u) - 58) / m.v);
+      this.hurt(o, u.id, b.dmg * might(u), true); this.wound2(o, u); this.tip(u, o, long); if (m.v && o.alive) m.len = Math.min(m.len!, m.t + Math.max(0, dist(o, u) - 58) / m.v);
     }
     if (near.length) this.bless(u, b.heal);
     if (m.t >= m.len! - 0.001) { this.gust(u, i); m.phase = 'rec'; m.t = 0; if (m.v) { m.v = 0; u.vx *= 0.35; u.vy *= 0.35; } }
@@ -929,7 +930,7 @@ export class Match {
     const at = m.dir! + veer(m), long = b.reach + (m.lit ? LIT.reach : 0) + (u.ultT > 0 ? 55 : 0) + R, wide = u.ultT > 0 ? Math.PI : b.arc + (m.lit ? 0.3 : 0);
     const near = this.units.filter(o => { if (o.team === u.team || !o.alive || m.hit.includes(o.id)) return false; const d = dist(o, u); return d <= long + broadth(o) && inSwing(u, o) && Math.abs(turn(at, Math.atan2(o.y - u.y, o.x - u.x))) <= wide + Math.asin(Math.min(1, R / Math.max(1, d))) && sees(u, o); }), by = near.map(o => this.blocker(u, o)).find(p => p); if (by) { this.blocked(u, by, b.dmg); return; }
     for (const o of near) {
-      m.hit.push(o.id); const a = Math.atan2(o.y - u.y, o.x - u.x); this.hurt(o, u.id, b.dmg * (m.sky && u.hop ? SHORT : 1), true); this.wound(o, u, BLEED.light); this.tip(u, o, long); if (!o.alive || o.safe > 0 || o.rush > 0) continue;
+      m.hit.push(o.id); const a = Math.atan2(o.y - u.y, o.x - u.x); this.hurt(o, u.id, b.dmg * might(u) * (m.sky && u.hop ? SHORT : 1), true); this.wound(o, u, BLEED.light); this.tip(u, o, long); if (!o.alive || o.safe > 0 || o.rush > 0) continue;
       if (this.firm(o)) continue; o.vx += Math.cos(a) * b.push; o.vy += Math.sin(a) * b.push; if (b.lift && !o.climb) { o.vz = Math.max(o.vz, b.lift); o.air = true; o.fast = false; o.squat = o.slide = o.wave = o.ride = o.airT = 0; }
     }
     if (near.length && m.sky) { u.jumps = 1; u.kicked = -1; u.cd.dash = u.cd.air = 0; }
@@ -985,12 +986,12 @@ export class Match {
     const by = near.map(o => this.blocker(u, o)).find(p => p); if (by) { this.blocked(u, by, dmg); return false; } if (u.cls === 'orc') dmg += SMASH.dmg * (m.power ?? 0);
     for (const o of near) {
       m.hit.push(o.id); const a = u.cls === 'elf' ? m.dir! : Math.atan2(o.y - u.y, o.x - u.x); this.shove(o, a, push); if (u.cls === 'orc' && o.air) o.vz = Math.min(o.vz, -500);
-      this.hurt(o, u.id, dmg * (u.stealth > 0 ? 1.6 : 1), true); if (u.cls === 'orc') { { const down = fells(u, m.power); if (down && o.air && o.alive && o.safe <= 0) this.slam(o, down); } this.wound(o, u, BLEED.sky, true); this.tip(u, o, r + R); }
+      this.hurt(o, u.id, dmg * might(u) * (u.stealth > 0 ? 1.6 : 1), true); if (u.cls === 'orc') { { const down = fells(u, m.power); if (down && o.air && o.alive && o.safe <= 0) this.slam(o, down); } this.wound(o, u, BLEED.sky, true); this.tip(u, o, r + R); }
     }
     if (!m.top) { u.jumps = 1; u.kicked = -1; u.cd.dash = u.cd.air = 0; } return true;
   }
   private wound(o: Unit, u: Unit, cut: number, deep = false) { if (!o.alive || o.safe > 0) return; const n = Math.ceil(o.bleed), beat = n ? o.bleed - n + 1 : 1; // keep the beat, or quick hits would keep putting off the next drop
-    Object.assign(o, { bleed: BLEED.time - 1 + beat, bleedN: cut + (n ? o.bleedN * n / BLEED.time : 0), bleedBy: u.id, deep: deep || (o.deep && n > 0) }); }
+    Object.assign(o, { bleed: BLEED.time - 1 + beat, bleedN: cut * might(u) + (n ? o.bleedN * n / BLEED.time : 0), bleedBy: u.id, deep: deep || (o.deep && n > 0) }); }
   /** The enemy a swing is meant for. `extra` allows for ground covered during the wind-up. */
   private foeAhead(u: Unit, extra: number, only?: number): number | undefined {
     const m = u.melee!, far = (u.root > 0 ? 0 : meleeLunge(u, m.kind)) + meleeReach(u, m.kind) + R + extra; let best = Infinity, id: number | undefined;
@@ -1037,7 +1038,7 @@ export class Match {
     const tgt = m.tgt === undefined ? null : this.units[m.tgt]!, aimed = m.kind === 'light' && tgt?.alive && !m.hit.includes(tgt.id) && !near.includes(tgt) ? this.blocker(u, tgt) : null;
     const by = (aimed && aimed !== tgt && dist(aimed, u) <= reach ? aimed : null) ?? near.map(o => this.blocker(u, o)).find(p => p); if (by) { this.blocked(u, by); return; }
     for (const o of near) {
-      m.hit.push(o.id); const flying = o.air, back = m.kind === 'heavy' ? (420 + SMASH.push * (m.power ?? 0)) * (broad(u) ? BROAD.push : 1) : heft(u)?.push ?? 150, a = Math.atan2(o.y - u.y, o.x - u.x), hid = u.stealth > 0; if (m.kind === 'heavy') this.launch(o, a, back, SMASH.up + SMASH.more * (m.power ?? 0), m.power ?? 0); else this.shove(o, a, back); this.hurt(o, u.id, (force(u) + SMASH.dmg * (m.power ?? 0)) * (hid ? 1.6 : 1), true); const down = m.kind === 'heavy' ? fells(u, m.power) : 0; if (down && flying && o.alive && o.safe <= 0) this.slam(o, down);
+      m.hit.push(o.id); const flying = o.air, back = m.kind === 'heavy' ? (420 + SMASH.push * (m.power ?? 0)) * (broad(u) ? BROAD.push : 1) : heft(u)?.push ?? 150, a = Math.atan2(o.y - u.y, o.x - u.x), hid = u.stealth > 0; if (m.kind === 'heavy') this.launch(o, a, back, SMASH.up + SMASH.more * (m.power ?? 0), m.power ?? 0); else this.shove(o, a, back); this.hurt(o, u.id, (force(u) + SMASH.dmg * (m.power ?? 0)) * might(u) * (hid ? 1.6 : 1), true); const down = m.kind === 'heavy' ? fells(u, m.power) : 0; if (down && flying && o.alive && o.safe <= 0) this.slam(o, down);
        if (u.cls === 'orc') this.wound(o, u, m.kind === 'heavy' ? BLEED.heavy + BLEED.full * (m.power ?? 0) : BLEED.light);
       // A heavy carries on only as far as the first body it struck stood, unless that finished them, so the steel is seen going into them.
       if (m.kind === 'heavy' && m.v && o.alive && Math.abs(turn(dir, a)) < 1.2) m.len = Math.min(m.len!, m.t + Math.max(0, dist(o, u) - MELEE.stop) / m.v);
@@ -1080,8 +1081,8 @@ export class Match {
   }
   /** A swing that meets a shield bounces off. It costs the shield charge, and powers up whoever held it. */
   private blocked(u: Unit, o: Unit, dmg: number = force(u), crush = 0) {
-    const m = u.melee!, t = m.tgt, a = Math.atan2(u.y - o.y, u.x - o.x); const hit = (dmg + (soars(u) ? 0 : SMASH.dmg * (m.power ?? 0))) * (u.stealth > 0 ? 1.6 : 1), full = m.power === 1 && !soars(u), was = o.perf, held = this.soak(o, hit, full ? hit * SMASH.crush : crush); this.stagger(u, o, was); this.events.push({ type: 'blocked', id: u.id, by: o.id, crush: (full || crush >= 150) && o.perf <= 0, saved: t === undefined || t === o.id ? -1 : t, x: (u.x + o.x) / 2, y: (u.y + o.y) / 2, what: strikesWith(u), n: hit });
-    const sky = m.sky, big = held && (m.kind === 'heavy' || hit >= CLASH.from || !!sky && !m.top && !m.way), flown = big && o.air && u.air; m.phase = 'rec'; m.t = 0; m.v = 0; u.stealth = 0; if (big) this.clash(o, u, hit, u); else { u.vx = Math.cos(a) * 300; u.vy = Math.sin(a) * 300; o.vx -= Math.cos(a) * 110; o.vy -= Math.sin(a) * 110; } if (!held) return; if (o.ward <= 0) o.riposte = RIPOSTE;
+    const m = u.melee!, t = m.tgt, a = Math.atan2(u.y - o.y, u.x - o.x); const hit = might(u) * (dmg + (soars(u) ? 0 : SMASH.dmg * (m.power ?? 0))) * (u.stealth > 0 ? 1.6 : 1), full = m.power === 1 && !soars(u), was = o.perf, held = this.soak(o, hit, full ? hit * SMASH.crush : crush); this.stagger(u, o, was); this.events.push({ type: 'blocked', id: u.id, by: o.id, crush: (full || crush >= 150) && o.perf <= 0, saved: t === undefined || t === o.id ? -1 : t, x: (u.x + o.x) / 2, y: (u.y + o.y) / 2, what: strikesWith(u), n: hit });
+    const sky = m.sky, big = held && (m.kind === 'heavy' || hit / might(u) >= CLASH.from || !!sky && !m.top && !m.way), flown = big && o.air && u.air; m.phase = 'rec'; m.t = 0; m.v = 0; u.stealth = 0; if (big) /* The light wears a block down faster, but drives nobody further apart. */ this.clash(o, u, hit / might(u), u); else { u.vx = Math.cos(a) * 300; u.vy = Math.sin(a) * 300; o.vx -= Math.cos(a) * 110; o.vy -= Math.sin(a) * 110; } if (!held) return; if (o.ward <= 0) o.riposte = RIPOSTE;
     if (sky && !m.top) { u.stun = Math.max(u.stun, BOUNCE); if (!flown) { u.trip = u.stun; u.vz = -JUMP.drop; u.fast = true; if (big) { /* The ground stops them soon. */ u.vx *= 1.5; u.vy *= 1.5; } } /* Met in the air they tumble away in place of dropping. */ u.skim = u.airT = u.ride = 0; u.melee = null; u.hold = 0; this.events.push({ type: 'cc', id: u.id, kind: 'Knocked down' }); }
     o.ult = Math.min(100, o.ult + 5);
   }
