@@ -1,12 +1,12 @@
 // Online play without any browser parts, so tests can run it over a pretend bad connection.
 // One player's browser (the host) runs the real match. Guests send their inputs, play ahead on their own copy so controls feel instant,
 // and each time a snapshot arrives they go back to it and replay the inputs the host has not seen yet.
-import { Match, TEAM_SIZE, idle, type Cls, type Ev, type Field, type Input, type Shot, type Slot, type Unit } from './sim.ts';
+import { Match, TEAM_SIZE, def, idle, type Cls, type Ev, type Field, type Input, type Shot, type Slot, type Unit } from './sim.ts';
 import { DEEDS, type Foe } from './green.ts';
 import { Brain } from './bots.ts';
 
 /** Raise this whenever messages or rules change, so an old page cannot join a new one. */
-export const PROTO = 119;
+export const PROTO = 120;
 /** Steps between snapshots (20 a second), and how many recent inputs each packet repeats in case earlier ones were lost. */
 export const EVERY = 3, REPEAT = 5;
 /** What the host takes from one guest: at most `queue` steps waiting (half a second), and packets at `rate` a step, with `burst` saved up for when either page has been stuck. A guest sends one a step. */
@@ -80,7 +80,10 @@ export function unpackInputs(b: ArrayBuffer): { seq: number; list: Input[] } { c
 export const rounded = (i: Input): Input => unpackInputs(packInputs(0, [i])).list[0]!;
 
 // ---- Who is playing
-export interface Player { id: string; name: string; team: 0 | 1; cls: Cls }
+export interface Player { id: string; name: string; team: 0 | 1; cls: Cls; /** Known only to them and the host: a new connection has a new id, and this says that it is the same person. Never sent to others (`shown`). */ key?: string }
+/** The people in a lobby as everyone may see them. */
+export const shown = (l: Player[]): Player[] => l.map(({ id, name, team, cls }) => ({ id, name, team, cls }));
+export const isKey = (k: unknown): k is string => typeof k === 'string' && /^[a-z0-9]{16,40}$/.test(k);
 /** How the host has the match played. In a free for all the first number of `bots` counts for everyone. */
 export interface Rules { ffa: boolean; quick: boolean; /** The Green Knight, and how many people face him. */ quest?: number; /** Practice, which is never online. */ yard?: boolean }
 export const PLAIN: Rules = { ffa: false, quick: false };
@@ -105,21 +108,32 @@ export function build(seats: Seat[], seed: number, rules: Rules = PLAIN) { const
 
 // ---- Host side
 interface Line { queue: Input[]; got: number; used: number; last: Input; quiet: number; spare: number; t: number; /** Packets it may still send for now. */ may: number; /** The last number that lay too far ahead. */ far: number }
+/** What is somebody's own on the scores. */
+const DONE = ['k', 'd', 'healed', 'barred', 'dealt', 'grail'] as const;
+interface Past extends Record<typeof DONE[number], number> { id: number; team: number; score: number; /** The share of their health they had. */ hp: number; alive: boolean; lift: number; x: number; y: number; z: number }
 export class HostGame {
   match: Match; who: (string | null)[]; tick = 0; private brains: Brain[]; private lines = new Map<string, Line>(); private skill: number; private bots: Bots;
-  constructor(players: Player[], skill: number, seed: number, bots: Bots = FULL_TEAMS, rules: Rules = PLAIN) { if (rules.quest) rules = { ...rules, ffa: false, quest: Math.max(1, Math.min(TEAM_SIZE, players.length)) }; const l = lineUp(players, bots, rules.ffa, !!rules.quest); this.bots = bots; this.match = build(l.seats, seed, rules); this.who = l.who; this.skill = skill; this.brains = l.seats.map(s => this.brain()); for (const id of l.who) if (id) this.open(id); if (rules.quest) this.men(); }
+  constructor(players: Player[], skill: number, seed: number, bots: Bots = FULL_TEAMS, rules: Rules = PLAIN) { if (rules.quest) rules = { ...rules, ffa: false, quest: Math.max(1, Math.min(TEAM_SIZE, players.length)) }; const l = lineUp(players, bots, rules.ffa, !!rules.quest); this.bots = bots; this.match = build(l.seats, seed, rules); this.who = l.who; this.skill = skill; this.brains = l.seats.map(s => this.brain()); for (const q of players) this.keys.set(q.id, this.known(q)); for (const id of l.who) if (id) this.open(id); if (rules.quest) this.men(); }
   /** How this match is played, for whoever arrives. */ get rules(): Rules { const { ffa, quick, quest } = this.match; return quest ? { ffa, quick, quest } : { ffa, quick }; }
-  /** Who left the Green Knight's fight lying on the ground: leaving and coming back does not get anyone up. */ private fell = new Set<string>();
+  /** What everyone who left had done, so that whoever comes back goes on from there: with their own scores, and against the Green Knight as hurt or fallen as they were. */ private gone = new Map<string, Past>(); private keys = new Map<string, string>();
+  /** Everyone sees the ids, so an id must never pass for somebody's key. */ private known(p: Player) { return p.key ? 'key ' + p.key : 'id ' + p.id; }
+  /** The team somebody was on before they left, if they were here and teams are to be chosen. */ side(key: string | undefined): 0 | 1 | undefined { const was = key && !this.match.ffa && !this.match.quest ? this.gone.get('key ' + key) : undefined; return was?.team as 0 | 1 | undefined; }
   private men() { const n = this.match.units.filter(u => u.team === 0 && !u.out).length; this.match.crowd(n, n - this.who.filter(Boolean).length); }
   private brain() { return new Brain(this.skill); }
   private open(id: string) { this.lines.set(id, { queue: [], got: 0, used: 0, last: idle(), quiet: 0, spare: 99, t: 0, may: TAKES.burst, far: 0 }); }
   seats(): Seat[] { return this.match.units.map(u => ({ team: u.team, name: u.name, cls: u.cls, bot: u.bot, out: u.out })); }
   /** Someone arrives mid-match and takes an empty slot on their team, or else a bot's place. Returns the seat, or -1 if the team is full of people. */
-  join(p: Player): number { const had = this.who.indexOf(p.id); if (had >= 0) return had; const spots = this.match.units.filter(u => (this.match.ffa || u.team === (this.match.quest ? 0 : p.team)) && this.who[u.id] === null), u = spots.find(q => q.out) ?? spots.find(q => q.cls === p.cls) ?? spots[0]; if (!u) return -1; this.who[u.id] = p.id; this.match.seat(u, p.cls, p.name, false); this.open(p.id); if (this.match.quest) { u.k = u.d = u.healed = u.barred = u.dealt = u.grail = 0; this.men(); if (this.fell.delete(p.id)) { u.hp = 0; u.alive = false; u.respawn = 4.5; u.d = 1; } } return u.id; }
+  join(p: Player): number {
+    const had = this.who.indexOf(p.id); if (had >= 0) return had; const m = this.match, key = this.known(p), was = this.gone.get(key);
+    const spots = m.units.filter(u => (m.ffa || u.team === (m.quest ? 0 : p.team)) && this.who[u.id] === null), u = spots.find(q => q.id === was?.id) ?? spots.find(q => q.out) ?? spots.find(q => q.cls === p.cls) ?? spots[0]; if (!u) return -1;
+    this.who[u.id] = p.id; this.keys.set(p.id, key); this.gone.delete(key); m.seat(u, p.cls, p.name, false); this.open(p.id); if (m.quest) this.men(); if (!was) return u.id;
+    for (const k of DONE) u[k] = was[k]; if (m.ffa) m.score[u.team] = was.score; else if (was.team !== u.team) u.grail = 0; // the other team keeps what they brought it
+    if (m.quest) { u.hp *= was.hp; if (!was.alive) Object.assign(u, { hp: 0, alive: false, respawn: 4.5, lift: was.lift, x: was.x, y: was.y, z: was.z }); } return u.id;
+  }
   /** Someone picks another class during the match. */
   change(id: string, cls: Cls) { const n = this.who.indexOf(id); if (n >= 0) this.match.change(this.match.units[n]!, cls); }
   /** A bot takes over from someone who left, or the slot goes empty if their team already has all the bots it may have. */
-  leave(id: string) { const n = this.who.indexOf(id); this.lines.delete(id); if (n < 0) return; this.who[n] = null; const u = this.match.units[n]!; if (this.match.quest) { if (!u.alive) this.fell.add(id); } if (this.match.units.filter((q, i) => (this.match.ffa || q.team === u.team) && !q.out && !q.foe && this.who[i] === null).length > this.bots[this.match.ffa ? 0 : u.team as 0 | 1]) { this.match.vacate(u); this.men(); return; } const used = new Set(this.match.units.map(q => q.name)); u.bot = true; u.name = NAMES.find(q => !used.has(q)) ?? 'Bot'; this.brains[n] = this.brain(); this.men(); }
+  leave(id: string) { const n = this.who.indexOf(id); this.lines.delete(id); if (n < 0) return; this.who[n] = null; const u = this.match.units[n]!; /* Once it is over the scores stay as they are. */ if (!this.match.over) { const { team, alive, lift, x, y, z } = u; this.gone.set(this.keys.get(id)!, { ...Object.fromEntries(DONE.map(k => [k, u[k]])) as Record<typeof DONE[number], number>, id: n, team, alive, lift, x, y, z, score: this.match.score[team] ?? 0, hp: u.hp / def(u).hp }); this.match.fresh(u); /* A bot that takes over somebody lying there has fallen once. */ if (this.match.quest && !alive) u.d = 1; } if (this.match.units.filter((q, i) => (this.match.ffa || q.team === u.team) && !q.out && !q.foe && this.who[i] === null).length > this.bots[this.match.ffa ? 0 : u.team as 0 | 1]) { this.match.vacate(u); this.men(); return; } const used = new Set(this.match.units.map(q => q.name)); u.bot = true; u.name = NAMES.find(q => !used.has(q)) ?? 'Bot'; this.brains[n] = this.brain(); this.men(); }
   receive(id: string, b: ArrayBuffer) {
     const l = this.lines.get(id); if (!l || b.byteLength > TAKES.bytes || l.may < 1) return; l.may--; let p; try { p = unpackInputs(b); } catch { return; } const first = p.seq - p.list.length + 1;
     /* A number far ahead is junk, unless the next one follows on from it: then the line was dead for a while, and we go on from there. */ if (p.seq > l.got + TAKES.skip) { const on = p.seq > l.far && p.seq <= l.far + 60; l.far = p.seq; if (!on) return; }

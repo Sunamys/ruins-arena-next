@@ -126,8 +126,8 @@ Two teams of five chase the Holy Grail around Stonehenge. Deadlock gives the cam
 
 - Usual keys: left mouse shoots, right mouse is melee, F blocks, Shift dashes, Space jumps, Control or Z crouches, 1 to 4 are abilities, R reloads (Mary only; Lilith never runs out of arrows). Key bindings changes all of them except Esc
 - Phones and tablets show touch controls; computers never do. Gamepads work too. Developer mode, in solo matches: the key left of 1 frees the camera to see your player from all sides (mouse circles, wheel zooms), P freezes, O goes one step on, \[ and \] change the game speed (10 to 100%, also a slider in the pause menu), H hides the page
-- The scores put the Grail first: how many of the team’s points each player brought. They also count kills, deaths, damage, healing and Barrier (the damage your block took), and a meter under the map shows your team’s damage per second
-- Online: press Play with friends in the web version and send the invite link. Friends need no account and can join after the match starts
+- The scores put the Grail first: how many of the team’s points each player brought, the same for players equally near it. Damage counts only the health a blow really took. They also count kills, deaths, damage, healing and Barrier (the damage your block took), and a meter under the map shows your team’s damage per second
+- Online: press Play with friends in the web version and send the invite link. Friends need no account and can join after the match starts. Whoever drops out and opens the same link again in the same browser gets their own scores back; a new player starts from nothing
 - An online match runs in the browser of whoever opened the lobby. That page must stay open; if they leave, the match ends. Players connect directly, so their browsers learn each other’s internet addresses, and some strict networks block it
 - Bots fill the teams, as many as you choose, on Easy, Normal or Hard. They climb, chase the Grail and block for their teammates
 
@@ -140,7 +140,7 @@ A boss for one to five people on one side, first of a tower to climb with friend
 - He owes one huge blow, marked by green rings. Stand still and it only scratches, then he bows and his head can be taken. Move and it lands in full.
 - Without his head he fights on, faster, holding it in one hand.
 - With friends, whoever falls lies there until someone stands beside them for three seconds or more with free hands, and he goes for whoever is helping. The fight is lost when all are down.
-- More people make him tougher and quicker to go from one to the next, and his chop sends out several cracks. His blows never get harder. Friends can join or leave in the middle. Up to four bots can fight beside you, alone or with friends: Bots beside you, in the options. They pick up the fallen, leave his bared neck to you at first, and make him tougher too, the first one hardly at all.
+- More people make him tougher and quicker to go from one to the next, and his chop sends out several cracks. His blows never get harder. Friends can join or leave in the middle, but leaving and coming back heals nobody and picks nobody up. Up to four bots can fight beside you, alone or with friends: Bots beside you, in the options. They pick up the fallen, leave his bared neck to you at first, and make him tougher too, the first one hardly at all.
 - The fight takes place at the Green Chapel, a hollow mound in a misty wood.
 - He is really hard. He often holds a blow back at the top, as bosses do in Dark Souls and Elden Ring, so watch the axe and not the clock. Sixteen sounds were made for him with ElevenLabs, nobody has judged them yet.
 

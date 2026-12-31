@@ -9,7 +9,8 @@ import './book.css';
 
 import { asleep, LIFT, VAULTS, WAYS, faithful, nearness, AERIAL, AIRDASH, STEEP, CLASSES, DT, FLOW, LIMIT, clock, Match, BLOCK, DAWN, FORSAKEN, TEAM_SIZE, idle, room as holds, type Cls, type Ev, type Input, type Slot, type Unit } from './sim';
 import { Brain } from './bots';
-import { EVERY, GuestGame, HostGame, NAMES, PROTO, cleanName, fill, isCls, lean, PLAIN, type Bots, type Rules, type Player, type Seat } from './net';
+import { Rate } from './rate';
+import { EVERY, GuestGame, HostGame, NAMES, PROTO, cleanName, fill, isCls, isKey, lean, shown as seen, PLAIN, type Bots, type Rules, type Player, type Seat } from './net';
 import { canPlay, host, inviteCode, inviteLink, join, newCode, type Wire } from './link';
 import * as binds from './keys';
 import { icon, mark, type Mark } from './icons';
@@ -176,12 +177,12 @@ function hud(dt: number) {
   if (!me.alive && m.quest) say(me.lift > 0.01 ? `${m.helper(me)?.name ?? 'A friend'} is picking you up` : m.units.some(u => u.alive && u.team === me.team) ? 'You have fallen. A friend can pick you up' : slayer ? `Felled by ${slayer.name}` : 'You have fallen', 0.1); else if (!me.alive) say(`${slayer ? `Felled by ${slayer.name}. ` : ''}Back in ${Math.max(1, Math.ceil(me.respawn))}`, 0.1); else if (me.broken > 0) say('Block broken', 0.1); else if (me.trip > 0) say(m.quest && me.safe > 1 ? 'Back on your feet' : 'Knocked down', 0.1); else if (aided) say(m.helper(aided) ? `Picking up ${aided.name}` : `Stay beside ${aided.name}, hands free, to pick them up`, 0.1); else if (me.stun > 0) say('Stunned', 0.1); else if (asleep(me) > 0) say('Asleep', 0.1); else if (me.cd.block > 0) say(`No block for ${Math.ceil(me.cd.block)}`, 0.1); else if (me.deep && me.bleed > 0) say('Deep wound: healing halved', 0.1); else if (me.venom > 0) say('Poisoned: healing cut by a quarter', 0.1); else if (me.safe > 0) say(`Nothing can hurt you for ${Math.ceil(me.safe)}, unless you attack`, 0.1); else if ((msgT -= dt) <= 0) text($('msg'), '');
 }
 /** Each blow of the last few seconds, for the meter. The whole of it is `dealt` on the fighter, which the host counts. */
-const SPAN = 5, blows = new Map<number, { t: number; n: number }[]>(); let metering = store.get('meter', 1) === 1, tally = 0;
-const count = (by: number, n: number, t: number) => { const q = blows.get(by) ?? []; q.push({ t, n }); blows.set(by, q); };
+const blows = new Map<number, Rate>(); let metering = store.get('meter', 1) === 1, tally = 0;
+const count = (by: number, n: number, t: number) => { let q = blows.get(by); if (!q) blows.set(by, q = new Rate()); q.add(n, t); };
 /** Your team, most damage per second first. */
 function meter(m: Match, dt: number) {
   const box = $('meter'); box.hidden = !metering; if (!metering || (tally -= dt) > 0) return; tally = 0.2;
-  const list = m.units.filter(u => (m.ffa || u.team === me.team) && !u.out && (!m.yard || u === me)).map(u => { const q = blows.get(u.id) ?? []; while (q.length && q[0]!.t < m.time - SPAN) q.shift(); return { u, n: q.reduce((s, h) => s + h.n, 0) / SPAN }; }).sort((a, b) => b.n - a.n || a.u.id - b.u.id).filter((q, k) => !m.ffa || k < 5 || q.u === me), top = Math.max(1, list[0]?.n ?? 0);
+  const list = m.units.filter(u => (m.ffa || u.team === me.team) && !u.out && (!m.yard || u === me)).map(u => ({ u, n: blows.get(u.id)?.per(m.time) ?? 0 })).sort((a, b) => b.n - a.n || a.u.id - b.u.id).filter((q, k) => !m.ffa || k < 5 || q.u === me), top = Math.max(1, list[0]?.n ?? 0);
   while (box.children.length > list.length + 1) box.lastChild!.remove(); while (box.children.length < list.length + 1) { const d = document.createElement('div'); d.append(...['i', 'span', 'b'].map(t => document.createElement(t))); box.append(d); }
   list.forEach(({ u, n }, k) => { const d = box.children[k + 1] as HTMLElement, [bar, name, num] = d.children as unknown as [HTMLElement, HTMLElement, HTMLElement]; d.className = u === me ? 'mine' : tint(u.team) ? 'them' : ''; bar.style.width = `${n / top * 100}%`; text(name, u.name); text(num, String(Math.round(n))); });
 }
@@ -191,7 +192,7 @@ function foretell(e: { what: string }, u: Unit) { const him = u.foe!.at === me.i
 function events(m: Match) {
   if (m.yard && !attract) { const s = lately(m.events, m, me); if (s.mine) text($('mine'), s.mine); if (s.theirs) text($('theirs'), s.theirs); }
   for (const e of m.events) {
-    if (attract && e.type !== 'deny') { quiet(() => view.event(e, m, me)); continue; } view.event(e, m, me); if (e.type === 'dmg' && m.units[e.by]!.team !== m.units[e.id]!.team) count(e.by, e.n, m.time);
+    if (attract && e.type !== 'deny') { quiet(() => view.event(e, m, me)); continue; } view.event(e, m, me); if (e.type === 'dmg' && m.units[e.by]!.team !== m.units[e.id]!.team) count(e.by, e.took ?? e.n, m.time);
     if (e.type === 'dmg' && e.melee && e.by === me.id) rumble(0.8, 0.4, 90); if (e.type === 'dmg' && e.id === me.id) rumble(Math.min(1, e.n / 60), 0.3, 120); if (e.type === 'kill' && e.id === me.id && e.by !== me.id) slayer = m.units[e.by]!;
     if (e.type === 'kill') { const d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('span'), k = m.units[e.by]!, v = m.units[e.id]!; a.className = 't' + tint(k.team); a.textContent = k.name; b.className = 't' + tint(v.team); b.textContent = v.name; /* Faces first: whoever did it, their helpers, smaller, and whom they beat. */ const near = document.createElement('i'); near.append(face(mug(k), tint(k.team)), ...e.with.map(w => { const h = m.units[w]!, c = face(h.cls, tint(h.team)); c.classList.add('aid'); c.title = h.name; return c; })); d.append(near, a, e.head ? ' headshot ' : ' beat ', face(mug(v), tint(v.team)), b); $('feed').append(d); setTimeout(() => d.remove(), 5000); while ($('feed').children.length > 5) $('feed').firstChild!.remove(); if (e.by === me.id && v.team !== me.team) pop('kill', ['Kill', 'Double kill', 'Triple kill', 'Quadruple kill', 'Rampage'][Math.min(5, view.streak) - 1] ?? 'Kill', e.head ? `${v.name}, headshot` : v.name, v); else if (e.with.includes(me.id)) pop('assist', 'Assist', v.name, v); }
     else if (e.type === 'foe') foretell(e, m.units[e.id]!);
@@ -241,7 +242,7 @@ function frame(now: number) {
   if (net?.kind === 'guest' && net.game && now - net.heard > 2500 && !m.over) say('Waiting for the host', 0.1);
 }
 // ---- Online: one browser hosts the match, the others connect to it with an invite link.
-interface Hosting { kind: 'host'; code: string; stop: () => void; wires: Map<string, { w: Wire; at: number }>; players: Player[]; game: HostGame | null; heard: Ev[] }
+interface Hosting { kind: 'host'; code: string; stop: () => void; wires: Map<string, { w: Wire; at: number; /** Called when they say that they are still there. */ still?: () => void }>; players: Player[]; game: HostGame | null; heard: Ev[] }
 interface Visiting { kind: 'guest'; wire: Wire; id: string; players: Player[]; bots: Bots; goal: number; rules: Rules; playing: boolean; game: GuestGame | null; heard: number }
 let net: Hosting | Visiting | null = null, last2 = 0;
 const nameBox = $<HTMLInputElement>('name'), myName = () => cleanName(nameBox.value), note = (s: string) => { $('netmsg').textContent = s; };
@@ -258,7 +259,7 @@ function room() {
   /* Practice is for one alone. */ { const s = $<HTMLSelectElement>('mode'), o = s.querySelector<HTMLOptionElement>('[value=yard]')!; o.hidden = o.disabled = !!net; if (net && s.value === 'yard') s.value = 'teams'; }
   const set = net?.kind === 'guest' ? net.rules : rules(), free = set.ffa, green = !!set.quest, one = free || green; if (green) view.summon(); text($('lead'), set.yard ? 'Try anything at your own pace. One stands still, one moves, one fights back, and a friend needs healing.' : green ? net ? 'Up to five of you against the Green Knight. Stand beside a fallen friend to pick them up.' : (limits()[0] ? `You and ${limits()[0]} bot${limits()[0] > 1 ? 's' : ''} against the Green Knight. They pick you up when you fall, and you can pick them up.` : 'Alone against the Green Knight, or with bots: see Options.') + ' He strikes a bargain: a blow for a blow.' : (free ? 'Every wish seeker chases the Holy Grail alone.' : 'Two teams of wish seekers chase the Holy Grail.') + (set.quick ? ' Even ultimates have no cooldowns.' : '') + ' Stay close to it to fill your wish: first to ' + (net?.kind === 'guest' ? net.goal : goal()) + ' points wins.'); q1('#bots span').textContent = 'Bot skill'; q1('#teams h3').textContent = one ? 'Players' : 'Red team'; $('blue').hidden = $('to0').hidden = one; $('teams').classList.toggle('free', one);
   $('lobby').classList.toggle('together', !!net); $('offline').hidden = !!net; $('teams').hidden = !net; $('invite').hidden = net?.kind !== 'host'; $('how').hidden = $('skills').hidden = !!net; $('more').hidden = !net && !opened; $('allies').hidden = net?.kind === 'guest' || !green; for (const k of ['bots', 'fill0', 'fill1', 'fill', 'aims', 'modes', 'quickly']) $(k).hidden = net?.kind === 'guest' || (k === 'fill' ? !free : (k === 'fill0' || k === 'fill1') && free) || (green && ['bots', 'fill0', 'fill1', 'fill', 'aims'].includes(k)) || (!!set.yard && k !== 'modes'); q1('#fill0 span').textContent = net ? 'Red bots' : 'Ally bots'; q1('#fill1 span').textContent = net ? 'Blue bots' : 'Enemy bots'; $('quit').textContent = net?.kind === 'host' ? 'Close lobby' : 'Leave lobby'; const p = $<HTMLButtonElement>('play'); p.disabled = false; p.textContent = set.yard ? 'Start practice' : 'Start match'; if (!net) return;
-  if (net.kind === 'host') { $<HTMLInputElement>('url').value = inviteLink(net.code); for (const [id, { w }] of net.wires) w.send({ t: 'room', you: id, players: net.players, bots: limits(), goal: goal(), rules: rules(), playing: !!net.game && !net.game.match.over }); } else { p.disabled = !net.playing; p.textContent = net.playing ? 'Join match' : 'Waiting for the host'; }
+  if (net.kind === 'host') { $<HTMLInputElement>('url').value = inviteLink(net.code); for (const [id, { w }] of net.wires) w.send({ t: 'room', you: id, players: seen(net.players), bots: limits(), goal: goal(), rules: rules(), playing: !!net.game && !net.game.match.over }); } else { p.disabled = !net.playing; p.textContent = net.playing ? 'Join match' : 'Waiting for the host'; }
   const id = net.kind === 'host' ? 'host' : net.id, mine = net.players.find(q => q.id === id)?.team, bots: Bots = net.kind === 'host' ? limits() : net.bots;
   for (const t of [0, 1] as const) { const on = net.players.filter(q => one || q.team === t), size = free ? TEAM_SIZE * 2 : green ? Math.max(TEAM_SIZE, on.length) : TEAM_SIZE; $('team' + t).replaceChildren(...Array.from({ length: size }, (_, i) => { const li = document.createElement('li'), q = on[i]; li.textContent = q ? `${q.name}${q.id === id ? ' (you)' : q.id === 'host' ? ' (host)' : ''}, ${CLASSES[q.cls].name}` : i < Math.min(size, on.length + bots[t]) ? 'Bot' : 'Empty'; if (!q) li.className = 'bot'; return li; })); const b = $<HTMLButtonElement>('to' + t); b.disabled = mine === t || on.length >= TEAM_SIZE; b.textContent = mine === t ? 'Your team' : on.length >= TEAM_SIZE ? 'Full' : 'Join this team'; }
 }
@@ -281,21 +282,29 @@ async function openLobby() {
 }
 /** The host's side of one guest. Everything a guest sends is checked before it is used. */
 function greet(w: Wire) {
-  const h = net as Hosting | null; if (h?.kind !== 'host') { w.close(); return; }
+  const h = net as Hosting | null; if (h?.kind !== 'host') { w.close(); return; } let met = false, shut = false;
   w.onMessage = raw => {
     const m = raw as Record<string, unknown> | null, inn = h.wires.has(w.id); if (net !== h || !m || typeof m !== 'object') return;
     if (m.t === 'hi' && !inn) {
-      const no = m.v !== PROTO ? 'Your page is a different version of the game. Reload it, and ask the host to reload too.' : h.players.length >= TEAM_SIZE * 2 ? 'This lobby is full.' : ''; if (no) { w.send({ t: 'no', why: no }); setTimeout(() => w.close(), 500); return; }
-      const n = (t: number) => h.players.filter(q => q.team === t).length; h.wires.set(w.id, { w, at: performance.now() }); h.players.push({ id: w.id, name: cleanName(m.name), cls: isCls(m.cls) ? m.cls : 'orc', team: n(1) < n(0) ? 1 : 0 }); room();
-    } else if (!inn) return; else if (m.t === 'set') { alter(w.id, m); if (isCls(m.cls)) h.game?.change(w.id, m.cls); room(); }
+      if (met) return; met = true;
+      const enter = (key?: string) => {
+        const no = m.v !== PROTO ? 'Your page is a different version of the game. Reload it, and ask the host to reload too.' : h.players.length >= TEAM_SIZE * 2 ? 'This lobby is full.' : ''; if (no) { w.send({ t: 'no', why: no }); setTimeout(() => w.close(), 500); return; }
+        const n = (t: number) => h.players.filter(q => q.team === t).length, was = h.game?.side(key); h.wires.set(w.id, { w, at: performance.now() }); h.players.push({ id: w.id, name: cleanName(m.name), cls: isCls(m.cls) ? m.cls : 'orc', team: was !== undefined && n(was) < TEAM_SIZE ? was : n(1) < n(0) ? 1 : 0, ...(key ? { key } : {}) }); room();
+      };
+      // The same browser as somebody who is here: either their old line is dead and we have not noticed, or it is a second page of theirs. The old one is asked.
+      const key = isKey(m.key) ? m.key : undefined, old = key && h.players.find(q => q.key === key), line = old ? h.wires.get(old.id) : undefined; if (!line) { enter(key); return; }
+      let done = false; const go = (alive: boolean) => { if (done) return; done = true; clearTimeout(t); delete line.still; if (net !== h || shut) return; if (!alive) { line.w.onClose(); line.w.close(); } enter(alive ? undefined : key); }, t = setTimeout(() => go(false), 4000); line.still = () => go(true); line.w.send({ t: 'still' });
+    } else if (!inn) return; else if (m.t === 'still') h.wires.get(w.id)!.still?.(); else if (m.t === 'set') { alter(w.id, m); if (isCls(m.cls)) h.game?.change(w.id, m.cls); room(); }
     else if (m.t === 'join' && h.game && !h.game.match.over) { const you = h.game.join(h.players.find(q => q.id === w.id)!); if (you < 0) w.send({ t: 'note', why: h.game.match.quest ? 'Five are fighting already. You are next if someone leaves.' : 'That team is full of players. Pick the other one.' }); else { w.send({ t: 'start', you, seats: h.game.seats(), rules: h.game.rules }); tell({ t: 'seats', seats: h.game.seats() }); h.wires.get(w.id)!.at = performance.now(); } }
     else if (m.t === 'out' && h.game) { h.game.leave(w.id); tell({ t: 'seats', seats: h.game.seats() }); }
   };
   w.onPacket = b => { const g = h.wires.get(w.id); if (g) { g.at = performance.now(); h.game?.receive(w.id, b); } };
-  w.onClose = () => { if (!h.wires.delete(w.id)) return; h.players = h.players.filter(q => q.id !== w.id); h.game?.leave(w.id); if (net === h) { if (h.game) tell({ t: 'seats', seats: h.game.seats() }); room(); } };
+  w.onClose = () => { shut = true; if (!h.wires.delete(w.id)) return; h.players = h.players.filter(q => q.id !== w.id); h.game?.leave(w.id); if (net === h) { if (h.game) tell({ t: 'seats', seats: h.game.seats() }); room(); } };
 }
 function startOnline() { const h = net as Hosting; h.game = new HostGame(h.players, +$<HTMLSelectElement>('skill').value, 1 + Math.floor(Math.random() * 2e9), limits(), rules()); h.game.match.goal = goal(); h.heard = []; const seats = h.game.seats(); for (const [id, g] of h.wires) { g.at = performance.now(); if (h.game.who.indexOf(id) < 0) g.w.send({ t: 'note', why: 'The match is full. You are next if someone leaves.' }); else g.w.send({ t: 'start', you: h.game.who.indexOf(id), seats, rules: h.game.rules }); } room(); seat(h.game.match, h.game.who.indexOf('host')); }
 function seat(m: Match, you: number) { match = m; me = m.units[you]!; prev = []; acc = 0; last2 = performance.now(); solo(m.ffa ? me.team : -1); if (m.quest) view.summon(); view.reset(); attract = false; enter(); setTimeout(() => { if (live && !locked() && !touch) say('Click to look around', 3); }, 600); }
+/** What tells the host of this lobby that it is us again, after a lost connection or in a new page. A new one for every lobby. */
+let kept = ''; function ticket(code: string) { try { kept = localStorage.getItem('arena.back') ?? kept; } catch { /* storage blocked: it holds as long as this page */ } const [c, k] = kept.split(' '); if (c === code && isKey(k)) return k; const key = newCode() + newCode(); kept = `${code} ${key}`; try { localStorage.setItem('arena.back', kept); } catch { /* as above */ } return key; }
 let joining = false, rest = 0;
 async function visit(code: string) {
   if (joining) return; joining = true; $('retry').hidden = true; busy('Joining your friend’s game…');
@@ -306,8 +315,8 @@ async function visit(code: string) {
       if (m.t === 'room') { g.id = m.you; g.players = m.players; g.bots = m.bots; g.goal = m.goal; g.rules = m.rules; g.playing = m.playing; room(); if (!g.game) { const side = m.rules.ffa || m.rules.quest ? 'class' : ''; note(m.playing ? `The match has started. Pick a ${side || 'team'} and jump in.` : `You are in. Pick a class${side ? '' : ' and a team'}.`); }; }
       else if (m.t === 'start') { g.game = new GuestGame(m.seats, m.you, m.rules); g.heard = performance.now(); seat(g.game.match, m.you); }
       else if (m.t === 'seats') g.game?.roster(m.seats); else if (m.t === 'ev') { if (g.game) { g.game.hear(document.hidden ? m.e.filter(e => e.type === 'over') : m.e); if (m.e.some(e => e.type === 'over')) g.game.match.score = m.s; } }
-      else if (m.t === 'stop') { g.game = null; lobby(); note('The host ended the match.'); } else if (m.t === 'note') note(m.why); else if (m.t === 'no') quit(m.why); else if (m.t === 'bye') quit('The host closed the lobby.'); };
-    wire.send({ t: 'hi', v: PROTO, name: myName(), cls: pick });
+      else if (m.t === 'stop') { g.game = null; lobby(); note('The host ended the match.'); } else if (m.t === 'still') wire.send({ t: 'still' }); else if (m.t === 'note') note(m.why); else if (m.t === 'no') quit(m.why); else if (m.t === 'bye') quit('The host closed the lobby.'); };
+    wire.send({ t: 'hi', v: PROTO, name: myName(), cls: pick, key: ticket(code) });
   } catch (e) { note((e as Error).message); $('retry').hidden = false; } joining = false; $<HTMLButtonElement>('open').disabled = false; room();
 }
 /** How long the other side may be silent, in ms, before it counts as gone. A computer can hitch for many seconds as a match starts, and people who leave say so. */
