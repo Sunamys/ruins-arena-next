@@ -4,6 +4,7 @@ Everything about Lilith alone: her kit, model, bow, sword and movements. The rul
 
 ## Kit
 
+- For who she is in the story (one of the last elves, who knows what her people were), read `lore.md`.
 - The Elf's ultimate (`STAR`) is a rapid volley of piercing bolts, a little easier to land than bullets. Its role is the highest burst damage in the game; a test checks that.
 - The Elf's 3 is Moonwheel (`WHEEL`, `wheel`), the owner's design. On the ground she goes up on her hands and spins, kicking and stunning everyone around her; it passes over anyone crouched. In the air it is a spinning kick, which only stuns those whose head is near her leg. `stand` in `src/body.ts` tips her over, and blocks stop it. Its movement follows real martial arts, as the owner asked: capoeira on the ground (the weight passed from palm to palm, legs opened wide, out through a low negativa) and the tornado kick of wushu in the air.
 - **Her guard counter and critical hit: leave those two animations as they are until the owner asks.** `quiet.blows` in `src/body.ts` can hide her blows.

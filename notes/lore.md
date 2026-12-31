@@ -14,7 +14,7 @@
   - Offered, not decided: Arthur is strong because everyone knows his legend; Mary hides because she remembers what truly happened.
   - **Maybe Mary is a Wheelwright who opposes the others, or the real one, meant to spread love, whose idea was usurped** (the owner, 31 December 2026). It fits what happened to her: Pope Gregory I merged her with a sinful woman around 591, the West believed it, and Rome undid it only in 1969. Players are still never told who she is.
   - **The true Wheelwrights are shown through biblically accurate angels** (the owner, the same day). **They are people, like Mary, who serve the angels**, and there is more than one. Real sources: the ophanim, wheels within wheels with rims full of eyes (Ezekiel 1:15-21); the living creatures with four faces and four wings (Ezekiel 1; called cherubim in chapter 10); the seraphim with six wings (Isaiah 6:2). Ezekiel does not call the wheels angels, later writings such as 1 Enoch do (https://en.wikipedia.org/wiki/Ophanim). Painted in the game's watercolor, gold and pearl light, awe and not horror, never explained to players. Suggest where they appear and wait for a yes.
-  - **Elves were among the true Wheelwrights** (the owner said yes, 31 December 2026). Offered with it and not yet said outright: the usurpers made the world stop believing in them, which is why they are so few.
+  - **Elves were among the true Wheelwrights** (the owner said yes, 31 December 2026), **and Lilith knows it**. Offered with it and not yet said outright: the usurpers made the world stop believing in them, which is why they are so few.
   - Mary's Final Dawn already has wheels within wheels (Ezekiel, `mary.md`): hers would be the true wheels, and the usurpers' a copy. Keep the two different at a glance.
   - Offered, not decided: a small plain wheel as their sign, after Fortune's wheel (Arthur dreams of it in the *Alliterative Morte Arthure*, about 1400); many worlds as the reason why these fighters meet, and why there can be several Liliths in a match.
 - **The Grail may be a placeholder for now** (the owner, 31 December 2026): build no lore, place or name on it until they say it stays. The match keeps it as it is. Of the example names below, Grailsick and Sangreal hang on it.
@@ -28,7 +28,8 @@
 ## Open, for the owner
 
 - Where players find the lore (boss trophies, places in the tower, a page of the book).
-- Where the other elves are, and whether Lilith knows what her people were. Offered: she does not, and Mary does and has not told her.
+- Where the other elves are.
+- Whether Arthur's legend is true or the usurpers wrote it, and whether he knows anything of all this. Offered: he does not, and Lilith and Mary do.
 - A match can have several Liliths in it: whether the story takes any notice of that.
 
 ## A new name for the game (31 December 2026; not chosen, the lore comes first)
