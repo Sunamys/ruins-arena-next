@@ -73,7 +73,7 @@ Two teams of five chase the Holy Grail around Stonehenge. Deadlock gives the cam
 - Critical hit, after Dark Souls and Elden Ring: melee near someone whose block is broken. It lasts about 1.8 seconds, nobody else can hurt either of the two, and the victim ends up on the ground. Each class has its own
 - Arthur’s stance, after the longsword of Dark Souls 3: crouching lowers his sword. A tap then cuts up under a block, and held melee throws people up
 - Perfect block: raise the block or let go of it just as the hit lands (within 5 frames of either), after Smash Bros. It costs no charge and frees your hands at once. It sends Mary’s beam on wherever you look, as if it were yours. Time stops for 11 frames for you and 14 for whoever struck by hand. For Arthur it also lasts until he has called the Round Table and can raise it
-- Cooldown: 1 second after letting go before it can be raised again. A perfect block, calling the Round Table and matches without cooldowns skip it
+- Cooldown: 1 second after letting go before it can be raised again. A perfect block resets it, even if you keep holding. Calling the Round Table and matches without cooldowns skip it
 
 ### Movement
 
