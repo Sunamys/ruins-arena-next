@@ -6,7 +6,7 @@ import { DEEDS, type Foe } from './green.ts';
 import { Brain } from './bots.ts';
 
 /** Raise this whenever messages or rules change, so an old page cannot join a new one. */
-export const PROTO = 108;
+export const PROTO = 109;
 /** Steps between snapshots (20 a second), and how many recent inputs each packet repeats in case earlier ones were lost. */
 export const EVERY = 3, REPEAT = 5;
 const CLS: Cls[] = ['orc', 'elf', 'human'], SLOT: Slot[] = ['q', 'e', 'r', 'c'], SHOT: Shot['kind'][] = ['gun', 'rime', 'venom', 'star', 'wave', 'slash'], PHASE = ['wind', 'strike', 'rec'] as const;
@@ -33,7 +33,7 @@ function getInput(d: In): Input { const b = d.u16(), i = idle(); KEYS.forEach((k
 
 const FULL = ['spun', 'hp', 'tilt', 'x', 'y', 'z', 'vx', 'vy', 'vz', 'aim'] as const, BITS = ['alive', 'air', 'fast', 'rode', 'deep', 'dashNext', 'pOn', 'low', 'pend', 'bot', 'out', 'hop', 'glide'] as const, SMALL = ['jumps', 'jab', 'form', 'flank', 'drN', 'kicked', 'venomBy', 'searBy', 'bleedBy', 'burnBy', 'flames'] as const, POINTS = ['ult', 'wardHp'] as const, CD = ['q', 'e', 'r', 'dash', 'air', 'block'] as const;
 const ART = ['staff', 'counter', 'crit', 'under', 'rise'] as const;
-const TIMES = ['squat', 'land', 'perf', 'rest', 'drop', 'rearm', 'ice', 'skim', 'wave', 'ride', 'off', 'after', 'broken', 'ward', 'calm', 'respawn', 'safe', 'gcd', 'hold', 'jabT', 'want', 'block', 'pT', 'stam', 'flow', 'slide', 'stun', 'root', 'slow', 'hex', 'volley', 'sleep', 'stealth', 'trip', 'ultT', 'rush', 'dashT', 'airT', 'venom', 'bleed', 'bleedN', 'drT', 'reload', 'fireCd', 'rushDir', 'flung', 'spin', 'claim', 'blade', 'held', 'grab', 'spree', 'spring', 'blown', 'again', 'riposte', 'fool', 'burn', 'flame'] as const;
+const TIMES = ['squat', 'land', 'perf', 'rest', 'drop', 'rearm', 'ice', 'skim', 'wave', 'ride', 'off', 'after', 'broken', 'knees', 'ward', 'calm', 'respawn', 'safe', 'gcd', 'hold', 'jabT', 'want', 'block', 'pT', 'stam', 'flow', 'slide', 'stun', 'root', 'slow', 'hex', 'volley', 'sleep', 'stealth', 'trip', 'ultT', 'rush', 'dashT', 'airT', 'venom', 'bleed', 'bleedN', 'drT', 'reload', 'fireCd', 'rushDir', 'flung', 'spin', 'claim', 'blade', 'held', 'grab', 'spree', 'spring', 'blown', 'again', 'riposte', 'fool', 'burn', 'flame'] as const;
 const WISPS = ['x', 'y', 'vx', 'vy', 'gx', 'gy', 't', 'think', 'dir', 'calm'] as const;
 const FOES = ['t', 'poise', 'wait', 'rest', 'owes', 'mx', 'my', 'dir', 'hit'] as const;
 const CLIMB = ['z1', 't', 'x0', 'y0', 'z0', 'x1', 'y1', 'cut'] as const;
@@ -44,7 +44,7 @@ function putUnit(o: Out, u: Unit) {
   if (u.cast) { o.u8(SLOT.indexOf(u.cast.slot)); o.fix(u.cast.t, 1000); o.fix(u.cast.dur, 1000); o.fix(u.cast.tx, 8); o.fix(u.cast.ty, 8); }
   if (u.melee) { const m = u.melee; o.u8((m.kind === 'heavy' ? 1 : 0) | PHASE.indexOf(m.phase) << 1 | (m.tgt !== undefined ? 8 : 0) | (m.dir !== undefined ? 16 : 0) | (m.power !== undefined ? 32 : 0) | (m.sky ? 64 : 0) | (m.top ? 128 : 0)); o.fix(m.t, 1000); o.ids(m.hit); if (m.tgt !== undefined) o.u8(m.tgt); if (m.dir !== undefined) { o.f32(m.dir); o.fix(m.v ?? 0, 10); o.f32(m.len ?? 0.08); if (m.kind === 'heavy') o.fix(m.cut === undefined ? -1 : m.cut, 1000); } if (m.power !== undefined) o.f32(m.power); if (m.art) o.u8(ART.indexOf(m.art)); if (m.way) o.u8((m.way === 's' ? 1 : 0) | (m.side === undefined ? 0 : m.side < 0 ? 2 : 4)); }
   if (u.climb) for (const k of CLIMB) o.f32(u.climb[k]);
-  o.u8(u.foe?.men ?? 0); if (u.foe) { const f = u.foe; o.u8(DEEDS.indexOf(f.act)); o.i8(f.at); o.u8((f.off ? 1 : 0) | (f.still ? 2 : 0)); for (const k of FOES) o.f64(f[k]); }
+  o.u8(u.foe?.men ?? 0); if (u.foe) { const f = u.foe; o.u8(DEEDS.indexOf(f.act)); o.i8(f.at); o.u8((f.off ? 1 : 0) | (f.still ? 2 : 0) | (f.run ? 4 : 0)); for (const k of FOES) o.f64(f[k]); }
 }
 function getUnit(d: In, u: Unit) {
   for (const k of FULL) u[k] = d.f32(); const b = d.u16(); BITS.forEach((k, n) => { u[k] = !!(b & 1 << n); }); for (const k of SMALL) u[k] = d.i8(); for (const k of POINTS) u[k] = d.fix(50); for (const k of TIMES) u[k] = d.fix(1000); for (const k of CD) u.cd[k] = d.fix(1000);
@@ -52,7 +52,7 @@ function getUnit(d: In, u: Unit) {
   const has = d.u8(); u.cast = has & 1 ? { slot: SLOT[d.u8()]!, t: d.fix(1000), dur: d.fix(1000), tx: d.fix(8), ty: d.fix(8) } : null;
   if (has & 2) { const q = d.u8(), m: NonNullable<Unit['melee']> = { kind: q & 1 ? 'heavy' : 'light', phase: PHASE[q >> 1 & 3]!, t: d.fix(1000), hit: d.ids() }; if (q & 8) m.tgt = d.u8(); if (q & 16) { m.dir = d.f32(); m.v = d.fix(10); m.len = d.f32(); if (q & 1) { const c = d.fix(1000); if (c >= 0) m.cut = c; } } if (q & 32) m.power = d.f32(); if (q & 64) m.sky = true; if (q & 128) m.top = true; if (has & 8) m.lit = true; if (has & 32) m.worn = true; if (has & 64) m.landed = true; if (has & 128) m.art = ART[d.u8()]!; if (has & 16) { const w = d.u8(); m.way = w & 1 ? 's' : 'n'; if (w & 6) m.side = w & 2 ? -1 : 1; } u.melee = m; } else u.melee = null;
   u.climb = has & 4 ? Object.fromEntries(CLIMB.map(k => [k, d.f32()])) as unknown as Unit['climb'] : null;
-  const men = d.u8(); if (men) { const act = DEEDS[d.u8()]!, at = d.i8(), q = d.u8(); u.foe = { men, act, at, off: !!(q & 1), still: !!(q & 2), ...Object.fromEntries(FOES.map(k => [k, d.f64()])) } as Foe; } else u.foe = null;
+  const men = d.u8(); if (men) { const act = DEEDS[d.u8()]!, at = d.i8(), q = d.u8(); u.foe = { men, act, at, off: !!(q & 1), still: !!(q & 2), run: !!(q & 4), ...Object.fromEntries(FOES.map(k => [k, d.f64()])) } as Foe; } else u.foe = null;
 }
 const FIELD: Field['kind'][] = ['dawn', 'slab', 'lake'];
 /** The whole match in about two kilobytes. `ack` is the last input of the receiving guest that the match has used. */

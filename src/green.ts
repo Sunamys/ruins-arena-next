@@ -7,10 +7,10 @@ export const DEEDS = ['wake', 'stand', 'walk', 'charge', 'sweep', 'back', 'spin'
 export type Deed = typeof DEEDS[number];
 export interface Foe {
   /** How many people he faces: he has more health for it, not harder blows. */ men: number; act: Deed; /** Seconds into the movement. */ t: number; /** Whom he is after. */ at: number; /** A bit for everyone this blow has met. */ hit: number; poise: number;
-  /** His head is off. */ off: boolean; /** Seconds until he may begin something. */ wait: number; /** Seconds until he may charge again, and until he owes the next great blow. */ rest: number; owes: number;
+  /** His head is off. */ off: boolean; /** Has had the critical hit of this time on his knees. */ run: boolean; /** Seconds until he may begin something. */ wait: number; /** Seconds until he may charge again, and until he owes the next great blow. */ rest: number; owes: number;
   /** Where the one he owes a blow stood, and whether they have stood still so far. */ mx: number; my: number; still: boolean; /** Which way a blow or its crack goes, fixed as it falls. */ dir: number;
 }
-export const FOE = { fps: 24, tall: 116, girth: 30, hp: 4500, more: 0.72, /** The share of his health at which his head comes off by itself. */ neck: 0.42, /** He first calls in his blow at this share. */ calls: 0.8, again: 24, keep: 590, poise: 150, calm: 9, /** Hurt this much more while he is down. */ open: 1.4, /** What Final Dawn does to him, whom no blow kills at once. */ dawn: 240, wake: 1.6, bow: 4.2, share: 420 };
+export const FOE = { fps: 24, tall: 116, girth: 30, hp: 4500, more: 0.72, /** The share of his health at which his head comes off by itself. */ neck: 0.42, /** He first calls in his blow at this share. */ calls: 0.8, again: 24, keep: 590, poise: 150, calm: 9, /** Hurt this much more while he is down. */ open: 1.4, /** On his knees he is open to a critical hit, once each time: from which frame of the movement, and until which one can begin. While it lasts he does not get past `hold`, and each blow of it is worth `crit` times what it is against people. The numbers are ours. */ knees: 26, last: 74, hold: 74, crit: 2, /** What Final Dawn does to him, whom no blow kills at once. */ dawn: 240, wake: 1.6, bow: 4.2, share: 420 };
 /** One blow: when it is dangerous (frames), when his feet and aim are settled, where the axe is as it lands (radians to his right), damage, what it takes off a block on top, how it throws, how fast it is played, how far he steps into it, and from which frame he may go on. */
 interface Cut { from: number; to: number; set: number; to2?: number; aim: number; dmg: number; crush: number; push: number; up: number; pace: number; go: number; done: number; name: string }
 export const CUTS_OF: Partial<Record<Deed, Cut>> = {
@@ -27,7 +27,7 @@ export const CRACK = { speed: 620, far: 560, /** With his head on it is a short 
 /** Charging, he is a wall that runs. */ const RUSH = { pace: 0.86, ease: 0.45, keen: 2, most: 1.5, dmg: 74, push: 640, near: 124 };
 const FLINCH = 46, dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y), bearing = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.atan2(b.y - a.y, b.x - a.x);
 
-export const freshFoe = (men: number): Foe => ({ men, act: 'wake', t: 0, at: -1, hit: 0, poise: 0, off: false, wait: 0, rest: 2, owes: 3, mx: 0, my: 0, still: true, dir: 0 });
+export const freshFoe = (men: number): Foe => ({ men, act: 'wake', t: 0, at: -1, hit: 0, poise: 0, off: false, run: false, wait: 0, rest: 2, owes: 3, mx: 0, my: 0, still: true, dir: 0 });
 const kept: Record<number, ClassDef> = {}; export const knightDef = (men: number, like: ClassDef): ClassDef => kept[men] ??= { ...like, name: 'The Green Knight', role: '', hp: Math.round(FOE.hp * (1 + FOE.more * (men - 1))), speed: 60 };
 /** Which clip a deed is drawn with, and how fast it is played. */
 export const clipOf = (f: Foe) => f.act === 'wake' ? 'stand' : f.act === 'bow' ? 'doom' : /* With his head in his left hand he does both with the right one alone. */ f.off && (f.act === 'charge' || f.act === 'stagger') ? f.act + '1' : f.act, paceOf = (f: Foe) => CUTS_OF[f.act]?.pace ?? (f.act === 'walk' ? 1.7 : f.act === 'carry' ? 1.45 : f.act === 'charge' ? RUSH.pace : f.act === 'behead' || f.act === 'stagger' ? 1.1 : 1);
@@ -54,10 +54,10 @@ export function wounds(m: Match, u: Unit, n: number, how: 'melee' | 'far' | 'tic
   if (how !== 'tick' && f.act !== 'stagger' && f.act !== 'bow') jolt(m, u, n * (how === 'melee' ? 0.62 : 0.3)); return n;
 }
 /** Wears down his balance. Once it is gone he goes to his knees. */
-export function jolt(m: Match, u: Unit, n: number) { const f = u.foe!; if (untouched(u) || f.act === 'stagger' || f.act === 'bow' || f.act === 'doom') return; f.poise += n; if (f.poise < FOE.poise * (1 + 0.5 * (f.men - 1))) return; f.poise = 0; u.ice = 0; begin(u, 'stagger'); m.events.push({ type: 'foe', id: u.id, what: 'stagger' }); }
+export function jolt(m: Match, u: Unit, n: number) { const f = u.foe!; if (untouched(u) || f.act === 'stagger' || f.act === 'bow' || f.act === 'doom') return; f.poise += n; if (f.poise < FOE.poise * (1 + 0.5 * (f.men - 1))) return; f.poise = 0; f.run = false; u.ice = 0; begin(u, 'stagger'); m.events.push({ type: 'foe', id: u.id, what: 'stagger' }); }
 
 export function stepFoe(m: Match, u: Unit) {
-  const f = u.foe!; u.stun = u.root = u.slow = u.hex = u.sleep = u.flung = u.blown = u.trip = u.broken = u.vz = u.z = 0; u.air = false; u.cast = u.melee = u.climb = null; u.searBy = -1;
+  const f = u.foe!; u.stun = u.root = u.slow = u.hex = u.sleep = u.flung = u.blown = u.trip = u.broken = u.knees = u.vz = u.z = 0; u.air = false; u.cast = u.melee = u.climb = null; u.searBy = -1;
   if (!u.alive) return; if (u.ice > 0) { u.ice = Math.max(0, u.ice - DT); u.vx = u.vy = 0; return; }
   for (const k of ['wait', 'rest', 'owes'] as const) f[k] = Math.max(0, f[k] - DT); f.poise = Math.max(0, f.poise - FOE.calm * DT);
   const foes = m.units.filter(o => o.team !== u.team && o.alive && !o.out), max = knightDef(f.men, {} as ClassDef).hp, rate = f.off ? 1.15 : 1, cut = CUTS_OF[f.act], was = f.t, [h0, s0] = hipOf(f); let v = foes.find(o => o.id === f.at);
@@ -83,7 +83,8 @@ export function stepFoe(m: Match, u: Unit) {
     if (q >= cut.done) { if (f.act === 'doom') f.owes = FOE.again; begin(u, rest); f.wait = (f.off ? 0.25 : 0.5) + m.rnd() * 0.45; return; }
   } else if (f.act === 'wake') { if (f.t >= FOE.wake) { begin(u, 'stand'); f.wait = 0.3; } else face(to, 1.2); }
   else if (f.act === 'bow') { if (f.t >= FOE.bow) { f.owes = FOE.again; begin(u, rest); f.wait = 0.5; } }
-  else if (f.act === 'stagger') { if (pass(34)) say('knees'); if (q >= 91) { begin(u, rest); f.wait = 0.2; } }
+  else if (f.act === 'stagger') { const held = m.held(u); if (held && q > FOE.hold) f.t = Math.max(was, f.t - DT); /* Open to a critical hit while he is down (`OPENS` in sim.ts). */ if (held || !f.run && q >= FOE.knees && q < FOE.last) { u.knees = Math.max(DT, (FOE.last - q) / FOE.fps / 1.1); if (pass(FOE.knees)) m.events.push({ type: 'open', id: u.id }); }
+    if (pass(34)) say('knees'); if (q >= 91) { begin(u, rest); f.wait = 0.2; } }
   else if (f.act === 'behead') { if (pass(24)) { f.off = true; say('head'); } if (q >= 148) { begin(u, 'stand1'); f.wait = 0.4; f.rest = 1; } }
   else if (f.act === 'death') { if (pass(60)) say('knees'); if (f.t >= 5.4 && !m.over) { m.score[0] = Math.max(m.score[0]!, m.goal); u.alive = false; } }
   else if (f.act === 'charge') {
