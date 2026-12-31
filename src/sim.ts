@@ -7,7 +7,8 @@ export interface Input { mx: number; my: number; aim: number; tx: number; ty: nu
 export const idle = (): Input => ({ mx: 0, my: 0, aim: 0, tx: 0, ty: 0, fire: false, melee: false, light: false, block: false, dash: false, crouch: false, jump: false, slope: 0, reload: false, q: false, e: false, r: false, c: false });
 
 /** Every damage number in the game is written as it was at first, times this. The owner had it all cut by 35%, and later by another 20%. */
-export const HARM = 0.52;
+export const HARM = 0.44;
+/** The Green Knight is hurt as much as before people were made to last longer against each other. */ const FELLED = 0.52 / HARM;
 /** How hard everyone falls. After Smash Bros. Ultimate, whatever goes up is given by how high it is to go, and its speed follows from this: `rise` turns a height into that speed. */
 export const GRAVITY = 900, rise = (h: number) => Math.sqrt(2 * GRAVITY * h);
 export const W = 2600, H = 2600, DT = 1 / 60, R = 17, LIMIT = 100, MATCH = 840, TEAM_SIZE = 5;
@@ -113,7 +114,7 @@ export const SHORT = 0.85;
 /** Arthur's three quick blows straight ahead without Excalibur's light (`tools/anim/arthur_king.py` has where each comes from): a wide level cut from his right, one back from his left, and Excalibur in both hands straight down, narrow, slow and the hardest. He winds up longer than others do, each swing runs on into the next, and `push` is how far it drives people. `arc` is how far round it reaches. `next` is all the recovery of one that landed and leads on. What he does over time is what it was. The movements are made in Blender to these times. */
 export const HEFT = [{ wind: 0.26, rec: 0.34, next: 0.08, dmg: 48 * HARM, push: 200, arc: 1.75 }, { wind: 0.24, rec: 0.34, next: 0.08, dmg: 46 * HARM, push: 170, arc: 1.5 }, { wind: 0.34, rec: 0.42, next: 0.42, dmg: 72 * HARM, push: 360, arc: 0.7 }];
 /** The rhythm of Lilith's sword: four quick cuts in place of three, each lighter and sooner than anyone's, as with the daggers and curved swords of Elden Ring and Dark Souls 3. `last` is what the fourth does, a level cut that reaches further round (`arc`). Over a whole chain she does about what she did before. The times are ours. */
-export const TEMPO = { wind: 0.13, rec: 0.24, next: 0.06, dmg: 33 * HARM, last: 46 * HARM, chain: 4, arc: 1.7 };
+export const TEMPO = { /** The first cut of a chain is slower to come than the rest, so that it can be seen coming. */ first: 0.24, wind: 0.17, rec: 0.24, next: 0.06, dmg: 33 * HARM, last: 46 * HARM, chain: 4, arc: 1.7 };
 /** Arthur's charged blow without Excalibur's light is a greatsword's: slower to come and slower to recover from when it misses, and harder. */
 export const BROAD = { wind: 0.62, rec: 0.68, dmg: 112 * HARM, push: 1.15, /** Let go, he sprints with the sword trailing behind him and cuts at the first one he reaches, or at the end of his way. Seconds the whole of it lasts, uncharged and fully charged; the ground it covers is that of any charged blow. */ rush: [0.26, 0.4], /** The cut itself: how long it lasts, how far into it the blade is there, and how much of his speed he keeps from then on. */ cut: 0.1, bite: 0.05, keep: 0.45 };
 /** Whether Arthur is still running, before the cut of his charged blow. */ export const sprints = (u: Pick<Unit, 'cls' | 'melee'>) => { const m = u.melee; return u.cls === 'orc' && m?.kind === 'heavy' && !m.lit && !m.art && m.phase === 'strike' && m.cut === undefined; };
@@ -131,7 +132,7 @@ export const chainOf = (u: Unit) => u.cls === 'elf' ? TEMPO.chain : MELEE.chain;
 export type Art = 'staff' | 'counter' | 'crit' | 'under' | 'rise';
 export interface Skill { name: string; wind: number; len: number; rec: number; next?: number; dmg: number; reach: number; arc: number; go: number; push: number; lift?: number; crush?: number; heal?: number; /** The blows of a critical hit: when each lands, counted from the first, and its share of the damage. */ beats?: [number, number][] }
 export const STAFF: Skill[] = [
-  { name: 'Sweep', wind: 0.2, len: 0.12, rec: 0.32, next: 0.12, dmg: 38 * HARM, reach: 92, arc: 1.35, go: 40, push: 120, heal: 8 },
+  { name: 'Sweep', wind: 0.26, len: 0.12, rec: 0.32, next: 0.12, dmg: 38 * HARM, reach: 92, arc: 1.35, go: 40, push: 120, heal: 8 },
   { name: 'Sweep back', wind: 0.2, len: 0.12, rec: 0.32, next: 0.12, dmg: 38 * HARM, reach: 92, arc: 1.35, go: 40, push: 120, heal: 8 },
   { name: 'Thrust', wind: 0.24, len: 0.12, rec: 0.38, dmg: 56 * HARM, reach: 112, arc: 0.4, go: 70, push: 300, heal: 12 }];
 export const ARTS: Record<Cls, Partial<Record<Art, Skill>>> = {
@@ -166,7 +167,7 @@ export const poised = (u: Unit) => { const m = u.melee; if (!m || m.phase === 'r
 /** That of the blow he is in, if it is one of those. */
 export const heft = (u: Unit) => { const m = u.melee; return m && u.cls === 'orc' && m.kind === 'light' && !m.sky && !m.way && !m.lit && !m.art ? HEFT[u.jab] : undefined; };
 /** How long a blow takes to wind up, not counting how long it is held. */
-export const windUp = (u: Unit) => artOf(u)?.wind ?? heft(u)?.wind ?? (broad(u) ? BROAD.wind : quick(u) ? TEMPO.wind : MELEE[u.melee!.kind].wind);
+export const windUp = (u: Unit) => artOf(u)?.wind ?? heft(u)?.wind ?? (broad(u) ? BROAD.wind : quick(u) ? u.jab ? TEMPO.wind : TEMPO.first : MELEE[u.melee!.kind].wind);
 /** Arthur's ordinary charged blow, and Lilith's quick ones. */ const broad = (u: Unit) => u.cls === 'orc' && u.melee?.kind === 'heavy' && !u.melee.lit, quick = (u: Unit) => u.cls === 'elf' && u.melee?.kind === 'light' && !u.melee.sky;
 /** What a plain blow does before any charge. */ const force = (u: Unit) => artOf(u)?.dmg ?? heft(u)?.dmg ?? (broad(u) ? BROAD.dmg : quick(u) ? u.jab === TEMPO.chain - 1 ? TEMPO.last : TEMPO.dmg : MELEE[u.melee!.kind].dmg);
 export const recovery = (u: Unit) => artOf(u)?.rec ?? heft(u)?.rec ?? (broad(u) ? BROAD.rec : quick(u) ? TEMPO.rec : MELEE[u.melee!.kind].rec) + SMASH.rec * (u.melee!.power ?? 0);
@@ -192,9 +193,9 @@ export type Way = 'n' | 's';
 export interface Blow { name: string; text: string; wind: number; len: number; rec: number; dmg: number; reach: number; arc: number; go?: number; push: number; lift?: number; /** How many times as far its wind flies. */ far?: number }
 export const WAYS: { ground: Blow[]; side: Blow[]; air: Record<Way, Blow> } = {
   side: [
-    { name: 'Falling cut', text: 'Step to that side with three slanting cuts. The last throws people up.', wind: 0.17, len: 0.12, rec: 0.28, dmg: 42 * HARM, reach: 107, arc: 1.05, go: 680, push: 110 },
-    { name: 'Rising cut', text: '', wind: 0.17, len: 0.12, rec: 0.28, dmg: 42 * HARM, reach: 107, arc: 1.05, go: 680, push: 110 },
-    { name: 'Crown step', text: '', wind: 0.18, len: 0.13, rec: 0.34, dmg: 50 * HARM, reach: 116, arc: 1.05, go: 680, push: 280, lift: rise(10) }],
+    { name: 'Falling cut', text: 'Step to that side with three slanting cuts. The last throws people up.', wind: 0.25, len: 0.12, rec: 0.28, dmg: 42 * HARM, reach: 107, arc: 1.05, go: 680, push: 110 },
+    { name: 'Rising cut', text: '', wind: 0.19, len: 0.12, rec: 0.28, dmg: 42 * HARM, reach: 107, arc: 1.05, go: 680, push: 110 },
+    { name: 'Crown step', text: '', wind: 0.2, len: 0.13, rec: 0.34, dmg: 50 * HARM, reach: 116, arc: 1.05, go: 680, push: 280, lift: rise(10) }],
   ground: [
     { name: 'The little wheels', text: 'Three quick cuts on the spot. The last goes all the way round you.', wind: 0.17, len: 0.13, rec: 0.22, dmg: 38 * HARM, reach: 102, arc: 1.25, push: 60 },
     { name: 'The second wheel', text: '', wind: 0.17, len: 0.13, rec: 0.22, dmg: 38 * HARM, reach: 102, arc: 1.25, push: 60 },
@@ -328,7 +329,7 @@ export const muzzle = (u: Unit) => u.z + SIZE[u.cls] * (u.slide > 0 ? 32 : u.low
  *  It is a full circle that turns bullets and covers teammates within `cover` of a swing's path. `weak` is the half-angle of the weak spot in the back, which only counts for melee aimed at the blocker. */
 export const BLOCK = { hp: 300, /** Share of the soaked damage that heals the holder. */ heal: 1, leak: 50 / 0.15 / 60, /** It is up at once, stays up at least 3 frames, and takes 11 to lower, in which its owner can move and jump but neither strike, shoot, cast nor raise it: Ultimate's timings. */ min: 3 / 60, drop: 11 / 60, /** Counted from letting go, how long until it can be raised again, so that nobody gets perfect blocks by tapping. A perfect one has no such wait, nor has a match without cooldowns. */ rearm: 1, refill: 50 / 0.08 / 60, back: 0.75, stun: 3, hurt: 1.5, pop: rise(62), /** Half the gap at the back, through which everything lands: blows, bullets and abilities, on the holder and on friends inside alike. The picture of the block has the same gap. */ weak: 50 * Math.PI / 180, cover: 44, brake: 4500 };
 /** Raised blocks have weight and momentum, the owner's design. A significant blow stopped by one (a charged one, an air attack, any of `from` damage or more, Hengroen) drives both apart: with `base`, plus `per` for each point of damage, plus `swift` of the speed they met at, `air` times that when either is off the ground, `top` at most. The attacker takes all of it; whoever blocks is heavy and takes only `heavy` of it, and falls faster while the block is up: `sink` times the pull once on the way down, as fast as a fast fall. On the ground the blocker then slides on the block (`glide`) for as long as it is held, slowed by `drag`, until below `stop`. It bounces off walls with `wall` of its speed. A block that runs into an enemy at `bump` or more throws them ahead of it with `give` of that speed, and two blocks bounce off each other. None of that does damage. A perfect block and the Round Table do not budge, and a broken one stops nothing. The numbers are ours. */
-export const CLASH = { from: 34, base: 240, per: 2, swift: 0.1, air: 1.5, top: 760, heavy: 0.62, sink: 1.7, lift: rise(18), drag: 420, stop: 45, /** The attacker's feet leave the ground, this high. */ hop: rise(9), /** A guard counter carries its owner up to this far after someone they were driven apart from. */ chase: 230, wall: 0.7, touch: 110, bump: 200, give: 1.6, keep: 0.5 };
+export const CLASH = { /** These two go with `HARM`, so that less damage does not make for weaker barriers. */ from: 65 * HARM, base: 240, per: 1.04 / HARM, swift: 0.1, air: 1.5, top: 760, heavy: 0.62, sink: 1.7, lift: rise(18), drag: 420, stop: 45, /** The attacker's feet leave the ground, this high. */ hop: rise(9), /** A guard counter carries its owner up to this far after someone they were driven apart from. */ chase: 230, wall: 0.7, touch: 110, bump: 200, give: 1.6, keep: 0.5 };
 /** The Orc's ultimate: for `time` seconds a held block holds `hp` and reaches `r` around him. Bullets from outside stop at its edge. It ends if it breaks. */
 export const GREAT = { time: 8, hp: 600, r: 165, /** How far it reaches below its holder's feet, and above them. */ down: 100, up: 200 };
 /** How much a full charge holds right now. */
@@ -848,7 +849,7 @@ export class Match {
   /** Where the shot that is about to hurt someone goes in, for its mark. */ private entry: [number, number, number] | undefined;
   hurt(o: Unit, by: number, n: number, melee: boolean, tick = false, gun = false, head = false, poison = tick, pierce = poison, fatal = false) {
     if (!o.alive || o.safe > 0 || !tick && this.apart(o, by)) return; const s = this.units[by]!;
-    if (o.broken > 0) n *= BLOCK.hurt; if (o.ultT > 0) n *= 0.65; if (fatal) n = o.hp; if (o.foe && !(n = wounds(this, o, n, tick ? 'tick' : melee ? 'melee' : 'far', fatal))) return;
+    if (o.broken > 0) n *= BLOCK.hurt; if (o.ultT > 0) n *= 0.65; if (fatal) n = o.hp; if (o.foe && !(n = wounds(this, o, n * FELLED, tick ? 'tick' : melee ? 'melee' : 'far', fatal))) return;
     // Inside a teammate's block, the block takes it. The Elf's poison goes past every block, straight to health.
     const mate = s.team !== o.team && !pierce ? this.sheltered(o, s) : null; if (mate) { this.soak(mate, n); this.events.push({ type: 'deflect', id: mate.id, x: o.x, y: o.y, what: strikesWith(s), n }); return; }
     o.calm = 0; o.stealth = 0; if (!poison) for (const k of SLEEPS) o[k] = 0; o.hp -= n; 
