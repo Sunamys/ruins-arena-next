@@ -9,13 +9,21 @@ PALM, APART = 4.2, 8.2                      # from a wrist to the middle of its 
 BONE = Matrix.Rotation(.36, 3, 'Z')         # the game's bone for his sword lies this far off the blade (LINE in src/grip.ts)
 
 
+def along(keys, f, i=None):
+    """A line of keys, smooth and never past any of them."""
+    k = sorted(keys); v = lambda n: keys[n] if i is None else keys[n][i]
+    if f <= k[0]: return v(k[0])
+    if f >= k[-1]: return v(k[-1])
+    a = max(n for n in k if n <= f); b = min(n for n in k if n > f); t = (f - a) / (b - a); return v(a) + (v(b) - v(a)) * t * t * (3 - 2 * t)
+
+
 class Knight(Rig):
     def __init__(self, bones_json, name, length, staff=False):
         # Magdalene's staff: her left fist is a forearm's length further along it, toward the crook, and the game's own bone for it points along it
         self.apart = lambda f: -14 if staff else APART; self.bone = Matrix.Rotation(math.pi / 2, 3, 'Z') if staff else BONE
         d = json.load(open(bones_json)); turned = Matrix(((0, 1, 0, 0), (-1, 0, 0, -PALM), (0, 0, 1, 0), (0, 0, 0, 1)))      # the blade runs along the hole of the fist
         d['grip'] = [v for r in turned for v in r]; own = bones_json + '.orc'; json.dump(d, open(own, 'w')); super().__init__(own, name, length); os.remove(own)
-        self.pb['sword'].constraints.remove(self.held)
+        self.pb['sword'].constraints.remove(self.held); self.loose = None      # where his left hand is when it lets go of the hilt, and how much it holds (`loose` in play)
         for o in [o for o in bpy.data.objects if o.name.startswith('bow shape')]: bpy.data.objects.remove(o)
         bpy.context.view_layer.objects.active = self.ob; bpy.ops.object.mode_set(mode='EDIT'); eb = self.ob.data.edit_bones; eb['sword'].parent = eb['chest']
         for s in 'LR': eb[f'hand_ik.{s}'].parent = eb['sword']
@@ -43,30 +51,39 @@ class Knight(Rig):
             if (wrist - sh).length > most: print(f'  {f}: hand {s} is {(wrist - sh).length - most:.1f} out of reach')
             self.hand(f, s, wrist, turn, e, False); self.pin(f'hand_ik.{s}', f, 'location', 'rotation_quaternion'); self.pin(f'fore_pole.{s}', f, 'location')
 
-    def save(self, out, blend, strike, rec, tail):
-        names = [b['name'] for b in self.d['bones']]; rows, hilts, tip, fast, keen = [], [], None, [], []; worst = {}
-        for f in range(self.len + 1):
+    def free(self, left, holds, ends):
+        """His left hand off the hilt: `left` is where its wrist is, from between his shoulders, and `holds` how much of the hilt it has (0 to 1)."""
+        self.loose = lambda f: (*[along(left, f, i) for i in range(3)], along(holds, f)); was = {}
+        for f in range(0, ends + 1, 2): self.sc.frame_set(f); was[f] = self.at('hand_ik.L')
+        for f, at in was.items():
+            x, y, z, two = self.loose(f); self.sc.frame_set(f); goal = (self.shoulders() + self.turn('chest') @ V((x, y, z))).lerp(at, two); self.put('hand_ik.L', goal); self.pin('hand_ik.L', f, 'location')
+
+    def save(self, out, blend, strike, rec, tail, every=1):
+        names = [b['name'] for b in self.d['bones']]; rows, hilts, offs, tip, fast, keen = [], [], [], None, [], []; worst = {}
+        for f in range(0, self.len + 1, every):
             self.sc.frame_set(f); w = {n: self.turn(n) for n in names}; p = self.at('pelvis') * 256; row = [round(p.x), round(p.y), round(p.z), 32767]
             def whole(q, last): q = -q if last and sum(a * b for a, b in zip((q.x, q.y, q.z, q.w), last)) < 0 else q; return [round(c * 32767) for c in (q.x, q.y, q.z, q.w)]
             for n in names: row += whole(((w[self.up[n]].transposed() if self.up[n] else Matrix.Identity(3)) @ w[n]).to_quaternion(), rows and rows[-1][len(row):len(row) + 4])
             C, S, at = w['chest'], self.turn('sword'), self.at('sword'); rows.append(row); h = C.transposed() @ (at - self.at('chest')) * 256
             hilts.append([round(h.x), round(h.y), round(h.z)] + whole((C.transposed() @ S @ self.bone).to_quaternion(), hilts and hilts[-1][3:]))
+            x, y, z, two = self.loose(f) if self.loose else (0, 0, 0, 1); offs += [round(x * 256), round(y * 256), round(z * 256), round(two * 32767), round(max(0, min(1, (APART - self.apart(f)) / (APART + 22))) * 32767)]
             for s in 'LR':
                 for k, v in ((f'wrist {s}', self.wrist(s)), (f'hand {s} off', (self.at(f'hand.{s}') - self.at(f'hand_ik.{s}')).length), (f'foot {s} off', (self.at(f'foot.{s}') - self.at(f'foot_ik.{s}')).length)):
                     if v > worst.get(k, (0, 0))[0]: worst[k] = (v, f)
             t = at + S.col[1] * 46
             if tip is not None:
-                fast.append((t - tip).length * 60 / 40)
+                fast.append((t - tip).length * 60 / 40 / every)
                 if strike <= f <= rec + 1: g = t - tip; g = g - S.col[1] * g.dot(S.col[1]); g.length > .5 and keen.append(round(math.degrees(min(g.angle(S.col[0]), g.angle(-S.col[0])))))   # either edge will do
             tip = t
         print('worst:', '  '.join(f'{k} {v:.1f} at {f}' for k, (v, f) in worst.items())); print('edge off its way:', keen); print('tip, m/s:', ' '.join(f'{v:.0f}' for v in fast))
         pack = lambda rows: base64.b64encode(struct.pack(f'<{len(rows) * len(rows[0])}h', *[max(-32768, min(32767, v)) for r in rows for v in r])).decode()
-        open(out, 'w').write(f"// Made in Blender by tools/anim/make.sh {self.name}. Do not edit it by hand.\nexport default {{ frames: {len(rows)}, strike: {strike}, rec: {rec}, tail: {tail}, data: '{pack(rows)}', hilt: '{pack(hilts)}' }};\n")
+        more = (f" every: {every}," if every > 1 else ''), (f", off: '{pack([offs])}'" if self.loose or any(offs[4::5]) else '')
+        open(out, 'w').write(f"// Made in Blender by tools/anim/make.sh {self.name}. Do not edit it by hand.\nexport default {{ frames: {len(rows)}, strike: {strike}, rec: {rec}, tail: {tail},{more[0]} data: '{pack(rows)}', hilt: '{pack(hilts)}'{more[1]} }};\n")
         if blend: self.sc.frame_set(0); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(blend), compress=True)
         print(out, os.path.getsize(out), 'bytes')
 
 
-def play(hips, chest, head, right, left, sword, end=46, strike=12, rec=18, tail=36, apart=None, staff=False):
+def play(hips, chest, head, right, left, sword, end=46, strike=12, rec=18, tail=36, apart=None, staff=False, left_hand=None, holds=None, every=1):
     """hips: ahead, up, to the right, yaw, pitch, roll. chest and head: yaw, pitch, roll. Feet: ahead, to its own side, up, toes lifted, toes turned out. sword: see Knight.sword."""
     name = os.path.basename(sys.argv[2]).removesuffix('.ts'); R = Knight(sys.argv[1], name, end, staff); R.apart = apart or R.apart
     for f, (x, y, z, *turn) in hips.items(): R.hips(f, x, y, z, *turn)
@@ -82,4 +99,5 @@ def play(hips, chest, head, right, left, sword, end=46, strike=12, rec=18, tail=
     R.ease('foot_ik.L', 'foot_ik.R', 'shin_pole.L', 'shin_pole.R')
     for f, k in sword.items(): R.sword(f, *k)
     R.ease('sword', 'hand_ik.L', 'hand_ik.R', 'fore_pole.L', 'fore_pole.R', handle='AUTO')
-    R.save(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None, strike, rec, tail)
+    if left_hand: R.free(left_hand, holds or {0: 0}, end)
+    R.save(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None, strike, rec, tail, every)
