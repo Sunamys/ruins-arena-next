@@ -2,7 +2,7 @@
 // A server can run this file unchanged for online play.
 export type Cls = 'orc' | 'elf' | 'human';
 export type Slot = 'q' | 'e' | 'r' | 'c';
-export interface Input { mx: number; my: number; aim: number; tx: number; ty: number; fire: boolean; melee: boolean; light: boolean; block: boolean; dash: boolean; crouch: boolean; jump: boolean; slope: number; reload: boolean; q: boolean; e: boolean; r: boolean; c: boolean; /** Where Arthur's wind should fly to meet the crosshair, seen from `hilt`: angle and slope. Left out, it flies where he looks. */ gust?: [number, number] }
+export interface Input { mx: number; my: number; aim: number; tx: number; ty: number; fire: boolean; melee: boolean; light: boolean; block: boolean; dash: boolean; crouch: boolean; jump: boolean; slope: number; reload: boolean; q: boolean; e: boolean; r: boolean; c: boolean; /** Where Arthur's wind should fly to meet the crosshair, seen from `hilt`, or from himself for the pillar of light (`faithful`): angle and slope. Left out, it flies where he looks. */ gust?: [number, number] }
 export const idle = (): Input => ({ mx: 0, my: 0, aim: 0, tx: 0, ty: 0, fire: false, melee: false, light: false, block: false, dash: false, crouch: false, jump: false, slope: 0, reload: false, q: false, e: false, r: false, c: false });
 
 /** Every damage number in the game is written as it was at first, times this. The owner had it all cut by 35%, and later by another 20%. */
@@ -202,7 +202,7 @@ export const CUTS = [{ tilt: 0.75, len: 34 }, { tilt: -0.75, len: 34 }, { tilt: 
  *  Whoever the sword itself touches is spared the wind, unless it was with the very `tip`: that many units at the end of its reach, and no nearer at any moment of the blow. Then they take both, but only from the first of a run of quick blows (`spree`), so that spacing is rewarded and mashing is not. */
 export const WIND = { dmg: 40 * HARM, last: 48 * HARM, heavy: 56 * HARM, full: 34 * HARM, range: 560, speed: 1150, tip: 14 };
 /** Arthur's charged blow with the light drawn throws Double-edged Faith in place of wind. */
-const faithful = (m: NonNullable<Unit['melee']>) => m.kind === 'heavy' && !!m.lit && !m.art;
+export const faithful = (m: NonNullable<Unit['melee']>) => m.kind === 'heavy' && !!m.lit && !m.art;
 /** Which blade of wind (`CUTS`) this blow throws, or -1 for none. */
 export const windOf = (u: Unit): number => {
   const m = u.melee; if (!m || u.cls !== 'orc') return -1; if (faithful(m)) return 4; if (m.lit || (m.art && u.blade > 0)) return -1; if (m.art) return m.art === 'crit' || m.art === 'counter' ? -1 : 3; if (heft(u)) return u.jab === 2 ? 3 : 2; const b = blowOf(u); if (b && b.arc > 3) return -1;
@@ -683,7 +683,7 @@ export class Match {
   /** The blade of wind this blow lets go as it ends (`WIND`). Whoever the sword has touched is already accounted for. */
   private gust(u: Unit, i: Input) {
     const m = u.melee!, n = windOf(u); if (n < 0) return; const p = m.power ?? 0, [aim, slope] = !u.bot && i.gust ? i.gust : [u.aim, u.tilt], was = u.aim, tilt = u.tilt;
-    if (faithful(m)) { const from = u.bot ? u : hilt(u, aim, slope); this.faith(u, from.x, from.y, aim, [...m.hit]); this.events.push({ type: 'shot', id: u.id, x: u.x + Math.cos(aim) * 34, y: u.y + Math.sin(aim) * 34, aim, cut: n }); return; }
+    if (faithful(m)) { /* Out of himself, as Mary's is, and not from beside him like the wind: it is a pillar, and from there it seemed to come out of the middle of the screen. */ this.faith(u, u.x, u.y, aim, [...m.hit]); this.events.push({ type: 'shot', id: u.id, x: u.x + Math.cos(aim) * 34, y: u.y + Math.sin(aim) * 34, aim, cut: n }); return; }
     u.aim = aim; u.tilt = Math.max(-STEEP, Math.min(STEEP, slope)); this.shoot(u, 'slash', 0, WIND.speed, WIND.range * (1 + 0.4 * p), this.breeze(u)); u.aim = was; u.tilt = tilt;
     const s = this.shots[this.shots.length - 1]!; s.cut = n; s.hit = [...m.hit]; /* Bots aim from the middle of the body, people through the crosshair. */ if (!u.bot) Object.assign(s, hilt(u, aim, slope)); this.events.push({ type: 'shot', id: u.id, x: u.x + Math.cos(aim) * 34, y: u.y + Math.sin(aim) * 34, aim, cut: n });
   }
