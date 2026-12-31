@@ -38,7 +38,8 @@ The owner wants a PvE mode for playing online with friends in the browser: a tow
 - **All models and animations with Meshy**, finished in Blender; no stand-ins from the raid.
 - **Credits: up to 1,000 Meshy credits in all for the tower** (pictures, models, movements) need no question; ask before going past that. Keep the count here: **54 used** (four pictures of the Green Knight and two corrections, at 9 each). Show the owner each design before making a model of it.
 - **Pictures from Meshy work**: `npm exec --yes --package=meshy-cli@0.4.0 -- meshy text-to-image create` (9 credits with `nano-banana-pro`; `--pose-mode t-pose`), after the owner signs in once per session with `auth login --device`.
-- **His pictures** are in `tools/tower/green`: `velvet` (the poem), `steel` (after the film Excalibur), `oak` (after both films; the owner had its arms made shorter). The owner has not chosen yet; no model is made.
+- **His pictures** are in `tools/tower/green`: `velvet` (the poem), `steel` (after the film Excalibur), `oak` (after both films; the owner had its arms made shorter). `owner` is the owner's own from Midjourney (31 December 2026), better than all of those. No model is made yet.
+- **Midjourney for what matters most, Meshy for the rest** (the owner, the same day): bosses and their weapons start from the owner's Midjourney pictures, so write them prompts for those and wait for the picture; everything else is pictured with Meshy. The models are Meshy's either way.
 - **The Green Knight** is from *Sir Gawain and the Green Knight*, late 1300s (https://www.gutenberg.org/ebooks/14568): a giant, green all over, red eyes, a beard like a bush, fine green clothes with gold and gold spurs, no armor, a holly branch and a huge axe. In the fight (ours, after the story) his head comes off and he goes on with it in one hand, and he owes one huge blow that has to be faced.
 
 ## What the owner wants
