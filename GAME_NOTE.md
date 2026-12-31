@@ -37,7 +37,7 @@ Two teams of five chase the Holy Grail around Stonehenge. Deadlock gives the cam
 | --- | --- | --- | --- |
 | Role | Tough; leads the charge and shelters friends | Quick; strikes from afar and slips away | Keeps friends alive and holds enemies |
 | Health | 510 | 380 | 380 |
-| Weapon | Excalibur: either mouse button is melee, and his cuts throw small blades of wind, but not while its light is drawn | Moonwood bow, and a slim sword for melee on the ground | Shepherd’s Light, a staff whose beam crosses the whole map, hurting enemies and healing friends |
+| Weapon | Excalibur: either mouse button is melee, and his cuts throw small blades of wind, or great golden arcs while its light is drawn | Moonwood bow, and a slim sword for melee on the ground | Shepherd’s Light, a staff whose beam crosses the whole map, hurting enemies and healing friends |
 | 1 | Hengroen: rides people down on his white horse | Vanish: unseen for 4 seconds | Tongues of Fire: a flame parts from her hand and rests over every friend within 12 m. Their next 3 hits set enemies alight. With no friend near she keeps it, for 5 hits |
 | 2 | Lady of the Lake: a pool that drags enemies to its middle and holds them | Venom shot: a poisoned arrow, shot like any other; poison, slow and sleep, even through a block; damage wakes them | Pray: a jar of ointment forms over a friend or herself, cracks and breaks. It heals 200 and removes bad effects, and the oil that runs out over the ground heals friends within 3.5 m by 70 |
 | 3 | Sword in the Stone: raises a boulder; press again to draw Excalibur’s light for 7 seconds | Moonwheel: a spinning kick on her hands that stuns; crouching avoids it | Dark Night: one enemy falls asleep for 3 seconds, even through a block. Damage wakes them |
@@ -46,10 +46,10 @@ Two teams of five chase the Holy Grail around Stonehenge. Deadlock gives the cam
 
 - Arthur is 6 feet tall, Lilith 5 feet 6 and Mary 5 feet 2, in real measures: 40 units in the game are one meter. Arthur’s sword reaches further with his size, and the stones stand wider apart to make room
 - Hits to the head do 1.5 times the damage with a bow or staff
-- Arthur’s sword and its wind both land only with the very tip of the blade: difficult, but possible. In a run of quick blows only the first can do it, so spacing is rewarded and mashing is not; with Excalibur’s light drawn there is no wind, only the sword
+- Arthur’s sword and its wind both land only with the very tip of the blade: difficult, but possible. In a run of quick blows only the first can do it, so spacing is rewarded and mashing is not
 - Arthur’s quick blows follow the keys: forward is his chain, forward and to a side is three slanting cuts, and anything else is great circles of the sword on the spot
 - His forward chain has weight: he coils, the blade bursts and drags him low. The third cut is slower, hits 43% harder and drives people back twice as far. It is a trial, made in Blender, before his other blows get the same
-- With Excalibur’s light drawn, all his melee changes and turns golden, and his block has a golden aura. His charged blow is a level slash, held at his right side and his left in turn, and when it lands he can follow it up almost at once; with the light drawn it is an overhead chop that sends Double-edged Faith, a blade of light, across the map, with no gold stroke before it. Both stop on whoever they strike, so the sword is seen biting in
+- With Excalibur’s light drawn, all his melee changes and turns golden, and his block has a golden aura. Every cut then throws a great golden arc, 6 m from end to end, in place of the small wind. His charged blow is a level slash, held at his right side and his left in turn, and when it lands he can follow it up almost at once; with the light drawn it is an overhead chop that sends Double-edged Faith, a blade of light, across the map, with no gold stroke before it. Both stop on whoever they strike, so the sword is seen biting in
 - His sword makes people bleed, and the bleeding stacks
 - Any ability restores 12 health and 24 block charge. No hit interrupts an ability; only being held helpless does
 
@@ -60,7 +60,7 @@ Two teams of five chase the Holy Grail around Stonehenge. Deadlock gives the cam
 - Mary strikes with her staff on a tap. Holding melee is her healing whirl, which charges into a spinning top
 - Melee during a climb clears the top of the stone, in a different way for each class
 - Landing an air attack gives back the dash and the second jump. Bouncing off a block knocks you down for half a second
-- Arthur’s air attack with no direction is the gale cut: a quick level cut that throws a blade of wind far ahead, for keeping people at a distance. With Excalibur drawn the blade is golden, wider and stronger. It took the place of a turn all round him
+- Arthur’s air attack with no direction is the gale cut: a quick level cut that throws a blade of wind far ahead, for keeping people at a distance. With Excalibur drawn it is golden, much wider and stronger. It took the place of a turn all round him
 - Air attacks leave momentum alone, as in Smash Bros. Ultimate: you steer and fall as without them. Landing in the middle of one costs a moment, and out of a short hop they do 15% less. Pendragon and Seraph are the exceptions, since they carry you themselves
 - The block absorbs 300 damage, shrinks and cracks as it wears down, and heals its holder for what it takes. It runs out in 5.6 seconds and refills in 10.4 while lowered. It goes up at once, stays up for 3 frames at least and takes 11 to come down, in which you can jump but not attack, as in Smash Bros. Ultimate
 - You cannot walk, steer or turn while it is up, but you can jump and dash. Under the Round Table Arthur moves and turns as normal. Dash at a teammate with it held and the dash bends to them and stops with them inside it
