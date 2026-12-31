@@ -6,7 +6,7 @@ In the arena, both teams are wish seekers after the Holy Grail, which wanders am
 
 The menu also has a free for all, where everyone plays for themselves against up to nine bots or friends, and under Options the score to win, the number of bots, and a match without cooldowns (ultimates are always ready too).
 
-Mode also has the Green Knight, a boss to face alone, first of the tower that is planned. He strikes a bargain, as in the poem: a blow for a blow.
+Mode also has the Green Knight, a boss to face alone or with up to four friends online, who pick each other up, first of the tower that is planned. He strikes a bargain, as in the poem: a blow for a blow.
 
 ## Run it
 

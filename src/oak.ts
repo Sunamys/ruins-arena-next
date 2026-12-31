@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
-import { CRACK, clipOf, crackOf, frameOf, FOE } from './green.ts';
+import { CRACK, clipOf, crackOf, fanOf, frameOf, FOE } from './green.ts';
 import type { Unit } from './sim.ts';
 import { toon, washes } from './world';
 import { wet } from './wet';
@@ -60,6 +60,6 @@ export class Oak {
     for (const q of this.clips.values()) { q.a.enabled = q === c || q.w > 0; q.a.setEffectiveWeight(q === c ? 1 - sum : q.w); q.a.time = Math.min(q.t, q.a.getClip().duration * 0.9999); } for (const [b, v, q] of this.moved) { b.position.copy(v); b.quaternion.copy(q); } this.moved = []; const mixed = [...this.clips.values()].filter(q => q === c ? sum < 0.999 : q.w > 0); if (mixed.length > 1) this.grip(mixed, q => q === c ? 1 - sum : q.w, f.off); else this.mix.update(0);
     for (const [k, v] of Object.entries(this.parts)) { const show = k === 'head' ? !f.off : k === 'stump' || k === 'under' || k === 'trophy' ? f.off : true; for (const o of v) o.visible = show; }
     /* The rules keep his hips' place on the map; the clip carries them about its own middle. */ this.root.rotation.y = Math.PI / 2 - u.aim; this.root.position.set(0, 0, 0); this.root.updateMatrixWorld(true); const h = this.hips!.getWorldPosition(new T.Vector3()); this.root.position.set(x - h.x, 0, y - h.z); this.root.updateMatrixWorld(true); this.flare.value *= Math.exp(-11 * dt);
-    const run = crackOf(f); if (run) { this.riftAt = 1; this.rift.visible = true; this.rift.position.set(u.x, 1.6, u.y); this.rift.rotation.y = -f.dir; const n = Math.min(40, Math.max(0, Math.floor((run - 60) / CRACK.far * 40))); this.rift.geometry.setDrawRange(0, n * 18); } else if (this.riftAt > 0) this.riftAt -= dt * 1.4; (this.rift.material as T.MeshBasicMaterial).opacity = Math.max(0, this.riftAt); if (this.riftAt <= 0) this.rift.visible = false;
+    const run = crackOf(f); if (run) { this.riftAt = 1; this.rift.visible = true; this.rift.position.set(u.x, 1.6, u.y); this.rift.rotation.y = -f.dir; { const fan = fanOf(f), all = this.rift.children as T.Mesh[]; while (all.length < fan.length - 1) this.rift.add(new T.Mesh(this.rift.geometry, this.rift.material)); all.forEach((q, i) => { q.visible = i + 1 < fan.length; q.rotation.y = -(fan[i + 1] ?? 0); q.frustumCulled = false; }); } const n = Math.min(40, Math.max(0, Math.floor((run - 60) / CRACK.far * 40))); this.rift.geometry.setDrawRange(0, n * 18); } else if (this.riftAt > 0) this.riftAt -= dt * 1.4; (this.rift.material as T.MeshBasicMaterial).opacity = Math.max(0, this.riftAt); if (this.riftAt <= 0) this.rift.visible = false;
   }
 }
