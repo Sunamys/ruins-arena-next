@@ -71,6 +71,12 @@ SLOW = even(bit('wheels', .95, 2.6, .002, .002)); QUICK = tune(SLOW, 2); SING = 
 def clear(x, k, low=120, top=6500):
     """Fire that small speakers have too: less of the rumble below, and the lick and flutter from 500 Hz up k times as loud, without the hiss over it."""
     y = thin(x, low); return y + (k - 1) * (thin(x, 500) - thin(x, top))
+def boom(k):
+    """The barrier's collision: one deep boom, so deep that small speakers lose it. The same boom played faster is laid over it for a body and an edge."""
+    b = end(tune(hit('clash', .125, .004, 1.3, fall=.75), k), 1.1, .75); u = lambda q: tune(b, q) / level(tune(b, q)); return lay(lay(b / level(b), u(2.4), .0001, .8), u(5), .0001, .5)
+def thrown(a, k):
+    """Someone knocked aside: the clip has the rush of air but hardly the thump, which is therefore the boom above, short and higher."""
+    t = end(tune(boom(1), k), .3, .8); w = thin(bit('shove', a, a + .6, .03, .75), 150); return lay(t / level(t), w / level(w), .03, .5)
 # name: loudest 50 ms of the sound made by code (measured with take() of src/foley.ts), and the takes.
 TAKES = {
   'grass': (.16, [hit('grass', t, .004, .28, fall=.7) for t in (.7, 1.28, 2.37, 2.9, 3.5, 4.6, 5.12, 5.72)]),
@@ -110,6 +116,9 @@ TAKES = {
   'on-hoof': (.28, [hit('on-hoof', t, .003, .4, fall=.6) for t in (1.06, 3.45, 4.38)]),
   'on-water': (.26, [hit('on-water', t, .01, .55, fall=.6) for t in (.6, 1.45, 2.76)]),
   'on-stone': (.27, [hit('on-stone', t, .003, .28, fall=.6) for t in (.49, 1.82, 2.39)]),
+  # Barriers colliding: two driven apart by a heavy blow, the rim grinding along the ground (round and round), the barrier bouncing off a stone or another block, and someone knocked aside by it.
+  'clash': (.46, [boom(k) for k in (1, 1.1, .92)]), 'grind': (.2, [spare(ring(even(thin(bit('grind', .45, 3.65, .002, .002), 70), .5), 2.5, .6))]),
+  'ram': (.36, [hit('ram', t, .003, long, fall=.6) for t, long in ((1.43, .42), (1.86, .42), (2.76, .46), (3.76, .8))]), 'shove': (.34, [thrown(a, k) for a, k in ((.95, 1.6), (2.15, 1.75), (3.45, 1.45))]),
   'crackle': (.13, [bit('crackle', a, a + .4, .003, .5) for a in (1.68, 4.05, 2.5, 5.0, 3.78, 2.85)]),
   'perfect': (.27, [bit('perfect', .12, 2.5, .002, .4)]), 'crush': (.6, [bit('crush', .1, 1.6, .003, .6)]), 'shatter': (.48, [bit('shatter', .26, 3.1, .003, .35)]),
   # Hits, weapons and movement. The notes that hits ring on are tuned to C.
