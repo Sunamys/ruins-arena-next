@@ -179,10 +179,10 @@ class Rig:
             if s == 'R': out['sword'] = hand @ limbs.rz(rake) @ lies @ limbs.ry(roll); out['fist'] = at; out['grip'] = [round(v * 2500) for k in zip(rake, roll) for v in k]
         return out
     def ease_wrists(self, w):
-        """For hands that hold nothing in particular (`mild`): where a hand is turned further than a body can, it stops there. `less`: how much of the forearm's turning is kept."""
+        """For hands that hold nothing in particular (`mild`): where a hand is turned further than a body can, it stops there."""
         import numpy as np, limbs
         for s in 'LR':
-            f, h = (np.array([list(r) for r in w[f'{n}.{s}']]) for n in ('fore', 'hand')); tw, side, flex = (float(x) for x in limbs.bends(f, h)); was = self.twists.get(s, 0); tw += math.tau * round((was - tw) / math.tau); self.twists[s] = tw; tw *= getattr(self, 'less', {}).get(s, 1); lim = lambda v, a, b: max(math.radians(a), min(math.radians(b), v))
+            f, h = (np.array([list(r) for r in w[f'{n}.{s}']]) for n in ('fore', 'hand')); tw, side, flex = (float(x) for x in limbs.bends(f, h)); was = self.twists.get(s, 0); tw += math.tau * round((was - tw) / math.tau); self.twists[s] = tw; lim = lambda v, a, b: max(math.radians(a), min(math.radians(b), v))
             w[f'hand.{s}'] = Matrix(limbs.build(f, *(np.array(v) for v in (lim(tw, -limbs.TWIST, limbs.TWIST), lim(side, -limbs.LITTLE, limbs.THUMB), lim(flex, -limbs.FLEX, limbs.FLEX)))).tolist())
     def save(self, out, blend, strike, rec, tail, every=1, what='sword'):
         """`every`: only each so many frames go to the game, which fills in the rest. `what` the hand held: with the bow, the fourth number of a row is whether she has the string."""
