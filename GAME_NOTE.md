@@ -33,6 +33,7 @@ A third-person 5v5 PvP arena game for the browser, planned for Steam as well. Cu
   - [Holy light and flakes](#holy-light-and-flakes)
   - [Weapon styles](#weapon-styles)
 - [Lore](#lore)
+  - [A new name for the game](#a-new-name-for-the-game)
 - [Location ideas](#location-ideas)
 - [Working on it](#working-on-it)
   - [Still open](#still-open)
@@ -295,6 +296,14 @@ Claude checks this section whenever we discuss lore or design a character. These
 - Some things are exceptions and more in your face, such as King Arthur
 - Elves are exceedingly rare to see, as in Frieren. Lilith is one of a few, not the last
 - Everything about Arthur comes from the legend. Mary’s whole kit is about faith and its darker side
+
+### A new name for the game
+
+Not chosen yet: the lore has to be fleshed out first. What I want from it:
+
+- One word, easy to say, so that it spreads by word of mouth
+- Strange to hear, so that people do a double take the first time
+- A reference to the lore
 
 ## Location ideas
 

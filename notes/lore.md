@@ -19,3 +19,7 @@
 - Where players find the lore (boss trophies, places in the tower, a page of the book).
 - Why there are so few elves, and where the others are.
 - A match can have several Liliths in it: whether the story takes any notice of that.
+
+## A new name for the game (31 December 2026; not chosen, the lore comes first)
+
+The owner wants one word, easy to say, so that it spreads by word of mouth; strange to hear, so that people do a double take the first time; and certainly a reference to the lore. When new lore is settled, look whether a name is hiding in it. Check that a name is free (Steam, web, trademarks) before the owner grows fond of it.
