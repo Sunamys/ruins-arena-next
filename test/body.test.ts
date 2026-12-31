@@ -3,7 +3,7 @@ import { REAL } from '../tools/joints.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { Motion, bystander, drawn, skeleton, stiff } from '../src/body.ts';
+import { SKIP, Motion, bystander, drawn, skeleton, stiff } from '../src/body.ts';
 import { Match, STONES, idle, type Cls } from '../src/sim.ts';
 import { Brain } from '../src/bots.ts';
 const ALL: Cls[] = ['orc', 'elf', 'human'], DT = 1 / 60;
@@ -21,3 +21,8 @@ test('Arthur keeps both hands on the hilt through every cut, and his arms never 
   assert.ok(worst < 4.5, `a fist ${worst.toFixed(1)} off the hilt`); assert.ok(half / n < 0.2, `a hand between hilt and side ${(half / n * 100).toFixed(0)}% of the time`); /* His greatsword blow is the fastest thing he does. */ assert.ok(snap < 11.5, `an elbow moved ${snap.toFixed(1)} in one frame`);
 });
 test('on phones hair keeps still, and moves again elsewhere', () => { const swing = (cls: Cls) => { const u = bystander(cls, { vx: 160, vy: 200 }), b = skeleton(cls), p = new Motion(b, cls, 1), seen: number[] = []; for (let i = 0; i < 240; i++) { if (i === 120) u.vx = u.vy = 0; p.step(u, DT); seen.push(b.hair[0].rotation.x); } return Math.max(...seen) - Math.min(...seen); }; try { for (const cls of ['elf', 'human'] as const) { stiff.hair = true; assert.equal(swing(cls), 0, cls); stiff.hair = false; assert.ok(swing(cls) > 0.05, cls); } } finally { stiff.hair = false; } });
+test('Mary skips in peace: each foot comes down twice in a stride, none slides, nothing jumps as she sets off, turns to shoot and stops, and it is off, as the owner wants', () => {
+  assert.equal(SKIP.on, false); SKIP.on = true; try { const u = bystander('human'), b = skeleton('human'), p = new Motion(b, 'human', 1), size = drawn('human'), at = (o: T.Object3D) => o.getWorldPosition(new T.Vector3()); let slip = 0, n = 0, lands = 0, most = 0, was = p.feet.map(f => ({ ...f })), parts: T.Vector3[] = [];
+    const go = (s: number, vx: number, seen = false, vy = 0, fire = false) => { for (let i = 0; i < s * 60; i++) { u.vx += Math.max(-20, Math.min(20, vx - u.vx)); u.vy += Math.max(-20, Math.min(20, vy - u.vy)); if (fire && i % 20 === 0) u.fireCd = 0.3; u.fireCd = Math.max(0, u.fireCd - DT); p.step(u, DT); b.root.updateMatrixWorld(true); const now = p.feet.map(f => ({ ...f })), q = [b.pelvis, b.chest, b.head, b.shin[0], b.shin[1], b.hand[0], b.hand[1]].map(at); if (parts.length) q.forEach((v, k) => { most = Math.max(most, v.distanceTo(parts[k]!) / (k < 3 ? 4 : 14)); }); parts = q; if (seen) now.forEach((f, k) => { if (f.down && was[k]!.down) { slip += Math.hypot((f.x - was[k]!.x) * size + u.vx * DT, (f.z - was[k]!.z) * size); n++; } else if (f.down) lands++; }); was = now; } };
+    go(1, 0); go(1.5, 115); go(3, 272); go(4, 272, true); assert.ok(slip / n < 0.3, `slips ${slip / n}`); assert.ok(lands >= 20 && lands <= 24, `${lands} footfalls in 4 s`); go(1, 200, false, 180); go(1, 272, false, 0, true); go(1, 272); go(1, 0); assert.ok(most < 1, `something jumped: ${most.toFixed(2)}`); } finally { SKIP.on = false; }
+});
