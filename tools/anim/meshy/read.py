@@ -1,4 +1,4 @@
-"""Reads a movement made by Meshy (a glb of the carrier, see "Movements from Meshy" in CLAUDE.md) off its bones into plain numbers: python3 -I tools/anim/meshy/read.py clip.glb tools/anim/meshy/name.json "where it came from". 24 frames a second; x ahead, y up, z to the right; places in leg lengths; turns are quaternions (x y z w) against standing with the arms hanging."""
+"""Reads a movement made by Meshy (a glb of the carrier, see "Movements from Meshy" in notes/animation.md) off its bones into plain numbers: python3 -I tools/anim/meshy/read.py clip.glb tools/anim/meshy/name.json "where it came from". 24 frames a second; x ahead, y up, z to the right; places in leg lengths; turns are quaternions (x y z w) against standing with the arms hanging."""
 import json, sys
 import bpy
 from mathutils import Matrix, Quaternion, Vector
