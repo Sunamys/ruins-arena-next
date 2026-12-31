@@ -34,6 +34,8 @@ names=[str(q) for q in d['bones']]+[f's{q}' for q in range(RINGS*ROUND)]; assert
 # A scrap of his collar that hung loose before his throat goes.
 i=np.flatnonzero(L==6); k=connected_components(coo_matrix((np.ones(2*len(i)),(np.r_[F[i,0],F[i,1]],np.r_[F[i,1],F[i,2]])),(n,n)),directed=False)[1][F[i,0]]; mid=P[F[i]].mean(1); loose_=np.zeros(len(F),bool)
 for q in np.unique(k): m=k==q; loose_[i[m]]=m.sum()<200 and mid[m][:,1].mean()>87.5 and abs(mid[m][:,2].mean())<4.2
+# Where his left sleeve touched his belt in the model it had grown to it, and these faces were pulled out into blades whenever he moved that arm.
+bn=[str(q) for q in d['bones']]; fore_=np.maximum(d['W'][:,bn.index('fore0')],d['W'][:,bn.index('fore1')]); arm_=fore_+np.maximum(d['W'][:,bn.index('upper0')],d['W'][:,bn.index('upper1')]); grown=(fore_[F].max(1)>.5)&(arm_[F].min(1)<.5)&(P[F].mean(1)[:,1]<62); loose_|=grown; print('sleeve cut from the belt',grown.sum())
 print('scraps',loose_.sum()); f=L==3; b=~f&~loose_; add('body',P,F[b],U[b],W); add('head',P,F[f],U[f],W,s=np.stack([loose,own],1))
 h=np.load(D+'/h/hands.npz'); add('open',h['palm'],h['f'],h['uv'],scale=1500); add('shut',h['fist'],h['f2'],h['uv2'],scale=1500); s=np.load(D+'/sword.npz'); add('sword',s['V'].astype(float),s['F'].astype(int),s['U'].astype(float),scale=300)
 def pic(i,q): b=io.BytesIO(); i.save(b,'webp',quality=q,method=6); return base64.b64encode(b.getvalue()).decode()

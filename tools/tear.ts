@@ -1,0 +1,12 @@
+// How badly Arthur's skirt is torn, sunk in the ground or gone into by his legs as he goes down, kneels and gets up, live and with the movements from Meshy: node tools/tear.ts
+import * as T from 'three';
+import { Motion, WHOLE, bystander, inside, skeleton } from '../src/body.ts';
+import { LAID, LOOPS, OPEN, ROUND } from '../src/skirt.ts';
+export function tear(on: boolean, kind: 'stun' | 'down') {
+  const was = WHOLE.on; WHOLE.on = on; const u = bystander('orc'), p = new Motion(skeleton('orc'), 'orc'), P = new T.Vector3(), open = new Set(OPEN); let long = 0, n = 0, worst = 0, low = 0, bad = 0, all = 0, deep = 0, shake = 0; let old = new Float64Array(LOOPS * 3); let at = '';
+  const go = (k: number, look: boolean) => { for (let f = 0; f < k; f++) { p.step(u, 1 / 60); if (!look) continue; const q = p.skirt!.at, far = (a: ArrayLike<number>, i: number, j: number) => Math.hypot(a[i * 3]! - a[j * 3]!, a[i * 3 + 1]! - a[j * 3 + 1]!, a[i * 3 + 2]! - a[j * 3 + 2]!);
+    for (let i = ROUND; i < LOOPS; i++) { const m = i - i % ROUND + (i + 1) % ROUND, up = i - ROUND; for (const [j, ok] of [[up, true], [m, !open.has(i)]] as const) if (ok) { const l = far(q, i, j) / far(LAID, i, j); n++; if (l > 1.6) long++; if (l > worst) { worst = l; at = `${(i / ROUND) | 0}:${i % ROUND}-${(j / ROUND) | 0}:${j % ROUND}`; } } low = Math.min(low, q[i * 3 + 1]!); shake += Math.hypot(q[i * 3]! - old[i * 3]!, q[i * 3 + 1]! - old[i * 3 + 1]!, q[i * 3 + 2]! - old[i * 3 + 2]!); P.set(q[i * 3]!, q[i * 3 + 1]!, q[i * 3 + 2]!); let d = 0; for (const s of p.solids.slice(2, 6)) d = Math.max(d, inside(s, P, 0)); all++; if (d > 0.5) bad++; deep = Math.max(deep, d); } old = q.slice(); } };
+  go(60, false); if (kind === 'stun') u.stun = 9; else u.down = 1.2; go(kind === 'stun' ? 30 : 90, true); const first = { long, n }; shake = 0; if (kind === 'stun') { go(120, true); u.stun = 0; } const still = shake / 120 / LOOPS; go(60, true); WHOLE.on = was;
+  return { long: 100 * long / n, worst, at, low, bad: 100 * bad / all, deep, still };
+}
+if (process.argv[1]?.endsWith('tear.ts')) for (const on of [false, true]) for (const k of ['stun', 'down'] as const) { const r = tear(on, k); console.log((on ? 'new ' : 'live') + ' ' + k, `torn ${r.long.toFixed(1)}% (worst ${r.worst.toFixed(1)}x at ${r.at})  lowest ${r.low.toFixed(1)}  in legs ${r.bad.toFixed(1)}% (${r.deep.toFixed(1)} deep)  trembles ${r.still.toFixed(3)}`); }

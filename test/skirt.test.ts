@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { Motion, bystander, inside, skeleton } from '../src/body.ts';
 import { LAID, LOOPS, OPEN, ROUND } from '../src/skirt.ts';
+import { tear } from '../tools/tear.ts';
 import type { Unit } from '../src/sim.ts';
 const DT = 1 / 60, wearer = () => { const u = bystander('orc'), p = new Motion(skeleton('orc'), 'orc'), go = (s: number, o: Partial<Unit> = {}, each = () => {}) => { Object.assign(u, o); for (let i = 0; i < Math.round(s * 60); i++) { u.x += u.vx * DT; u.y += u.vy * DT; p.step(u, DT); each(); } }; return { u, p, go }; };
 test('the skirt hangs still when he stands, near where it was cut', () => { const { p, go } = wearer(); go(3); const q = p.skirt!.at, was = q.slice(); let moved = 0, off = 0; const far = (a: ArrayLike<number>, b: ArrayLike<number>, i: number) => Math.hypot(a[i * 3]! - b[i * 3]!, a[i * 3 + 1]! - b[i * 3 + 1]!, a[i * 3 + 2]! - b[i * 3 + 2]!); go(0.5, {}, () => { for (let i = 0; i < LOOPS; i++) moved = Math.max(moved, far(q, was, i)); was.set(q); }); for (let i = 0; i < LOOPS; i++) off += far(q, LAID, i) / LOOPS; assert.ok(moved < 0.2, `it trembles by ${moved.toFixed(2)}`); assert.ok(off < 9, `${off.toFixed(1)} from its cut`); });
@@ -13,3 +14,5 @@ test('no leg goes through the skirt, and it is never torn, whatever he does', ()
   assert.ok(bad / all < 0.035, `${(100 * bad / all).toFixed(2)}% of it in his legs`); assert.ok(deep < 6, `${deep.toFixed(1)} deep`); assert.ok(long / seen < 0.12, `${(100 * long / seen).toFixed(1)}% of its length pulled too long`); });
 /* The quickest of several short runs, since the machine may be busy with other things. */
 test('it costs little', () => { const { go } = wearer(); go(1, { vx: 270 }); let best = 99; for (let k = 0; k < 20; k++) { const t = performance.now(); go(0.25); best = Math.min(best, (performance.now() - t) / 15); } assert.ok(best < 2.5, `${best.toFixed(2)} ms a step for all of him`); });
+/* His calf used to drag the front of it under the knee, and one knot tore 24 units away from the next. */
+test('it stays whole and above the ground when he kneels', () => { for (const on of [false, true]) { const r = tear(on, 'stun'); assert.ok(r.worst < 4, `pulled to ${r.worst.toFixed(1)} times its size at ${r.at}`); assert.ok(r.long < 9, `${r.long.toFixed(1)}% of it torn`); assert.ok(r.low > -0.1, `${r.low.toFixed(1)} in the ground`); assert.ok(r.deep < 3, `${r.deep.toFixed(1)} deep in his legs`); assert.ok(r.still < 0.3, `it trembles by ${r.still.toFixed(2)}`); } });
