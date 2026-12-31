@@ -6,7 +6,7 @@
 
 - **The lore is to be styled like Dark Souls 3.** That game tells little outright: players piece it together from item descriptions, places and what people hint at.
 - **Some things are exceptions and more in your face, King Arthur above all.** His legend can be shown and named openly.
-- **Elves are exceedingly rare to see, as in Frieren.** So do not add another elf, or a crowd or town of them, without asking the owner.
+- **Elves are exceedingly rare to see, as in Frieren.** **Lilith is one of a few, not the last** (the owner's answer, the same day). So do not add another elf, or a crowd or town of them, without asking the owner.
 
 ## Already settled elsewhere, and part of it
 
@@ -17,5 +17,5 @@
 ## Open, for the owner
 
 - Where players find the lore (boss trophies, places in the tower, a page of the book).
-- Whether Lilith is the last elf or one of a few, and why there are so few.
+- Why there are so few elves, and where the others are.
 - A match can have several Liliths in it: whether the story takes any notice of that.

@@ -292,7 +292,7 @@ Claude checks this section whenever we discuss lore or design a character. These
 
 - The lore is told in the style of Dark Souls 3
 - Some things are exceptions and more in your face, such as King Arthur
-- Elves are exceedingly rare to see, as in Frieren
+- Elves are exceedingly rare to see, as in Frieren. Lilith is one of a few, not the last
 - Everything about Arthur comes from the legend. Mary’s whole kit is about faith and its darker side
 
 ## Working on it
