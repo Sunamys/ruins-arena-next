@@ -311,6 +311,7 @@ Build first. The browser scripts write to `dist/checks/`.
 - `node tools/sounds.cjs arthur-gun arthur-lake arthur-excalibur arthur-crash human-light elf-heavy arthur-cue arthur-block arthur-kill arthur-assist`: records sounds and measures them.
 - `node --test test/foley.test.ts`: every sound is whole. `tools/sounds.cjs` records any number of them in one go (about 100 s for 32).
 - `node tools/music.cjs`: records the match music and measures it.
+- `python3 tools/lost.py origin/main --since=<time>`: what merges dropped, since several chats push to `main` at once. The build is the same every time, so the play link is up to date when `sha256sum dist/index.html` of `main` is the one `list_files` gives.
 - `node tools/balance.ts 0 6`: bot matches. Judge fairness between teams on 100, because even 40 once came out 14 to 26 when 100 gave 49 to 51. Run several ranges at once.
 
 ## How the code works
