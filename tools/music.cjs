@@ -1,9 +1,15 @@
-// Records the match music to dist/checks/music.wav and measures it, its loop join, and how it sits in the page: node tools/music.cjs
-const { open, out } = require('./page.cjs'), fs = require('node:fs');
+// Plays a match and measures its music as the page plays it: how long it goes round, its level, its join, and that it is quieter behind the menu: node tools/music.cjs
+const { open } = require('./page.cjs');
 (async () => {
-  const { b, p } = await open({ width: 400, height: 260 }, () => { const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (this.loop && this.context instanceof AudioContext) { window.jig = this; window.at = performance.now(); } return start.apply(this, a); }; });
-  await p.click('#play'); const t0 = await p.evaluate(() => performance.now()); await p.waitForFunction(() => window.jig, null, { timeout: 45000 });
-  const d = await p.evaluate(() => { const b = jig.buffer; return { rate: b.sampleRate, at, l: Array.from(b.getChannelData(0)), r: Array.from(b.getChannelData(1)) }; }), n = d.l.length, f = Buffer.alloc(44 + n * 4); f.write('RIFF'); f.writeUInt32LE(36 + n * 4, 4); f.write('WAVEfmt ', 8); f.writeUInt32LE(16, 16); f.writeUInt16LE(1, 20); f.writeUInt16LE(2, 22); f.writeUInt32LE(d.rate, 24); f.writeUInt32LE(d.rate * 4, 28); f.writeUInt16LE(4, 32); f.writeUInt16LE(16, 34); f.write('data', 36); f.writeUInt32LE(n * 4, 40);
-  let peak = 0, sum = 0; for (let i = 0; i < n; i++) { peak = Math.max(peak, Math.abs(d.l[i]), Math.abs(d.r[i])); sum += d.l[i] ** 2; [d.l[i], d.r[i]].forEach((v, k) => f.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(v * 32767))), 44 + i * 4 + k * 2)); } fs.writeFileSync(`${out}/music.wav`, f);
-  console.log(`${(n / d.rate).toFixed(1)} s, peak ${peak.toFixed(2)}, average ${Math.sqrt(sum / n).toFixed(3)}, jump at the join ${Math.abs(d.l[0] - d.l[n - 1]).toFixed(4)}, ready ${((d.at - t0) / 1000).toFixed(1)} s after the start`); if (!peak || peak > 1) process.exitCode = 1; await b.close();
+  const { b, p } = await open({ width: 400, height: 260 }, () => {
+    const start = AudioBufferSourceNode.prototype.start, join = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (to, ...a) { if (this instanceof AudioBufferSourceNode && to instanceof GainNode) this.next = to; return join.call(this, to, ...a); };
+    AudioBufferSourceNode.prototype.start = function (...a) { if (this.loop && this.buffer.duration > 60 && this.context instanceof AudioContext) { window.jig = this; window.at = performance.now(); } return start.apply(this, a); };
+  });
+  p.on('crash', () => console.log('the page crashed')); p.on('framenavigated', f => console.log('went to', f.url().slice(0, 80)));
+  await p.waitForSelector('#play', { state: 'visible', timeout: 45000 }); const t0 = await p.evaluate(() => performance.now()); await p.click('#play'); await p.waitForFunction(() => window.jig, null, { timeout: 45000 });
+  const d = await p.evaluate(t0 => { const b = jig.buffer, r = b.sampleRate, s = Math.round(jig.loopStart * r), e = Math.round((jig.loopEnd || b.duration) * r); let peak = 0, sum = 0, join = 0, step = 0; for (const k of [0, 1]) { const c = b.getChannelData(k); join = Math.max(join, Math.abs(c[s] - c[e - 1])); for (let i = s; i < e; i++) { peak = Math.max(peak, Math.abs(c[i])); if (!k) sum += c[i] ** 2; step = Math.max(step, Math.abs(c[i] - c[i - 1 < s ? i : i - 1])); } } return { len: (e - s) / r, whole: b.duration, peak, avg: Math.sqrt(sum / (e - s)), join, step, wait: (at - t0) / 1000 }; }, t0);
+  await p.waitForTimeout(2500); const vol = await p.evaluate(() => jig.next.gain.value);
+  console.log(`goes round every ${d.len.toFixed(3)} s (clip ${d.whole.toFixed(2)} s), peak ${d.peak.toFixed(2)}, average ${d.avg.toFixed(3)}, jump at the join ${d.join.toFixed(4)} (largest step in it ${d.step.toFixed(3)}), starts ${d.wait.toFixed(1)} s after the match, playing at ${vol.toFixed(3)}`);
+  if (!d.peak || d.peak > 1.1 || d.join > d.step || !(vol > 0.01)) process.exitCode = 1; await b.close();
 })().catch(e => { console.error(String(e).slice(0, 400)); process.exit(1); });

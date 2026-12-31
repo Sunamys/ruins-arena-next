@@ -64,7 +64,7 @@ These are the usual keys. **Key bindings**, on the start screen and in the Esc m
 - `src/acts.ts`: plays movements made in Blender by `tools/anim`, which are in `src/acts`. `src/saber.ts`: Lilith's sword, which she draws for her melee on the ground. Nearly all of Arthur is made there too, blows, walk, run, jumps, block and falls (`tools/anim/arthur_king.py`), and all of Mary's staff blows (`tools/anim/arts.py`). So are Lilith's standing, walking, running and shooting (`tools/anim/lilith_bow.py`), which `src/body.ts` blends into one another.
 - `src/lilith.ts`, `src/lady.ts`: Lilith, a 3D model made from the owner's pictures by Meshy and Blender with the scripts in `tools/lilith`, and packed small. `src/magdalene.ts`, `src/oracle.ts`: Mary and her staff, the same way, by `tools/magdalene`. `src/parcel.ts` opens the shapes of all three.
 - `src/body.ts`: the skeletons: how fighters walk and swing, and how their hair hangs.
-- `src/cloth.ts`: the cloth of the cloaks. `src/skirt.ts`: the cloth of Arthur's skirt, which his legs push.
+- `src/cloth.ts`: the cloth of the cloaks. `src/skirt.ts`: the cloth of Arthur's skirt and Mary's robe, which their legs push. `src/strap.ts`: the belt end and pouches that hang on Lilith.
 - `src/touch.ts`: the controls on phones and tablets.
 - `src/breeze.ts`: the breeze, and how it moves his hair.
 - `src/dragon.ts`: the dragon in the arena's sky.
@@ -81,7 +81,7 @@ These are the usual keys. **Key bindings**, on the start screen and in the Esc m
 - `src/splat.ts`, `src/pierce.ts`, `src/tally.ts`: the paint thrown on whoever is hit, Mary's light going through people, and the painted numbers.
 - `src/plate.ts`, `src/trail.ts`: health bars, everyone’s face in its rim, and the health just lost or given.
 - `src/sounds`: every sound, made with ElevenLabs, cut and tuned by `tools/sounds/cut.py`. `src/audio.ts` mixes them. `src/foley.ts` makes older ones by code (in a worker, `src/bake.ts`), which play until the recorded ones are ready.
-- `src/music.ts`: the match tune, mixed in code (switched off for now: `TUNE` in `src/audio.ts`).
+- `src/music.ts`: the older match tune, mixed in code. Only heard where a browser cannot read the recorded song (`src/sounds/song.mp3`, made by `tools/sounds/song.py`).
 - `src/keys.ts`: which key does what, saved in the browser.
 - `src/icons.ts`: the icons, all stained glass.
 - `src/easel.ts`, `src/book.css`: the painted pages, gold leaf and lettering of the interface.

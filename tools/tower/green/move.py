@@ -7,16 +7,17 @@ from mathutils import Matrix, Quaternion as Q, Vector as V
 HERE = Path(__file__).parent; P = 'mixamorig:'; OUT = sys.argv[1]; S = lambda n: P + n; SIDES = ('Left', 'Right')
 A = Matrix(((0, -1, 0), (0, 0, 1), (-1, 0, 0))); B = A.transposed()    # from Blender to ahead, up, right, and back
 LIMIT = dict(flex=80, thumb=30, little=45, twist=95, elbow=150)    # REAL in tools/joints.ts
+ALONG, PALM = 0.11, 0.065    # where the middle of the shaft lies in his fist: from the wrist along the fingers, and out of the palm
 LEFT = -0.60    # where the left fist lies on the shaft, from the middle of the axe; the right one is the gap above it
 # When, the middle between the fists from his chest (ahead, up, right, as the chest is turned), where the head of the axe points, where its edge looks, how far apart the fists are.
 GUARD = ((0.46, -0.03, 0.12), (-0.30, 0.80, 0.52), (0.75, 0.40, 0.1), 0.48); END = ((0.34, -0.18, -0.22), (0.05, -0.16, -0.98), (-0.98, 0, 0), 0.34)
 HAFT = {
-    'stand': [(0, *GUARD)], 'turn': [(0, *GUARD)],
+    'stand': [(0, *GUARD)], 'stagger': [(0, *GUARD)], 'turn': [(0, *GUARD)],
     'walk': [(0, (0.36, -0.06, 0.06), (-0.10, 0.74, 0.62), (0.9, 0.1, 0.3), 0.50)],
     'charge': [(0, (0.30, -0.22, 0.20), (-0.66, 0.22, 0.70), (0.2, -0.9, 0.2), 0.46)],
     'sweep': [(0, *GUARD), (8, (0.30, 0.02, 0.22), (-0.62, 0.42, 0.66), (0.4, 0.2, 0.9), 0.50), (14, (0.30, 0.00, 0.26), (-0.70, 0.22, 0.70), (0.7, 0, 0.7), 0.48),
               (17, (0.44, -0.28, 0.06), (0.62, -0.20, 0.74), (0.78, 0, -0.62), 0.36), (19, (0.46, -0.32, -0.06), (0.96, -0.24, -0.10), (0.1, 0, -1), 0.30), (22, (0.36, -0.30, -0.22), (0.30, -0.24, -0.92), (-0.95, 0, -0.3), 0.32),
-              (32, *END), (52, (0.36, -0.18, -0.16), (0.35, 0.1, -0.9), (-0.9, 0, -0.3), 0.38), (64, (0.38, -0.02, 0.0), (0.35, 0.92, -0.1), (0.9, -0.3, 0.2), 0.46), (76, *GUARD), (83, *GUARD)],
+              (32, *END), (43, (0.38, -0.18, -0.12), (0.45, 0.15, -0.88), (-0.9, 0, -0.3), 0.38), (51, (0.42, -0.04, 0.02), (0.35, 0.92, -0.1), (0.9, -0.3, 0.2), 0.46), (59, *GUARD), (83, *GUARD)],
     'back': [(0, *END), (10, (0.32, -0.20, -0.22), (-0.18, -0.12, -0.97), (0.97, 0.1, -0.2), 0.36), (15, (0.44, -0.30, -0.10), (0.58, -0.22, -0.78), (0.80, 0.1, 0.58), 0.33), (18, (0.46, -0.34, 0.04), (0.95, -0.24, 0.08), (-0.08, 0.2, 0.97), 0.30), (21, (0.42, -0.22, 0.14), (0.50, -0.05, 0.84), (-0.75, 0.2, 0.5), 0.34), (26, (0.42, 0.06, 0.16), (-0.12, 0.62, 0.76), (-0.3, 0.6, -0.4), 0.42), (34, *GUARD)],
     'spin': [(0, *GUARD), (9, (0.36, -0.16, -0.16), (0.10, -0.12, -0.98), (0.95, 0, 0.1), 0.40), (20, (0.34, -0.18, -0.20), (-0.10, -0.14, -0.98), (0.97, 0, -0.1), 0.38), (32, (0.44, -0.28, -0.06), (0.76, -0.22, -0.58), (0.6, 0, 0.8), 0.30), (40, (0.46, -0.32, 0.0), (0.96, -0.26, 0.0), (0, 0, 1), 0.28), (48, (0.46, -0.32, 0.02), (0.94, -0.26, 0.18), (-0.2, 0, 1), 0.28), (56, (0.44, -0.24, 0.10), (0.72, -0.16, 0.66), (-0.7, 0, 0.7), 0.30), (66, (0.44, 0.04, 0.14), (-0.10, 0.66, 0.74), (-0.5, 0.6, 0.0), 0.42), (78, *GUARD)],
     'chop': [(0, *GUARD), (8, (0.34, 0.34, 0.10), (-0.42, 0.88, 0.16), (0.9, 0.42, 0), 0.46), (16, (0.26, 0.56, 0.06), (-0.82, 0.42, 0.10), (0.42, 0.9, 0), 0.40), (47, (0.24, 0.57, 0.05), (-0.88, 0.30, 0.08), (0.3, 0.95, 0), 0.38),
@@ -28,9 +29,8 @@ HAFT = {
 LOW = (None, (0.90, -0.28, 0.30), (-0.3, -0.95, 0), 0.10); KNEE = ((0.30, -0.44, 0.34), (0.90, -0.10, 0.42), (-0.3, -0.95, 0), 0.10); SHOULDER = ((0.30, -0.10, 0.36), (-0.52, 0.74, 0.42), (0.8, 0.5, 0.1), -0.22)
 def single(k): return [(f, tuple(V(c) + V(d).normalized() * g * 0.5 + V((0, 0, 0.06))), d, e, LEFT + g + 0.14) for f, c, d, e, g in k]
 ONE = {
-    'behead': [(0, *LOW), (30, *LOW), (44, *KNEE), (90, *KNEE), (106, (0.10, -0.50, 0.40), (0.90, -0.28, 0.30), (-0.3, -0.95, 0), 0.10)], 'carry': [(0, *LOW)], 'stand1': [(0, *SHOULDER)],
-    'stagger': [(0, *LOW), (8, None, (-0.2, 0.75, 0.6), (0.7, 0.5, 0), 0.0), (20, None, (-0.3, 0.55, 0.75), (0.7, 0.5, 0), 0.0), (32, None, (0.7, 0.1, 0.7), (0, -1, 0), 0.05), (42, *LOW)],
-    'sweep1': [(0, *SHOULDER)] + single(HAFT['sweep'][1:8]) + [(66, (0.42, 0.0, 0.26), (0.2, 0.92, 0.25), (0.9, -0.2, 0.2), -0.1), (78, *SHOULDER)],
+    'behead': [(0, *LOW), (30, *LOW), (44, *KNEE), (90, *KNEE), (106, (0.10, -0.50, 0.40), (0.90, -0.28, 0.30), (-0.3, -0.95, 0), 0.10), (124, (0.42, -0.02, 0.36), (0.5, 0.80, 0.33), (0.8, -0.4, 0.1), -0.05), (141, *SHOULDER)], 'carry': [(0, *SHOULDER)], 'stand1': [(0, *SHOULDER)], 'charge1': [(0, *SHOULDER)], 'stagger1': [(0, *SHOULDER)], 'death': [(0, *SHOULDER)],
+    'sweep1': [(0, *SHOULDER)] + single(HAFT['sweep'][1:7]) + [(37, (0.46, -0.14, 0.06), (0.60, 0.15, -0.78), (-0.9, 0, -0.3), -0.02), (43, (0.46, 0.0, 0.22), (0.45, 0.88, -0.05), (0.9, -0.2, 0.2), -0.1), (51, *SHOULDER), (83, *SHOULDER)],
     'chop1': [(0, *SHOULDER)] + single(HAFT['chop'][1:8]) + [(73, (0.42, -0.02, 0.26), (0.4, 0.85, 0.3), (0.8, -0.4, 0.1), -0.1), (83, *SHOULDER)],
 }
 HELD = (0.50, 0.17, -0.30); ASIDE = (0.32, 0.02, -0.46)    # where he holds his head out, and where it is while he strikes
@@ -41,18 +41,21 @@ BOW = {
     'spin': [(0, 0, 0), (14, 0.10, 0), (36, 0.06, -0.20), (45, 0.06, -0.40), (49, 0.28, -0.40), (52, 0.42, -0.22), (57, 0.44, 0.04), (64, 0.22, 0.12), (78, 0, 0)],
 }; BOW['sweep1'] = BOW['sweep']
 # Which part of which movement (a list of frames, by numbers that need not be whole), and what else is true of it.
+# Shaken, he goes down on one knee and holds himself up by his axe, its butt in the ground, then rises by it.
 R = lambda a, b, s=1.0: [a + s * i for i in range(int((b - a) / s) + 1)]
+KNEEL = [('stagger', R(0, 18)), ('death', R(12, 58, 1.8) + R(59, 66, 0.25) + R(12, 64, 1.8)[::-1])]
 CLIPS = {
     'stand': dict(src=[('stand', R(36, 143))], loop=16, open=1), 'walk': dict(src=[('walk', R(0, 119))], ahead=1, cycle=(22, 48)), 'charge': dict(src=[('charge', R(0, 95))], ahead=1, cycle=(12, 30)), 'turn': dict(src=[('turn', R(0, 71))]), 'sweep': dict(src=[('sweep', R(0, 83))]), 'back': dict(src=[('back', R(36, 71))]),
-    'spin': dict(src=[('spin', R(0, 42) + R(45, 60, 3) + R(61, 95))]), 'chop': dict(src=[('chop', R(0, 83))]), 'doom': dict(src=[('doom', R(0, 143))]), 'stagger': dict(src=[('stagger', R(0, 95))]),
+    'spin': dict(src=[('spin', R(0, 42) + R(45, 60, 3) + R(61, 95))]), 'chop': dict(src=[('chop', R(0, 83))]), 'doom': dict(src=[('doom', R(0, 143))]), 'stagger': dict(src=KNEEL, staff=(4, 18, 74, 92), plant=34), 'stagger1': dict(src=KNEEL, staff=(4, 18, 74, 92), plant=34, off=1, left=[(0, HELD), (30, (0.42, 0.0, -0.30)), (68, (0.42, 0.0, -0.30)), (92, HELD)]),
+    'charge1': dict(src=[('charge', R(0, 95))], ahead=1, cycle=(12, 30), off=1, left=[(0, HELD)]),
     'behead': dict(src=[('behead', R(0, 46)), ('fetch', R(2, 36, 2) + R(37, 131))], cut=24, grab=84), 'carry': dict(src=[('carry', R(0, 119))], ahead=1, cycle=(22, 48), off=1, left=[(0, HELD)]), 'stand1': dict(src=[('stand', R(36, 143))], loop=16, open=1, off=1, left=[(0, HELD)]),
-    'sweep1': dict(src=[('sweep', R(0, 83))], off=1, left=[(0, HELD), (12, ASIDE), (62, ASIDE), (80, HELD)]), 'chop1': dict(src=[('chop', R(0, 83))], off=1, left=[(0, HELD), (12, ASIDE), (62, ASIDE), (80, HELD)]),
-    'death': dict(src=[('death', R(0, 116))], off=1, staff=1, left=[(0, HELD), (30, (0.45, 0.0, -0.32)), (64, (0.36, -0.22, -0.30)), (116, (0.36, -0.26, -0.30))]),
+    'sweep1': dict(src=[('sweep', R(0, 83))], off=1, left=[(0, HELD), (12, ASIDE), (36, ASIDE), (52, HELD)]), 'chop1': dict(src=[('chop', R(0, 83))], off=1, left=[(0, HELD), (12, ASIDE), (62, ASIDE), (80, HELD)]),
+    'death': dict(src=[('death', R(0, 116))], off=1, staff=(0, 14, 999, 1000), plant=0, left=[(0, HELD), (30, (0.45, 0.0, -0.32)), (64, (0.36, -0.22, -0.30)), (116, (0.36, -0.26, -0.30))]),
 }
 
-# ---- the model, its bones and paint
+# ---- the model, its bones and paint (Meshy's axe has its shaft 16 cm beside its own middle: it is moved there, or he would hold the air beside it)
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=str(HERE / 'rig.glb')); arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.type == 'MESH']
-bpy.ops.import_scene.gltf(filepath=str(HERE / 'axe.glb')); axe = next(o for o in bpy.data.objects if o.type == 'MESH'); axe.name = 'axe'; D0 = np.load(HERE / 'parts.npz'); NAMES = list(D0['names'])
+bpy.ops.import_scene.gltf(filepath=str(HERE / 'axe.glb')); axe = next(o for o in bpy.data.objects if o.type == 'MESH'); axe.name = 'axe'; [setattr(v.co, 'x', v.co.x - 0.157) for v in axe.data.vertices]; D0 = np.load(HERE / 'parts.npz'); NAMES = list(D0['names'])
 MORE = {'axe': ((0, 0, 0), None), 'beard1': ((0, -0.03, 1.62), S('Spine2')), 'beard2': ((0, -0.08, 1.45), 'beard1'), 'hair1': ((0, 0.20, 1.60), S('Spine2')), 'hair2': ((0, 0.26, 1.42), 'hair1'), 'hair3': ((0, 0.28, 1.26), 'hair2'), 'trophy': ((0, 0.07, 1.86), None), 'tress1': ((0, 0.06, 1.60), 'trophy'), 'tress2': ((0, 0.06, 1.42), 'tress1')}
 bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
 for n, (h, m) in MORE.items(): e = arm.data.edit_bones.new(n); e.head = h; e.tail = V(h) + V((0, 0, 0.1)); e.parent = m and arm.data.edit_bones[m]
@@ -140,7 +143,7 @@ def solve(s, grip, D, top, X, was, slack=25, still=False):
     """Where wrist and elbow go for a fist at `grip` round D: how far the hand is turned round the shaft, how aslant the shaft lies in it, and where the elbow points are looked for near where they last were."""
     u, l, t = S(s + 'Arm'), S(s + 'ForeArm'), S(s + 'Hand'); l1, l2 = (head(l) - head(u)).length, (head(t) - head(l)).length; o = OUTOF[s]; sd = 1 if s == 'Right' else -1; base = (grip - top); base = (base - D * base.dot(D)); base = base.normalized() if base.length > 1e-3 else X.col[0].copy(); side = D.cross(base)
     def cost(k):
-        ph, sl, el = k; f = base * math.cos(ph) + side * math.sin(ph); D2 = D * math.cos(sl) + f * math.sin(sl); f = f * math.cos(sl) - D * math.sin(sl); palm = f.cross(D2) * o; w = grip - f * 0.1 + palm * 0.012; pole = top + X @ V((-0.35 + 0.2 * math.cos(el), -0.75 * math.cos(el), sd * (0.35 + 0.8 * math.sin(el)))); e, end = bend(top, w, pole, l1, l2); fo = (end - e).normalized(); flex = math.degrees(math.asin(max(-1, min(1, fo.dot(palm))))); dev = math.degrees(math.atan2(-fo.dot(D2), fo.dot(f)))    # bent toward the thumb is more than nothing
+        ph, sl, el = k; f = base * math.cos(ph) + side * math.sin(ph); D2 = D * math.cos(sl) + f * math.sin(sl); f = f * math.cos(sl) - D * math.sin(sl); palm = f.cross(D2) * o; w = grip - f * ALONG - palm * PALM; pole = top + X @ V((-0.35 + 0.2 * math.cos(el), -0.75 * math.cos(el), sd * (0.35 + 0.8 * math.sin(el)))); e, end = bend(top, w, pole, l1, l2); fo = (end - e).normalized(); flex = math.degrees(math.asin(max(-1, min(1, fo.dot(palm))))); dev = math.degrees(math.atan2(-fo.dot(D2), fo.dot(f)))    # bent toward the thumb is more than nothing
         up = top - e; up = (up - fo * up.dot(fo)).normalized(); th = (D2 - fo * D2.dot(fo)).normalized(); tw = math.degrees(math.atan2(up.cross(th).dot(fo), up.dot(th))); elb = 180 - math.degrees((top - e).angle(end - e)); lim = LIMIT['thumb'] if dev > 0 else LIMIT['little']; over = lambda v, m: max(0, abs(v) / m - 0.92) ** 2 * 60 + (v / m) ** 2 * 0.5
         c = over(flex, LIMIT['flex']) + over(dev, lim) + over(tw, LIMIT['twist']) + over(elb, LIMIT['elbow']) * 0.6 + (end - w).length * 20 + 0.1 * (sl * 2.3) ** 2 + 0.18 * el * el; c += 0 if was == 'all' else 2.5 * ((ph - was[0]) ** 2 + (sl - was[1]) ** 2 + (el - was[2]) ** 2); return c, (e, end, f, palm, D2, w, dict(flex=abs(flex), thumb=max(dev, 0), little=max(-dev, 0), twist=abs(tw), elbow=elb))
     m = math.radians(slack)
@@ -187,6 +190,17 @@ def nearest(C, D, at, trunk):
     return min(((q - (a + (b - a) * min(max((q - a).dot(b - a) / (b - a).length_squared, 0), 1))).length for q in (C - D * at + D * (0.95 * i / 9) for i in range(-9, 10)) for a, b in zip(trunk, trunk[1:])))
 def butt(gap): return LEFT - 0.20 * ease((0.42 - gap) / 0.10)    # the shaft slides to its end as a blow goes out
 CLEAR = 0.23
+SKULL = [V((x, -z, y)) - head('trophy') for x, y, z in D0['trophy.P'][::7] if y > 1.56]
+def kneel(rows):
+    """No knee goes into the ground: he is lifted until the kneecap lies on it, evenly in time."""
+    def low(r, by):
+        z = 9
+        for s in SIDES: k = s[0]; u, l, t = S(s + 'UpLeg'), S(s + 'Leg'), S(s + 'Foot'); top = r['hip'] + V((0, 0, by)) + r['hips'] @ (head(u) - head(S('Hips'))); knee, _ = bend(top, r['ankle' + k], r['knee' + k], (head(l) - head(u)).length, (head(t) - head(l)).length); z = min(z, knee.z)
+        return z
+    up = np.array([next((q * 0.01 for q in range(40) if low(r, q * 0.01) >= 0.10), 0.4) for r in rows]); n = len(up); m = np.array([up[max(0, i - 4):i + 5].max() for i in range(n)])
+    for _ in range(6): m[1:-1] = (m[:-2] + 2 * m[1:-1] + m[2:]) / 4
+    if up.max() > 0: print('   lifted off his knees by', round(float(m.max()), 2), 'most at', int(m.argmax()))
+    for r, q in zip(rows, m): r['hip'] = r['hip'] + V((0, 0, float(q)))
 def clip(name):
     c = CLIPS[name]; rows = fetch(c); act = bpy.data.actions.new(name); arm.animation_data_create(); arm.animation_data.action = act; lag, last, worst, gave, thrown, plant, prev, arms_now, near0, trunks = {}, {}, {}, 0, None, None, None, {}, [], {}; two = name in HAFT; cut, grab = c.get('cut'), c.get('grab'); asked, best, give, free, fixed = {}, {}, {}, {}, {}
     chests = []; [chests.append(yaw(r['chest'])) for r in rows]
@@ -197,7 +211,7 @@ def clip(name):
         for _ in range(2): L[1:-1] = (L[:-2] + 2 * L[1:-1] + L[2:]) / 4
         for i, (r, (ahead, right)) in enumerate(zip(rows, L)):
             by = math.hypot(ahead, right); axis = V((0, 0, 1)).cross(V((-right, -ahead, 0))); turn = lambda k: Q(axis, by * k) if by > 1e-4 else Q(); tilt[i] = turn(1); r |= {'hips': turn(0.25) @ r['hips'], 'spine': turn(0.7) @ r['spine'], 'chest': turn(1) @ r['chest'], 'head': turn(0.55) @ r['head'], 'hip': r['hip'] + V((right * 0.22, ahead * 0.22, -0.34 * by))}
-    turns = [r['hips'] for r in rows]
+    turns = [r['hips'] for r in rows]; kneel(rows); i = c.get('plant'); plant = i is not None and flat(rows[i]['hip']) + flat(chests[i] @ V((-0.42, -0.55, 0)))
     def pose(f, r, store):
         nonlocal gave, thrown, plant, prev, arms_now
         M = {}
@@ -209,14 +223,16 @@ def clip(name):
             k = s[0]; u, l, t = S(s + 'UpLeg'), S(s + 'Leg'), S(s + 'Foot'); top = child(u); knee, end = bend(top, r['ankle' + k], r['knee' + k], (head(l) - head(u)).length, (head(t) - head(l)).length); fr = knee - (top + end) / 2; fr = fr.normalized() * min(1, fr.length * 12) + r['foot' + k] @ V((0, -1, 0)) * 0.35; put(u, limb(u, l, top, knee, fr), top); put(l, limb(l, t, knee, end, fr), knee); put(t, r['foot' + k].to_matrix() @ Matrix.Rotation(-yaw0[s], 3, 'Z'), end)
         ah = chests[f] @ V((0, -1, 0)); X = tilt[f].to_matrix() @ Matrix((ah, V((0, 0, 1)), ah.cross(V((0, 0, 1))))).transposed(); mid = M[S('Spine2')].to_translation(); grips, D, E, at = {}, None, None, 0; yields = V(give[f][:3]) if f in give else V(); leans = V(give[f][3:]) if f in give else V()
         shoulder0 = {s: M[S('Spine2')] @ rest[S('Spine2')].inverted() @ head(S(s + 'Arm')) for s in SIDES}; meshy = {s: shoulder0[s] + r['hand' + s[0]] for s in SIDES}
+        def lean(C, D, E, at):
+            """From how he carries it to the axe planted before him, which he holds himself up by."""
+            if not c.get('staff'): return C, D, E, at
+            a, b, d, e = c['staff']; t = ease((f - a) / (b - a)) * (1 - ease((f - d) / (e - d))); D1 = (V((0, 0, 1)) + (flat(mid) - flat(plant)) * 0.10).normalized(); h0 = min(max(meshy['Right'].z + 0.05, 0.62), 1.45); h0 = min([h0 + q * 0.03 for q in range(-25, 26)], key=lambda z: abs(z - h0) + 9 * max(0, (plant + D1 * z - shoulder0['Right']).length - 0.62)); D2 = D.slerp(D1, t); return C.lerp(plant + D1 * h0, t) + yields * t, D2, E.lerp(X @ V((1, 0, 0)), t), at + (h0 - 0.954 - at) * t
         if two:
-            C, D, E, gap = key(HAFT[name], f); C = mid + X @ C + yields; D = (X @ D + leans).normalized(); E = X @ E; grips = {'Left': C - D * gap / 2, 'Right': C + D * gap / 2}; at = butt(gap) + gap; free[f] = (C, D, gap, at - gap / 2)
-        elif c.get('staff'):
-            if plant is None: plant = flat(mid) + X @ V((0.50, 0, 0.42))
-            D = (V((0, 0, 1)) + (flat(mid) - flat(plant)) * 0.10).normalized(); E = X @ V((1, 0, 0)); h0 = min(max(meshy['Right'].z + 0.05, 0.62), 1.45); h0 = min([h0 + d * 0.03 for d in range(-25, 26)], key=lambda z: abs(z - h0) + 9 * max(0, (plant + D * z - shoulder0['Right']).length - 0.62)); grips = {'Right': plant + D * h0}; at = h0 - 0.954
+            C, D, E, gap = key(HAFT[name], f); C = mid + X @ C + yields; D = (X @ D + leans).normalized(); E = X @ E; at = butt(gap) + gap; H0, D, E, at = lean(H0 := C + D * gap / 2, D, E, at); C = H0 - D * gap / 2; grips = {'Left': C - D * gap / 2, 'Right': H0}; free[f] = (C, D, gap, at - gap / 2)
         else:
             K = ONE[name]; C, D, E, at = key(K, f); spot = lambda x: meshy['Right'] + (X @ V((0.07, -0.03, 0.0))) if x is None else mid + X @ V(x); C = spot(C[0]).lerp(spot(C[1]), C[2]) if isinstance(C, tuple) else mid + X @ C; C += yields; D = (X @ D + leans).normalized(); E = X @ E; grips = {'Right': C}
-            if name in ('behead', 'stagger'): C.z = max(C.z, 0.24)
+            C, D, E, at = lean(C, D, E, at); grips = {'Right': C}
+            if name == 'behead': e = (E - D * D.dot(E)).normalized(); C.z += max(0, 0.02 - min((C + D * (l - at) + e * b).z for l, b in ((-0.95, 0), (0.95, 0.08), (0.2, 0.42), (0.35, 0.49), (0.55, 0.51), (0.75, 0.50), (0.9, 0.44), (0.6, -0.19)))); grips = {'Right': C}    # it lies on the ground, blade and all
             for _ in range(40):    # no end of it goes into the ground, but for a blow
                 lo = min(C.z + D.z * (0.95 - at) - (0.30 if D.z < 0 else 0), C.z - D.z * (0.95 + at))
                 if lo > 0.02 or name in ('chop1',): break
@@ -239,7 +255,7 @@ def clip(name):
                 asked[s, f] = q
                 if (s, f) not in best: k = (0, 0, 0.4); arms[s] = (k, solve(*q, was=k)[1]); continue
                 k, x = solve(*q, was=again_from(q, last.get(s)) or best[s, f]) if (s, f) not in fixed else solve(*q, was=again_from(q, fixed[s, f]), still=True); arms[s] = (k, x); d = x[1] - x[5]
-                if two or s == 'Right' and not c.get('staff'): miss += d * (0.6 if two else 1)
+                if two or s == 'Right': miss += d * (0.6 if two else 1)
                 elif s == 'Left': grips['Left'] = g0 + d
             shift += miss
             if miss.length < 0.002: break
@@ -261,8 +277,8 @@ def clip(name):
             if s == 'Left' and grab and grab - 8 <= f < grab: shut = 0.35 + 0.65 * ease((f - grab + 8) / 8)
             for fi in ('Index', 'Middle', 'Ring', 'Thumb'):
                 ang = 0
-                for j in (1, 2, 3): n = S(f'{s}Hand{fi}{j}'); ang += shut * ((48, 62, 48)[j - 1] if fi != 'Thumb' else (28, 22, 25)[j - 1]); axis = fw.cross(palm).normalized() if fi != 'Thumb' else (palm * 0.6 + fw.cross(palm) * 0.8).normalized(); put(n, Matrix.Rotation(math.radians(ang), 3, axis) @ hr, child(n))
-        grip = grips['Right'] + (V() if c.get('staff') else shift); M['axe'] = Matrix.Translation(grip - D * at) @ Matrix((-E, D.cross(-E), D)).transposed().to_4x4() @ rest['axe']
+                for j in (1, 2, 3): n = S(f'{s}Hand{fi}{j}'); ang += shut * ((40, 55, 45)[j - 1] if fi != 'Thumb' else (28, 22, 25)[j - 1]); axis = fw.cross(palm).normalized() if fi != 'Thumb' else (palm * 0.6 + fw.cross(palm) * 0.8).normalized(); put(n, Matrix.Rotation(math.radians(ang), 3, axis) @ hr, child(n))
+        grip = grips['Right'] + shift; M['axe'] = Matrix.Translation(grip - D * at) @ Matrix((-E, D.cross(-E), D)).transposed().to_4x4() @ rest['axe']
         trunks[f] = [M[S(n)].to_translation() + ch @ V((0, 0.03, 0)) for n in ('Hips', 'Spine1', 'Spine2', 'Neck')]
         if store: near0.append(nearest(grip, D, at, trunks[f]))
         # What hangs: it wants to hang straight down, lags behind, and does not go into him.
@@ -274,6 +290,7 @@ def clip(name):
         hy = yaw(r['hips'])
         for c0 in CHAINS: x = head(c0[0]).x; s = 'Left' if x >= 0 else 'Right'; th = (M[S(s + 'UpLeg')].to_3x3() @ rest[S(s + 'UpLeg')].to_3x3().transposed()).to_quaternion(); front = head(c0[0]).y < 0; fwd = (th @ V((0, 0, -1))).dot(hy @ V((0, -1, 0))); k = (0.8 if front == (fwd > 0) else 0.25) * (1 if abs(x) > 0.03 else 0.5); sway(c0, near(hy, th, k).to_matrix(), None, 0, 2.2)
         cm = ch.to_matrix(); sway(('beard1', 'beard2'), cm, cm @ V((0, -1, 0)), 0.6, 1.6); sway(('hair1', 'hair2', 'hair3'), cm, cm @ V((0, 1, 0)), 0.45, 1.8)
+        rests = lambda rot, p: p + V((0, 0, max(0, -0.02 - p.z - min((rot @ v).z for v in SKULL))))    # on the ground and not in it
         # His head: on him, falling and rolling to where he will find it, or in his fist.
         look = Matrix.Rotation(angle(chests[f]), 3, 'Z')
         if cut is not None and f >= cut:
@@ -282,8 +299,8 @@ def clip(name):
             if f < grab:
                 x = min(t, 1); go = 1 - (1 - x) ** 1.7; p = p0.lerp(p1, go); T = (f - cut) / 24; fall = p0.z + 0.9 * T - 4.9 * T * T; z = fall
                 if fall < p1.z: t0 = (0.9 + math.sqrt(0.81 + 19.6 * (p0.z - p1.z))) / 9.8; T2 = T - t0; z = p1.z + max(0, 1.3 * T2 - 4.9 * T2 * T2); T3 = T2 - 0.265; z = z if T3 < 0 else p1.z + max(0, 0.6 * T3 - 4.9 * T3 * T3)
-                p.z = z; roll = Q(q1 @ V((1, 0, 0)), (1 - go) * -math.tau); put('trophy', (roll @ near(q0, q1, min(1, go * 1.6))).to_matrix(), p)
-            else: t = ease((f - grab) / 10); put('trophy', near(q1, look.to_quaternion(), ease((f - grab - 2) / 26)).to_matrix(), p1.lerp(grips['Left'], t))
+                p.z = z; roll = Q(q1 @ V((1, 0, 0)), (1 - go) * -math.tau); turned = (roll @ near(q0, q1, min(1, go * 1.6))).to_matrix(); put('trophy', turned, rests(turned, p))
+            else: t = ease((f - grab) / 10); turned = near(q1, look.to_quaternion(), ease((f - grab - 2) / 26)).to_matrix(); put('trophy', turned, rests(turned, p1.lerp(grips['Left'], t)))
         elif c.get('off'):
             p = grips['Left'].copy(); v = lag.get('tr', (p.copy(), V())); w = v[1] * 0.82 + (p - v[0]) * 0.18; lag['tr'] = (p.copy(), w); p.z = max(p.z, 0.31); put('trophy', aim(V((0, 0, -1)), V((0, 0, -1)) - w * 2.0) @ look, p)
         else: put('trophy', h.to_matrix(), child(S('Head')) + h @ (head('trophy') - head(S('Head'))))
@@ -301,7 +318,7 @@ def clip(name):
     for s in SIDES:
         F = sorted(f for q, f in asked if q == s)
         if F: best.update({(s, f): k for f, k in zip(F, way([asked[s, f] for f in F], bool(c.get('loop'))))})
-    last.clear(); lag.clear(); plant = None if not c.get('staff') else plant
+    last.clear(); lag.clear(); None
     for again in range(12):
         # Where a joint would go too far the axe gives way, and its neighbours in time with it, so that it stays one sweep.
         says = {}; last.clear(); seeds = {}
@@ -323,7 +340,7 @@ def clip(name):
             if F and (two or s == 'Right'):
                 for f in F: C, D, gap, _ = free[f]; C = C + V(add[f][:3]); D = (D + V(add[f][3:])).normalized(); q = asked[s, f]; asked[s, f] = (s, C + D * (-gap / 2 if s == 'Left' else gap / 2), D, q[3], q[4])
                 best.update({(s, f): k for f, k in zip(F, way([asked[s, f] for f in F], bool(c.get('loop'))))})
-    last.clear(); lag.clear(); plant = None if not c.get('staff') else plant
+    last.clear(); lag.clear(); None
     if grab:    # where his hand will be when it finds the head is where the head comes to rest, on the back of its hair
         g, held = pose(grab, rows[grab], False); p = held['Left']; last.clear(); lag.clear(); thrown = None; q1 = chests[grab] @ Q((0, 0, 1), 0.5) @ Q((1, 0, 0), math.radians(-62)); FIND = (V((p.x, p.y, max(0.16, min(p.z, 0.3)))), q1)
     # How the fists lie and the elbows point, evened out in time.
@@ -336,7 +353,7 @@ def clip(name):
             if c.get('loop'): b[0] = b[-1] = (a[-2] + 2 * a[0] + a[1]) / 4
             b[:, 2:] /= np.linalg.norm(b[:, 2:], axis=1, keepdims=True); a = b
         fixed.update({(s, f): ((0, v[0], v[1]), V(v[2:])) for f, v in zip(F, a)})
-    last.clear(); lag.clear(); plant = None if not c.get('staff') else plant
+    last.clear(); lag.clear(); None
     if c.get('loop'): [pose(f, rows[f], False) for f in range(max(0, len(rows) - 14), len(rows))]; lag = {k: ((v[0] - (flat(rows[-1]['hip']) - flat(rows[0]['hip'])), v[1])) for k, v in lag.items()}
     for f, r in enumerate(rows): pose(f, r, True)
     bad = {k: v for k, v in worst.items() if v[0] > LIMIT[k]}; print(name, len(rows), 'frames; gave', round(gave + max([V(v[:3]).length for v in give.values()] or [0]), 2), 'm and', round(math.degrees(max([V(v[3:]).length for v in give.values()] or [0]))), 'degrees; shaft no nearer than', round(min(near0), 2), 'at', near0.index(min(near0)), 'and nearer than 0.2 in', sum(d < 0.2 for d in near0), '; furthest', worst, 'TOO FAR ' + str(bad) if bad else ''); INFO[name] = dict(frames=len(rows), cut=cut, off=bool(c.get('off')), go=round((rows[-1]['hip'] - rows[0]['hip']).length, 3)); tr = arm.animation_data.nla_tracks.new(); tr.name = name; tr.strips.new(name, 0, act); arm.animation_data.action = None; tr.mute = True
