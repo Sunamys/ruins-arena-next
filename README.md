@@ -39,7 +39,7 @@ The web version is built from `main` by `.github/workflows/pages.yml`. It needs 
 | Melee, tapped in the air | Each class's own air attack. Arthur hurls himself where he looks, straight through people, and tears open everyone in reach of his sword: a deep wound that bleeds and halves healing. Hold it and he hangs in the air, charging, then flies further and hits harder. That is with forward held: with forward and a side he cuts down from overhead that way, and with anything else he sweeps the blade once round himself. Lilith does a flying kick where she looks and springs off whoever she hits, ready to kick again; a kick upward takes her second jump. Magdalene opens two wings of light and glides where she looks, straight through people: enemies are hurt and friends healed. Hold it to fly on, while golden dust falls from her wings. Climbing takes her second jump; without it she only glides down. Landing any of them gives back your dash and second jump. For Lilith, holding still charges a heavy |
 | Ctrl or Z (hold) | Crouch: slower, steadier aim. During a dash: slide. On the way down in a jump: drop fast, also during an air attack |
 | 1, 2, 3 | Abilities. Using any ability or the ultimate restores 12 health and 24 block charge |
-| 4 | Ultimate |
+| 4 | Ultimate (hold it for Magdalene's Final Dawn to keep the ring back until you let go) |
 | R | Reload (Magdalene only). Shots in a slide cost no ammo |
 | F1 (hold) | Read your abilities |
 | Tab | Scores: kills, deaths, damage, healing, and Barrier, the damage your block took |

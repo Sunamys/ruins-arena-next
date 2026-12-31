@@ -1,7 +1,12 @@
 import * as T from 'three';
 import { OPEN } from './sim.ts';
 /** The air over the map: a light breeze that now and then picks up just enough to be heard. Everything that hangs or grows takes it from here: hair, cloaks, grass and the sound of it. Only maps under the open sky have any (`OPEN` in `sim.ts`). It is for looks only and changes no rules. */
-export const AIR = { /** Where it blows and how fast, over the ground. */ x: 0, y: 0, /** 0 for still air, about 0.3 for the usual breeze, 1 for the strongest gust. */ force: 0 };
+export const AIR = { /** How strongly Final Dawn's wind is heard from where the player stands. */ near: 0, /** Where it blows and how fast, over the ground. */ x: 0, y: 0, /** 0 for still air, about 0.3 for the usual breeze, 1 for the strongest gust. */ force: 0 };
+/** Winds that blow in toward one place from all round, on top of the breeze: Final Dawn's (`dawn.ts`). `k` is how hard, 1 at most. */
+export const DRAWS: { x: number; y: number; k: number }[] = [], /** How far off such a wind is felt. */ REACH = 440;
+/** The air at one place, as whoever stands there feels it. */
+export const HERE = { x: 0, y: 0, force: 0 };
+export function feel(x: number, y: number) { HERE.x = AIR.x; HERE.y = AIR.y; HERE.force = AIR.force; for (const w of DRAWS) { const dx = w.x - x, dy = w.y - y, d = Math.hypot(dx, dy) || 1, k = w.k * soft((REACH - d) / (REACH - 60)) * soft(d / 45); HERE.x += dx / d * k * 260; HERE.y += dy / d * k * 260; HERE.force = Math.max(HERE.force, k); } }
 const EVERY = 23, chance = (n: number) => { const q = Math.sin(n * 127.1 + 311.7) * 43758.5453; return q - Math.floor(q); }, soft = (q: number) => { const k = Math.max(0, Math.min(1, q)); return k * k * (3 - 2 * k); };
 /** How hard it blows at a time, in seconds. A gust comes about every 23 seconds, swells in two and dies away in four. */
 export function breeze(t: number): number {
