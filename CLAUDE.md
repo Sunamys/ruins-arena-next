@@ -211,6 +211,14 @@ The owner is thinking of moving to a game engine and said yes to a small test in
 - The mouse: `capture` in `src/main.ts` asks for raw movement and tries again when a browser refuses, the edges of the window turn the view only where the mouse can never be caught, and one huge step out of nowhere is ignored. The owner had trouble with it in a window.
 - No roguelikes. Ignore match length, timeouts and ties for now.
 
+## Which model does what
+
+**RULE: use Sonnet where it is enough** (the owner, 31 December 2026, to use less of their Claude allowance):
+- **Hand long, clear jobs to a helper on Sonnet** (the Agent tool with `model: "sonnet"`): the full set of checks, taking and sorting many pictures, the same change in many places, long updates of notes. Tell it everything it needs, since it does not know the conversation, and check its result before reporting it.
+- **Do not hand over very small changes:** explaining and checking them costs more than doing them. Nor anything that spends credits.
+- **Say so before starting when a whole request would suit Sonnet** (a number, a color, a text, a volume, upkeep), in one sentence, so that the owner can switch in the model picker or start a new session. Claude cannot switch the model of a conversation itself. Say it once in a session, and do not hold up the work for it.
+- **Keep on Opus:** rules of the fight, online play, animation, big effects and new art, bots and balance, the camera, Godot, design talk, and bugs nobody can explain.
+
 ## After every change
 
 **RULE: test by the size of the change** (the owner, 30 December 2026, to use less of their Claude allowance):
