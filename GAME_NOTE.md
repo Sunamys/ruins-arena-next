@@ -301,7 +301,7 @@ Claude checks this section whenever we discuss lore or design a character. These
 - Maybe: Mary is a Wheelwright who opposes the others, or the real one, meant to spread love, whose idea was usurped
 - The true Wheelwrights are people, like Mary, who serve the angels. They are shown through biblically accurate angels: wheels within wheels full of eyes, many wings, several faces
 - Elves were among the true Wheelwrights, and Lilith knows it. Probably that is why they are so rare: the usurpers made the world stop believing in them
-- Mary and Lilith are remnants of the true original mission to spread love. Arthur could be a new, up and coming, larger than life figure that they have hope for
+- Mary and Lilith are remnants of the true original mission to spread love. Arthur could be a new, up and coming, larger than life figure that they have hope for. He doesn’t know it
 - The Grail may be a placeholder for now, so the story should not depend on it
 
 ### A new name for the game
