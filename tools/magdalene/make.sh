@@ -1,5 +1,5 @@
 #!/bin/bash
-# Packs Magdalene, her hands and her staff from `parts` into src/oracle.ts, and lays the net of her cloak in src/cloth.ts.
+# Packs Mary, her hands and her staff from `parts` into src/oracle.ts, and lays the net of her cloak in src/cloth.ts.
 # Needs Python 3.13 with: pip install bpy numpy scipy scikit-image opencv-python-headless pillow (bpy is Blender itself).
 # Run: bash tools/magdalene/make.sh [python]
 # To make the parts anew, download the owner's models from Meshy (tasks in CLAUDE.md) as red.glb, white.glb, blue.glb and staff.glb into a folder M, take an empty folder W and D=tools/magdalene, and run:

@@ -4,7 +4,7 @@ import { picture } from './head';
 import { BONES, CUT, SEWN } from './oracle';
 import { parcel } from './parcel';
 import { painted, toon, washes, weld, type Figure, type Hold } from './world';
-/** Magdalene, whole, as the owner made her on Meshy: a cream robe girt with rope, a red cloak round one shoulder and over her right arm, a little jar at her belt and jet black hair to her knees. Blender stood her on her bones (`tools/magdalene`); here she is only hung on them, and given Shepherd's Light: her pastoral staff, whose crook curls round a crucifix. Both her hands are one hand, turned over for the left. */
+/** Mary, whole, as the owner made her on Meshy: a cream robe girt with rope, a red cloak round one shoulder and over her right arm, a little jar at her belt and jet black hair to her knees. Blender stood her on her bones (`tools/magdalene`); here she is only hung on them, and given Shepherd's Light: her pastoral staff, whose crook curls round a crucifix. Both her hands are one hand, turned over for the left. */
 const kept = parcel(SEWN, CUT, BONES, ['open', 'shut']);
 /** Where her hair is in the painting: right of this. */ const RAVEN = 0.87;
 function holds(b: Bones) {
@@ -12,7 +12,7 @@ function holds(b: Bones) {
   const each = kept.holds(of), cape = new Set(b.cape), uv = kept.piece('body').attributes.uv!; if (!stiff.hair) return each;
   /* On phones her hair does not swing with the cloak it lies on. */ return (i: number): Hold => uv.getX(i) < RAVEN ? each(i) : each(i).map(([o, w]) => [cape.has(o) ? b.chest : o, w]);
 }
-/** She is heavy to put together, so it is done once: after that every Magdalene shares the same shapes, with paints of her own. */
+/** She is heavy to put together, so it is done once: after that every Mary shares the same shapes, with paints of her own. */
 let made: { g: T.BufferGeometry; m: number }[] | null = null;
 
 export function buildMagdalene(team: 0 | 1): Figure {

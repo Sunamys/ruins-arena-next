@@ -4,7 +4,7 @@ Arthur's held slash, which the owner likes and kept when all his other movements
 broadr   the charged blow, level, from a long tail guard at his right, swung like a greatsword from the hips
 broadl   the same from his left
 
-Magdalene, with the staff: jogo do pau, from northern Portugal (names after https://jogodopau.wiki/index.php?title=Pancadas)
+Mary, with the staff: jogo do pau, from northern Portugal (names after https://jogodopau.wiki/index.php?title=Pancadas)
 round    redonda, level with the ground, from her right
 back     redonda from her left
 thrust   estocada avancada, a thrust on which the back foot passes to the front

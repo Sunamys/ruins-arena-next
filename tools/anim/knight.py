@@ -19,7 +19,7 @@ def along(keys, f, i=None):
 
 class Knight(Rig):
     def __init__(self, bones_json, name, length, staff=False):
-        # Magdalene's staff: her left fist is a forearm's length further along it, toward the crook, and the game's own bone for it points along it
+        # Mary's staff: her left fist is a forearm's length further along it, toward the crook, and the game's own bone for it points along it
         self.apart = lambda f: -14 if staff else APART; self.bone = Matrix.Rotation(math.pi / 2, 3, 'Z') if staff else BONE
         d = json.load(open(bones_json)); turned = Matrix(((0, 1, 0, 0), (-1, 0, 0, -PALM), (0, 0, 1, 0), (0, 0, 0, 1)))      # the blade runs along the hole of the fist
         d['grip'] = [v for r in turned for v in r]; own = bones_json + '.orc'; json.dump(d, open(own, 'w')); super().__init__(own, name, length); os.remove(own)

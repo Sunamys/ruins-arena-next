@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { wet } from './wet';
 
-/** What Magdalene's Lance of light does to whoever it goes through. Both kinds are made along +X, the way the light goes, and in real units.
+/** What Mary's Lance of light does to whoever it goes through. Both kinds are made along +X, the way the light goes, and in real units.
  * An enemy is run through: a ragged star where it enters, and out of their back a spray of splinters of light with a broken ring behind it.
  * A friend is let through: a small quiet cousin of Final Dawn. A window of its glass opens before them with two wheels turning one inside the other, and a thin faint ring runs out from it, which sheds a flake or two (`view.ts`). No splinters, so nobody takes one for the other. */
 export interface Pierce { g: T.Group; /** `t` in seconds since the light reached them. False when it is over. */ draw(t: number): boolean; drop(): void }

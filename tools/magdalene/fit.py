@@ -1,4 +1,4 @@
-"""Stands Magdalene straight on the game's bones: python fit.py folder scripts"""
+"""Stands Mary straight on the game's bones: python fit.py folder scripts"""
 import sys,numpy as np,cv2; sys.path.insert(0,sys.argv[2]); from lib import *; from scipy.sparse import coo_matrix,diags; from scipy.sparse.linalg import cg; from scipy.spatial import cKDTree
 D=sys.argv[1]; t=np.load(D+'/thin.npz'); p=np.load(D+'/p0.npz'); V0,F,L=t['V'].astype(float),t['F'],p['L']; nv=len(V0)
 SC,UP=53.6,7.; fade=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))

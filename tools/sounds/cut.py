@@ -44,7 +44,7 @@ def without(x, *hz):
 def voice(x, k, long):
     """Sung k times as high for `long` seconds, by the same singers: the shape of the mouth stays."""
     r = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-i', '-', '-af', f'rubberband=pitch={k:.5f}:tempo={len(x) / SR / long:.5f}:formant=preserved:transients=smooth', '-f', 'f32le', '-ac', '2', '-'], input=x.astype(np.float32).tobytes(), capture_output=True, check=True); return np.frombuffer(r.stdout, np.float32).reshape(-1, 2).astype(float)
-# Magdalene's heal shots: chords of one hummed note, and a harp whose strum was C minor, so that its C goes and the third left over is moved to where it belongs.
+# Mary's heal shots: chords of one hummed note, and a harp whose strum was C minor, so that its C goes and the third left over is moved to where it belongs.
 one = without(bit('hum', .75, 2.3, .08, .15), (276, 13, 4)); third = without(bit('string', .16, 1.7, .003, .7), (261.8, 9, 5), (196, 7, 1)); HZ = lambda n: 261.63 * 2 ** (n / 12)
 def choir(notes, long, rise=.14, fall=.6):
     y = np.zeros((1, 2))
@@ -111,7 +111,7 @@ TAKES = {
   'glass': (.4, [note('glass', 2514, 1.1, .095)]), 'silver': (.34, [note('silver', 2098, 1.1)]), 'iron': (.34, [note('iron', 2086, 1)]), 'more': (.3, [end(tune(harp, UP[k] * 523.25 / 521.5), 1.3) for k in range(4)]),
   'flesh': (.37, [hit('flesh', t, .004, .3, fall=.6) for t in (.76, 2.6, 4.31)]), 'smack': (.52, [hit('smack', t, .003, .46, fall=.5) for t in (.55, 2.58)]),
   'slash': (.42, [bit('slash', a, a + .42, .05, .5) for a in (1.78, 2.32, 2.85, 3.5)]), 
-  # Magdalene's shot is hardly there: a breath of light (`beam`), and a glass note with no knock to it (`lumen`, on A5), which `src/audio.ts` plays along the game's theme.
+  # Mary's shot is hardly there: a breath of light (`beam`), and a glass note with no knock to it (`lumen`, on A5), which `src/audio.ts` plays along the game's theme.
   'beam': (.1, [thin(bit('breath', a, a + .42, .008, .85), 900) for a in (.1, .16, .22)]), 'lumen': (.1, [end(tune(bit('glass', .1, 1.9, .03, .05), 880 / 2514), 1.1, .92)]),
   'star': (.24, [end(tune(bit('star', 0, 1.6, .001, .1), k), .45) for k in UP]), 'swish': (.22, [bit('swish', t - .1, t + .14, .03, .5) for t in (.64, 2.4, 4.38, 5.16)]),
   'wind': (.21, [bit('wind', .95, 1.95, .45, .45)]), 'gale': (.56, [bit('gale', .93, 1.75, .03, .5), bit('gale', 1.92, 2.9, .03, .6)]),

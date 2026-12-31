@@ -1,4 +1,4 @@
-"""What Blender shapes on Magdalene: stretched places relaxed, feet closed into one clean piece."""
+"""What Blender shapes on Mary: stretched places relaxed, feet closed into one clean piece."""
 import bpy,numpy as np
 def _new(V,F):
     bpy.ops.wm.read_factory_settings(use_empty=True); m=bpy.data.meshes.new('m'); m.from_pydata(np.asarray(V).tolist(),[],np.asarray(F).tolist()); o=bpy.data.objects.new('m',m); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.objects.active=o; o.select_set(True); return o
