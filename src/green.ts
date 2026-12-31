@@ -14,12 +14,12 @@ export const FOE = { fps: 24, tall: 116, girth: 30, hp: 5000, more: 0.72, /** Th
 /** One blow: when it is dangerous (frames), when his feet and aim are settled, where the axe is as it lands (radians to his right), damage, what it takes off a block on top, how it throws, how fast it is played, how far he steps into it, and from which frame he may go on. */
 interface Cut { from: number; to: number; set: number; to2?: number; aim: number; dmg: number; crush: number; push: number; up: number; pace: number; go: number; done: number; name: string }
 export const CUTS_OF: Partial<Record<Deed, Cut>> = {
-  sweep: { name: 'Tour de bras', from: 15, to: 21, set: 13, aim: 0, dmg: 88, crush: 0, push: 330, up: 14, pace: 1, go: 42, done: 58 },
-  back: { name: 'Tour de bras', from: 14, to: 24, set: 12, aim: 0, dmg: 80, crush: 0, push: 330, up: 14, pace: 1, go: 30, done: 34 },
-  spin: { name: 'The great wheel', from: 46, to: 62, set: 40, aim: 0, dmg: 118, crush: 40, push: 460, up: 24, pace: 1.15, go: 30, done: 74 },
+  sweep: { name: 'Tour de bras', from: 15, to: 21, set: 13, aim: 0, dmg: 70, crush: 0, push: 330, up: 14, pace: 1, go: 42, done: 58 },
+  back: { name: 'Tour de bras', from: 14, to: 24, set: 12, aim: 0, dmg: 62, crush: 0, push: 330, up: 14, pace: 1, go: 30, done: 34 },
+  spin: { name: 'The great wheel', from: 46, to: 62, set: 40, aim: 0, dmg: 98, crush: 40, push: 460, up: 24, pace: 1.15, go: 30, done: 74 },
   chop: { name: 'The cleave', from: 50, to: 57, set: 46, aim: -0.68, dmg: 140, crush: 110, push: 120, up: 0, pace: 1.2, go: 34, done: 76 },
   doom: { name: 'The blow he owes', from: 96, to: 103, set: 92, aim: 1.05, dmg: 330, crush: 1e4, push: 300, up: 0, pace: 1, go: 0, done: 140 },
-  sweep1: { name: 'Tour de bras', from: 15, to: 22, set: 13, aim: 0, dmg: 88, crush: 0, push: 330, up: 14, pace: 1.12, go: 48, done: 50 },
+  sweep1: { name: 'Tour de bras', from: 15, to: 22, set: 13, aim: 0, dmg: 66, crush: 0, push: 330, up: 14, pace: 1.12, go: 48, done: 50 },
   chop1: { name: 'The cleave', from: 50, to: 57, set: 46, aim: -0.42, dmg: 130, crush: 110, push: 120, up: 0, pace: 1.35, go: 36, done: 70 },
 };
 /** The crack that runs along the ground from where a chop lands, further once his head is off, or his great blow when it was dodged: it is jumped over. */
@@ -30,8 +30,8 @@ const FLINCH = 46, dist = (a: { x: number; y: number }, b: { x: number; y: numbe
 export const freshFoe = (men: number): Foe => ({ men, act: 'wake', t: 0, at: -1, hit: 0, poise: 0, off: false, wait: 0, rest: 2, owes: 3, mx: 0, my: 0, still: true, dir: 0 });
 const kept: Record<number, ClassDef> = {}; export const knightDef = (men: number, like: ClassDef): ClassDef => kept[men] ??= { ...like, name: 'The Green Knight', role: '', hp: Math.round(FOE.hp * (1 + FOE.more * (men - 1))), speed: 60 };
 /** Which clip a deed is drawn with, and how fast it is played. */
-export const clipOf = (f: Foe) => f.act === 'wake' ? 'stand' : f.act === 'bow' ? 'doom' : f.act, paceOf = (f: Foe) => CUTS_OF[f.act]?.pace ?? (f.act === 'walk' ? 1.7 : f.act === 'carry' ? 1.45 : f.act === 'charge' ? RUSH.pace : f.act === 'behead' || f.act === 'stagger' ? 1.1 : 1);
-const ROUND = new Set(['stand', 'stand1', 'walk', 'carry', 'charge']);
+export const clipOf = (f: Foe) => f.act === 'wake' ? 'stand' : f.act === 'bow' ? 'doom' : /* With his head in his left hand he does both with the right one alone. */ f.off && (f.act === 'charge' || f.act === 'stagger') ? f.act + '1' : f.act, paceOf = (f: Foe) => CUTS_OF[f.act]?.pace ?? (f.act === 'walk' ? 1.7 : f.act === 'carry' ? 1.45 : f.act === 'charge' ? RUSH.pace : f.act === 'behead' || f.act === 'stagger' ? 1.1 : 1);
+const ROUND = new Set(['stand', 'stand1', 'walk', 'carry', 'charge', 'charge1']);
 /** The frame of the clip that belongs to this moment, with its fraction. */
 export function frameOf(f: Foe, t = f.t): number { const n = WAYS_OF[clipOf(f)]!.n - 1, q = t * FOE.fps * (f.act === 'bow' ? 0.12 : paceOf(f)) + (f.act === 'bow' ? 108 : f.act === 'behead' ? 10 : 0); return ROUND.has(clipOf(f)) ? q % n : Math.min(n, q); }
 /** Where his hips are in the clip: ahead and to his right. Rounds go on from where they left off. */
@@ -78,12 +78,12 @@ export function stepFoe(m: Match, u: Unit) {
     if (q >= cut.from && q0 < cut.to) for (const k of [0.5, 1]) { const at = axeOf(u, q0 + (q - q0) * k); if (at) reap(m, u, f, cut, at, foes); }
     if ((f.act === 'chop' || f.act === 'chop1' || f.act === 'doom') && pass(cut.from + 5)) { const at = axeOf(u); if (at) say(f.act === 'doom' ? 'doom' : 'earth', at[1]![0], at[1]![1]); }
     const run = crackOf(f); if (run) { const c = Math.cos(f.dir), n = Math.sin(f.dir), last = run - CRACK.speed * DT; for (const o of foes) { const x = o.x - u.x, y = o.y - u.y, along = x * c + y * n, side = Math.abs(y * c - x * n); if (f.hit & 1 << o.id || o.safe > 0 || along < last - R || along > run + R || side > CRACK.wide + R || o.z > CRACK.high) continue; f.hit |= 1 << o.id; const dmg = f.act === 'doom' ? CRACK.great : CRACK.dmg; if (m.stops(o, u, dmg, 'stone', false, { x: o.x - c * 60, y: o.y - n * 60 }, f.act === 'doom' ? 120 : 0)) continue; m.hurt(o, u.id, dmg, false); if (o.alive) m.launch(o, f.dir, 160, 46); } }
-    if (f.act === 'sweep' && q >= 31 && f.hit >= 0 && v && far < 190 && Math.abs(off) < 1.5 && f.wait <= 0 && f.rest !== -1) { /* Often the axe comes straight back. */ f.wait = 0.4; if (m.rnd() < 0.62) { begin(u, 'back'); return; } }
+    if (f.act === 'sweep' && q >= 31 && q < 35 && f.hit >= 0 && v && far < 190 && Math.abs(off) < 1.5 && f.wait <= 0 && f.rest !== -1) { /* Often the axe comes straight back. */ f.wait = 0.4; if (m.rnd() < 0.8) { begin(u, 'back'); return; } }
     if (f.act === 'doom' && f.still && q >= 107) { begin(u, 'bow'); say('bow'); return; }
     if (q >= cut.done) { if (f.act === 'doom') f.owes = FOE.again; begin(u, rest); f.wait = (f.off ? 0.25 : 0.5) + m.rnd() * 0.45; return; }
   } else if (f.act === 'wake') { if (f.t >= FOE.wake) { begin(u, 'stand'); f.wait = 0.3; } else face(to, 1.2); }
   else if (f.act === 'bow') { if (f.t >= FOE.bow) { f.owes = FOE.again; begin(u, rest); f.wait = 0.5; } }
-  else if (f.act === 'stagger') { if (pass(26)) say('knees'); if (q >= 94) { begin(u, rest); f.wait = 0.2; } }
+  else if (f.act === 'stagger') { if (pass(34)) say('knees'); if (q >= 91) { begin(u, rest); f.wait = 0.2; } }
   else if (f.act === 'behead') { if (pass(24)) { f.off = true; say('head'); } if (q >= 148) { begin(u, 'stand1'); f.wait = 0.4; f.rest = 1; } }
   else if (f.act === 'death') { if (pass(60)) say('knees'); if (f.t >= 5.4 && !m.over) { m.score[0] = Math.max(m.score[0]!, m.goal); u.alive = false; } }
   else if (f.act === 'charge') {
