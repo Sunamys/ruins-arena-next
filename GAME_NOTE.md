@@ -4,6 +4,47 @@
 
 A third-person 5v5 PvP arena game for the browser, planned for Steam as well. Currently a prototype, played against bots or online with friends. The idea: combine Deadlock and Smash Bros.
 
+## Contents
+
+- [Links](#links)
+- [What the game is](#what-the-game-is)
+  - [The match](#the-match)
+  - [The classes](#the-classes)
+  - [Melee](#melee)
+  - [Blocking](#blocking)
+  - [Counters, critical hits and being helpless](#counters-critical-hits-and-being-helpless)
+  - [Movement](#movement)
+  - [The map](#the-map)
+  - [Looks](#looks)
+  - [Hits and effects](#hits-and-effects)
+  - [Sound](#sound)
+  - [Music](#music)
+  - [Playing](#playing)
+  - [The Green Knight](#the-green-knight)
+- [Design preferences](#design-preferences)
+  - [Style](#style)
+  - [Movement and animation](#movement-and-animation)
+  - [Height and maps](#height-and-maps)
+  - [Arthur’s design](#arthurs-design)
+  - [Lilith’s design](#liliths-design)
+  - [Mary’s design](#marys-design)
+  - [Where ideas come from](#where-ideas-come-from)
+  - [Rules for the game and the work](#rules-for-the-game-and-the-work)
+  - [Holy light and flakes](#holy-light-and-flakes)
+  - [Weapon styles](#weapon-styles)
+- [Lore](#lore)
+- [Working on it](#working-on-it)
+  - [Still open](#still-open)
+- [Historical references](#historical-references)
+  - [Arthur](#arthur)
+  - [Lilith](#lilith)
+  - [Mary](#mary)
+  - [The world](#the-world)
+  - [The Green Knight](#the-green-knight-1)
+  - [From the Bible](#from-the-bible)
+  - [To do: Lilith without the nature look](#to-do-lilith-without-the-nature-look)
+- [Not built yet](#not-built-yet)
+
 ## Links
 
 There are two copies. Large changes are tried in the next version, which this note describes. The main game changes only when I ask for it.
@@ -54,7 +95,7 @@ Two teams of five chase the Holy Grail around Stonehenge. Deadlock gives the cam
 - His sword makes people bleed, and the bleeding stacks
 - Any ability restores 12 health and 24 block charge. No hit interrupts an ability; only being held helpless does
 
-### Melee and blocking
+### Melee
 
 - Tap melee for a quick blow, up to three in a row (four for Lilith, lighter and quicker). Arthur’s three straight ahead are a wide rising cut from each side and a slow, hard one straight down, each on a step forward; his three on the spot leave him where he stands. Hold it for a smash attack: up to a second longer makes it go further, hit harder and take longer to recover from, and fully charged it can be held back 2 seconds more. It launches people off the ground
 - The smash has no auto aim. A full charge costs a block double, and knocks people out of the air. Arthur’s charged blows do that at any charge, and leave them prone for half a second or more. They are slower and harder than the others’, and light blows do not stop them
@@ -63,18 +104,24 @@ Two teams of five chase the Holy Grail around Stonehenge. Deadlock gives the cam
 - Landing an air attack gives back the dash and the second jump. Bouncing off a block knocks you down for half a second
 - Arthur’s air attack with no direction is the gale cut: a quick level cut that throws a blade of wind far ahead, for keeping people at a distance. With Excalibur drawn it is golden, much wider and stronger. It took the place of a turn all round him
 - Air attacks leave momentum alone, as in Smash Bros. Ultimate: you steer and fall as without them. Landing in the middle of one costs a moment, and out of a short hop they do 15% less. Pendragon and Seraph are the exceptions, since they carry you themselves
+- Arthur’s stance, after the longsword of Dark Souls 3: crouching lowers his sword. A tap then cuts up under a block, and held melee throws people up
+
+### Blocking
+
 - The block absorbs 300 damage, shrinks and cracks as it wears down, and heals its holder for what it takes. It runs out in 5.6 seconds and refills in 10.4 while lowered. It goes up at once, stays up for 3 frames at least and takes 11 to come down, in which you can jump but not attack, as in Smash Bros. Ultimate
 - You cannot walk, steer or turn while it is up, but you can jump and dash. Under the Round Table Arthur moves and turns as normal. Dash at a teammate with it held and the dash bends to them and stops with them inside it
 - Barriers collide: blocking a heavy blow drives you and the attacker apart, harder in the air, and you slide along the ground for as long as you hold the block. You are heavy, so you fly less far than they do and fall faster. A sliding block bounces off stones and other blocks and throws enemies aside, without damage. Perfect blocks and the Round Table stay put, and nothing moves the Green Knight
 - It takes all the damage for a teammate standing inside it. The back is open: whatever comes from behind gets in. Only Arthur’s Round Table is closed all round
 - It stops melee, abilities, arrows and wind completely, and nothing flies back. Double-edged Faith goes through it, Venom shot and Dark Night go through and drop it for a second, the last bolt of Starfall breaks it unless it is perfect, and Final Dawn burns through it unless it is perfect
+- Perfect block: raise the block or let go of it just as the hit lands (within 5 frames of either), after Smash Bros. It costs no charge and frees your hands at once. It sends Mary’s beam on wherever you look, as if it were yours. Time stops for 11 frames for you and 14 for whoever struck by hand. For Arthur it also lasts until he has called the Round Table and can raise it
+- Cooldown: 1 second after letting go before it can be raised again. A perfect block resets it, even if you keep holding. Calling the Round Table and matches without cooldowns skip it
+
+### Counters, critical hits and being helpless
+
 - A broken block stuns its holder for 3 seconds, and they take 50% more damage
 - Guard counter, after Elden Ring: melee within half a second of blocking a blow by hand. Each class has its own, and it wears down blocks
 - **Three ways to be helpless.** Stunned (Moonwheel and knockdowns) runs its time. Asleep (Venom shot and Dark Night) ends at any damage but Lilith’s poison. Open to a critical hit is a state of its own, from a broken block, or the Green Knight on his knees
 - Critical hit, after Dark Souls and Elden Ring: melee near someone whose block is broken. It lasts about 1.8 seconds, nobody else can hurt either of the two, and the victim ends up on the ground. Each class has its own
-- Arthur’s stance, after the longsword of Dark Souls 3: crouching lowers his sword. A tap then cuts up under a block, and held melee throws people up
-- Perfect block: raise the block or let go of it just as the hit lands (within 5 frames of either), after Smash Bros. It costs no charge and frees your hands at once. It sends Mary’s beam on wherever you look, as if it were yours. Time stops for 11 frames for you and 14 for whoever struck by hand. For Arthur it also lasts until he has called the Round Table and can raise it
-- Cooldown: 1 second after letting go before it can be raised again. A perfect block resets it, even if you keep holding. Calling the Round Table and matches without cooldowns skip it
 
 ### Movement
 
@@ -95,22 +142,17 @@ Two teams of five chase the Holy Grail around Stonehenge. Deadlock gives the cam
 - A light breeze moves hair and cloaks, and picks up about every 23 seconds
 - The map is always the watercolor one; the brush effect can be turned on and off in the pause menu
 
-### Looks and sound
+### Looks
 
 - The interface is a medieval king’s book, and every icon is stained glass
 - The camera is framed like Deadlock’s: the player stands a little left of the middle, head just under the crosshair’s height, feet near the bottom of the screen
 - Arthur is his new 3D model from Meshy, completely: its own face, hands and sword too. Each piece of his clothing is one solid color, except the painted cloak. He stands as the model does, then plants his sword when left in peace, and the steel glimmers in the sun
 - The cloaks are real cloth, moved by gravity, air, the body, the arms and the ground. When Mary shoots, her staff lies outside her cloak and presses it to her
 - Arthur’s skirt is real cloth too: his legs push it from within, it swings as he moves, and his cloak lies over it. From now on all clothing is to be pushed by the body and never go through it. Clothes that hang from a belt or waist also twirl out from it as the hips turn, on the turns people make anyway. Mary’s robe is cloth now too: all of it from the waist down moves a little, and it only starts to twirl toward the bottom. Lilith wears no skirt, so on her it is the long end of her belt and the two pouches at her left hip that hang loose, swing and fly out as she turns
-- The block sounds like a great painted glass window that weakens: a long deep ring when whole, then a dull one with cracks, then rattling panes, then splintering, until it comes crashing down. A rising three-note chime warns of a heavy melee
-- Colliding barriers have four sounds of their own: a deep boom when a heavy blow drives two people apart, the rim grinding along the ground during the slide, a ringing knock on a stone or another block, and a thump with a rush of air when someone is knocked aside
-- Every sound is from ElevenLabs; the older ones are kept in case any should go back. The prompt of each one is in tools/sounds/prompts.md in the repository
-- Arthur’s great swings, the guard counters, the three critical hits, Mary’s staff and Arthur shrugging off a light blow each have a sound of their own
-- A crack, a deep slam and a growling horn mean that someone is open to a critical hit, the Green Knight included. A heavy strike of steel marks the start of the critical hit itself
-- A very subtle musical theme, six notes from the game’s own song: Mary’s ephemeral shots breathe it a note at a time, and a harp hints at it for the Grail and a win. Not to be overdone
-- Every hit sounds like the weapon that made it, with no notes climbing on top. Arthur’s sword has its own sound on cloth, mail, ivory plate, stone, earth and grass, and grates on metal
-- Final Dawn hums from the press of the button until the ring breaks loose, following the wheels all the way; then comes its sunrise, and the ring itself sings low and quiet like the rim of a great crystal bowl, opening into a major chord if it is a friend’s and a minor one if it is an enemy’s. Mary’s heals are a quiet choir with altar bells
-- When the other ultimates are worked on, each gets a sound that signifies it
+- Numbers over people are illuminated. Damage is always red, except headshots, which are yellow with a crown; healing is always green under a small halo. Charged blows have a sword under them. Healers see what they heal
+
+### Hits and effects
+
 - Whoever is hit gives way from where the blow came, and further for a harder one: hips, chest, then head, on planted feet. It is only seen; it stuns nobody and stops no ability
 - Whoever is hit gets paint thrown on them in the weapon’s colors: silver and moonlight blue for Lilith, gold and rose for Mary, gold leaf for headshots. Every hit effect is about the size of what touched
 - Arthur’s sword looks like a sword really hitting what it hits: cloth, mail, ivory plate, glass, stone or grass, with slight sparks on metal. Anything new he can hit needs an effect of its own
@@ -118,7 +160,21 @@ Two teams of five chase the Holy Grail around Stonehenge. Deadlock gives the cam
 - Final Dawn opens a stained glass rose window on the ground, then a wall of light runs out with the colors of dawn behind it. Grand effects are made of painted particles: gold leaf, petals, feathers and rays
 - All of Mary’s healing looks holy: small halos, pearl and gold light, never green. Only the healing numbers are green
 - Mary’s light bursts out of an enemy’s back in splinters, and opens a stained glass rose round a friend
-- Numbers over people are illuminated. Damage is always red, except headshots, which are yellow with a crown; healing is always green under a small halo. Charged blows have a sword under them. Healers see what they heal
+
+### Sound
+
+- The block sounds like a great painted glass window that weakens: a long deep ring when whole, then a dull one with cracks, then rattling panes, then splintering, until it comes crashing down. A rising three-note chime warns of a heavy melee
+- Colliding barriers have four sounds of their own: a deep boom when a heavy blow drives two people apart, the rim grinding along the ground during the slide, a ringing knock on a stone or another block, and a thump with a rush of air when someone is knocked aside
+- Every sound is from ElevenLabs; the older ones are kept in case any should go back. The prompt of each one is in tools/sounds/prompts.md in the repository
+- Arthur’s great swings, the guard counters, the three critical hits, Mary’s staff and Arthur shrugging off a light blow each have a sound of their own
+- A crack, a deep slam and a growling horn mean that someone is open to a critical hit, the Green Knight included. A heavy strike of steel marks the start of the critical hit itself
+- Every hit sounds like the weapon that made it, with no notes climbing on top. Arthur’s sword has its own sound on cloth, mail, ivory plate, stone, earth and grass, and grates on metal
+- Final Dawn hums from the press of the button until the ring breaks loose, following the wheels all the way; then comes its sunrise, and the ring itself sings low and quiet like the rim of a great crystal bowl, opening into a major chord if it is a friend’s and a minor one if it is an enemy’s. Mary’s heals are a quiet choir with altar bells
+- When the other ultimates are worked on, each gets a sound that signifies it
+
+### Music
+
+- A very subtle musical theme, six notes from the game’s own song: Mary’s ephemeral shots breathe it a note at a time, and a harp hints at it for the Grail and a win. Not to be overdone
 - Mary’s heal shots have their own sound and progression: a hummed choir over a harp that moves through four chords, and a quiet Amen when the friend is whole
 - Stonehenge has a song, made with ElevenLabs: an enchanted waltz with ocarina, harp, celesta, plucked strings, clarinet, a choir and ringing stone. It plays softly under the fight, goes round without a gap, and has its own slider in the pause menu. The Green Chapel has none
 
@@ -146,47 +202,69 @@ A boss for one to five people on one side, first of a tower to climb with friend
 
 ## Design preferences
 
+### Style
+
 - Watercolor art like the first generation of Pokémon; this is the main thing. One consistent watercolor style for everything
 - The brush effect over the whole picture is a favorite: keep it, and make new art and effects look good through it (it is the painterly filter in src/view.ts)
 - Western storybook faces, never anime ones: natural eyes, a real nose and jaw, solid brows
 - The interface looks like an illuminated book made for kings. In a fight it stays small, open and out of the way, with health easy to see and the block’s charge in a bar above it. Bars over people follow Deadlock’s: red for enemies, green for friends, and what was just lost stays a moment in yellow (enemies) or orange red (friends). People your abilities hurt or heal show their face and health beside the crosshair, and the same faces mark kills and assists
 - It should feel like a big studio’s game, not a web page
 - Sound design is one of the most important aspects of the game, if not the most important: it should be immersive and have depth
+- Lilith is the master for proportions: Arthur and Mary are matched to her where they are off
+
+### Movement and animation
+
 - Weighty, intentional movement
 - Subtle, grounded animation: show direction through legs, hips and whole-body movement, not cartoonish or exaggerated leaning
 - New animations are made in Blender, not written in code. The code still handles aim, footing, hands on the weapon and cloth
-- Lilith’s melee on the ground is her sword, animated in Blender: she draws it from her right hip with the first cut, then a rising cut and a long thrust. Held, it is one great cut from over the shoulder. She sheathes it when left in peace. Her blows leave her where she stands, and a crescent of moonlight carries them past the sword.
-- Lilith is her new 3D model in the game: ivory and gold plate, light hose, a sword at her right hip, and one long braid. She keeps her own proportions and stands as in the picture. Her free hand rests on her thigh.
-- Lilith’s bow is a 3D model from my own Midjourney picture, made on Meshy: a compact recurve, three quarters of her height, whose limbs bend as she draws, with pale limbs, the phases of the moon in gold and a silver moon over the grip
-- Lilith’s look is lunar. Her block is a night sky with a gold crescent, a star and a belt of silver moons that wane as it wears down; silver crescents circle her charged blow; her hits are silver and moonlight blue
-- Arthur’s Round Table has no weak spot in the back, for him or for friends inside
-- Mary is her new 3D model in the game: a cream robe, a red cloak and jet black hair, with a flashy pastoral staff that holds a crucifix. She is a mysterious holy figure who has secretly lived since the time of Jesus, low profile except for her staff, with a deceivingly youthful and bubbly manner. Players are never told outright who she is. Her walk is to be a light skipping when her animations are worked on.
 - Animation blending is the way to animate from now on. Lilith is the first: standing, walking, running and shooting run into one another, and when she shoots going sideways her hips and feet turn side-on. Otherwise her hips turn to where she goes, with short steps, and low ones going back. She walks and runs upright, as in my picture of her from the side, with the bow low and level in her left hand
-- Lilith’s walking and shooting run into each other after Legolas. Her bow glides while her legs work, she steps into her stance one foot at a time when she stops, and for about 3 seconds after a fight she keeps the bow half raised with an arrow on the string
-- On touch screens hair does not swing
-- Lilith is the master for proportions: Arthur and Mary are matched to her where they are off
-- Ask before spending credits, picture edits included: once for every batch of spending, with its whole cost
-- Arthur’s movements that are no ability were made anew on 31 December 2026, as a calm, noble knight like Artoria in Fate/stay night. The held slash is now a sprint: he crouches with the sword trailing low behind him, runs, and cuts at the first one he reaches, over the same distance and with the same damage as before, and the little whirlwinds round him while he charges were removed. The pillar of light from his charged blow with Excalibur’s light now comes out of him, not from beside him. Kept as they were: the overhead blow with Excalibur’s light, and the resting pose
-- Arthur’s body in many of his movements that are no ability comes from Meshy: hips, back, head and steps. The sword and both hands still follow the real sword schools, and no timing or reach changed. Walking, running and the thrust in the air have only a little of it. The held slash and the air cut to a side are made by hand, and the slide, the planted sword and the glowing overhead blow never had it
-- The game is rich in historical references. Each one gets a short summary when it is added: what it is, where and when it comes from, and where it is in the game
-- Jujutsu Kaisen is another source of ideas, for abilities and for effects, but not for Mary, whose ideas come from her own story. Claude suggests them sparingly and waits for a yes
-- The healer is called Mary, so that it is less obvious who she is
-- Every weapon’s moveset is based on a historical style or another real one
-- Arthur moves like a master swordsman, from real sword schools, and his footwork is an integral part of his attacks. For everyone, movement speeds and walking animations must match. At rest he sticks his sword in the ground and leans on it, at ease: that idle stays in the final version of him
-- Everything about Arthur comes from the legend. Mary’s whole kit is about faith and its darker side
-- Arthur’s ability design is perfect: keep it, and measure new abilities against it
-- The Lady of the Lake is visually perfect: keep its look, and hold new effects up to it
 - Dashes should be fairly short and not too fast
+- On touch screens hair does not swing
+
+### Height and maps
+
 - Use height whenever possible, in places and abilities
 - Pillars you can jump between are a favorite; they should feel like a karate movie
 - All the raised places to climb and maneuver on are loved: keep them, and give any new map plenty of height
 - The stone that can be raised and climbed is brilliant: keep it
-- Blocking should let you jump in front of allies to intercept melee, but punish you for ignoring an attacker behind you
 - The breeze blows only on outdoor maps
-- Descriptions in the game are short and basic
-- No roguelikes for now; may reconsider later
+
+### Arthur’s design
+
+- Arthur’s ability design is perfect: keep it, and measure new abilities against it
+- Arthur moves like a master swordsman, from real sword schools, and his footwork is an integral part of his attacks. For everyone, movement speeds and walking animations must match. At rest he sticks his sword in the ground and leans on it, at ease: that idle stays in the final version of him
+- Arthur’s movements that are no ability were made anew on 31 December 2026, as a calm, noble knight like Artoria in Fate/stay night. The held slash is now a sprint: he crouches with the sword trailing low behind him, runs, and cuts at the first one he reaches, over the same distance and with the same damage as before, and the little whirlwinds round him while he charges were removed. The pillar of light from his charged blow with Excalibur’s light now comes out of him, not from beside him. Kept as they were: the overhead blow with Excalibur’s light, and the resting pose
+- Arthur’s body in many of his movements that are no ability comes from Meshy: hips, back, head and steps. The sword and both hands still follow the real sword schools, and no timing or reach changed. Walking, running and the thrust in the air have only a little of it. The held slash and the air cut to a side are made by hand, and the slide, the planted sword and the glowing overhead blow never had it
+- Arthur’s Round Table has no weak spot in the back, for him or for friends inside
+- The Lady of the Lake is visually perfect: keep its look, and hold new effects up to it
+
+### Lilith’s design
+
+- Lilith’s melee on the ground is her sword, animated in Blender: she draws it from her right hip with the first cut, then a rising cut and a long thrust. Held, it is one great cut from over the shoulder. She sheathes it when left in peace. Her blows leave her where she stands, and a crescent of moonlight carries them past the sword.
+- Lilith is her new 3D model in the game: ivory and gold plate, light hose, a sword at her right hip, and one long braid. She keeps her own proportions and stands as in the picture. Her free hand rests on her thigh.
+- Lilith’s bow is a 3D model from my own Midjourney picture, made on Meshy: a compact recurve, three quarters of her height, whose limbs bend as she draws, with pale limbs, the phases of the moon in gold and a silver moon over the grip
+- Lilith’s look is lunar. Her block is a night sky with a gold crescent, a star and a belt of silver moons that wane as it wears down; silver crescents circle her charged blow; her hits are silver and moonlight blue
+- Lilith’s walking and shooting run into each other after Legolas. Her bow glides while her legs work, she steps into her stance one foot at a time when she stops, and for about 3 seconds after a fight she keeps the bow half raised with an arrow on the string
+
+### Mary’s design
+
+- Mary is her new 3D model in the game: a cream robe, a red cloak and jet black hair, with a flashy pastoral staff that holds a crucifix. She is a mysterious holy figure who has secretly lived since the time of Jesus, low profile except for her staff, with a deceivingly youthful and bubbly manner. Players are never told outright who she is. Her walk is to be a light skipping when her animations are worked on.
+- The healer is called Mary, so that it is less obvious who she is
+
+### Where ideas come from
+
 - Everything taken from Smash Bros. follows Ultimate, not Melee, except the wavedash, which follows Melee and should be worth using
 - Dark Souls 3 and Elden Ring are favorites too. Bring their mechanics in whenever they fit, above all the weapon movesets, as suggestions to approve first
+- Jujutsu Kaisen is another source of ideas, for abilities and for effects, but not for Mary, whose ideas come from her own story. Claude suggests them sparingly and waits for a yes
+- The game is rich in historical references. Each one gets a short summary when it is added: what it is, where and when it comes from, and where it is in the game
+- Every weapon’s moveset is based on a historical style or another real one
+
+### Rules for the game and the work
+
+- Blocking should let you jump in front of allies to intercept melee, but punish you for ignoring an attacker behind you
+- Descriptions in the game are short and basic
+- No roguelikes for now; may reconsider later
+- Ask before spending credits, picture edits included: once for every batch of spending, with its whole cost
 
 ### Holy light and flakes
 
@@ -207,6 +285,15 @@ A boss for one to five people on one side, first of a tower to climb with friend
 | Mary’s staff | [Jogo do pau](https://en.wikipedia.org/wiki/Jogo_do_pau), the staff fighting of Portuguese shepherds, with thrusts from [English quarterstaff](https://en.wikipedia.org/wiki/Quarterstaff) | In use for her blows; the whirl and her walk are still to do |
 | Lilith’s bow | [Arab speed archery](https://en.wikipedia.org/wiki/Arab_archery): a thumb draw, with spare arrows held in the drawing hand | In use |
 | Lilith’s flying kick and leg sweep | The kick is her first one again, from no real style. The sweep is the back sweep of Chinese long fist | In use |
+
+## Lore
+
+Claude checks this section whenever we discuss lore or design a character. These are ideas so far, not final.
+
+- The lore is told in the style of Dark Souls 3
+- Some things are exceptions and more in your face, such as King Arthur
+- Elves are exceedingly rare to see, as in Frieren
+- Everything about Arthur comes from the legend. Mary’s whole kit is about faith and its darker side
 
 ## Working on it
 

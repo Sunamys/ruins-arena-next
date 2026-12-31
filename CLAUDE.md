@@ -17,12 +17,13 @@ These notes were split up on 31 December 2026, so that a chat reads only what it
 | `notes/interface.md` | menus, bars, icons, numbers, pointer, mouse, touch, gamepad |
 | `notes/sound.md` | any sound or music |
 | `notes/making.md` | **before spending any credit** on Meshy or ElevenLabs, and for pictures |
+| `notes/lore.md` | **any talk of lore or story, and before designing any character**, boss or enemy (the owner's rule) |
 | `notes/tower.md` | the tower, the Green Knight, anything PvE, the films Excalibur and The Green Knight |
 | `notes/godot.md` | Godot, or anything that would have to be built again there |
 | `notes/assets.md` | where every model, picture, sound and font comes from: **add to it with anything new** |
 | `notes/code.md` | changing code: how it is built, online play, every check script, known gaps |
 
-**Keeping them:** write a new note into the file of its topic and change or remove the note it replaces, in place of adding another beside it. **Keep mainly what the owner likes** (their wish, 31 December 2026): when they turn something down, delete its note, and leave a few words of "no such thing" only where a later chat could easily bring it back. This file stays short: only what every chat needs. `test/notes.test.ts` checks its length and that every file is in the table.
+**Keeping them:** write a new note into the file of its topic and change or remove the note it replaces, in place of adding another beside it. **Keep mainly what the owner likes** (their wish, 31 December 2026): when they turn something down, delete its note, and leave a few words of "no such thing" only where a later chat could easily bring it back. This file stays short: only what every chat needs. The game note is split into sections too, with an index at its top made from its headings (the owner's wish): put every new line under the heading it belongs to, or give it a new one. `test/notes.test.ts` checks its length and that every file is in the table.
 
 ## This is a separate copy
 
