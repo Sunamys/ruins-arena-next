@@ -194,7 +194,7 @@ export const BLEED = { time: 4, light: 0.015 * HARM, heavy: 0.03 * HARM, full: 0
 /** The Orc's Charge: he runs through everyone in his way, each once, and flings them ahead of him at `push` for `time` seconds, or until they land if they are off the ground. Hitting a wall faster than `hard`, or landing, knocks them down for `down` seconds. Otherwise they only lose their footing.  */
 export const RAM = { speed: 860, dmg: 28 * HARM, push: 900, drag: 1000, time: 0.5, hard: 240, down: 1 };
 /** Final Dawn, the Human's ultimate. `high` is where the ring settles above the ground, `thick` how far above and below itself it touches enemies (friends within `reach`), `fall` the most it sinks a second and `ease` how long it takes to get there. Only a perfect block stops it, or a raised Round Table, which pays `toll` for it. An ordinary block catches it for a moment: the light burns `burn` a second off its charge, evenly, so that a full one lasts 0.42 s, and whoever is still behind it when it breaks, or lets go of it, dies. A jump gets them out (`seared`). For `form` seconds it only takes shape round her, at `from`, and touches nobody. */
-export const DAWN = { form: 0.6, from: 45, speed: 240, high: 32, thick: 4, reach: 120, fall: 55, ease: 1.6, wide: 0, toll: 200, burn: 720, /** Cast in the air it forms up there, and with `last` seconds of that to go it drops to whatever is beneath, where it breaks loose: how fast at first, how much faster each second, and at most. */ drop: { last: 0.0675, from: 300, more: 4200, most: 1600 }, /** Those near it are drawn toward it: how near, and how fast on the ground and in the air, where it also adds to their fall. */ pull: { near: 280, ground: 38, air: 120, down: 120 } };
+export const DAWN = { /** What is left of her speed after each step while it holds her up in the air. */ hush: 0.8, form: 0.6, /** As long as the key is held it stays at this many seconds before it breaks loose, the wheels whole round the black hole, and goes where she goes. */ hold: 0.6 - 8 / 60, from: 45, speed: 240, high: 32, thick: 4, reach: 120, fall: 55, ease: 1.6, wide: 0, toll: 200, burn: 720, /** Cast in the air it forms up there, and with `last` seconds of that to go it drops to whatever is beneath, where it breaks loose: how fast at first, how much faster each second, and at most. */ drop: { last: 0.0675, from: 300, more: 4200, most: 1600 }, /** Those near it are drawn toward it: how near, and how fast on the ground and in the air, where it also adds to their fall. */ pull: { near: 280, ground: 38, air: 120, down: 120 } };
 
 /** How a blade of wind off Arthur's sword lies as it flies (0 is level, above 0 its right end is higher), and half its length. In order: falling from his right, falling from his left, level, upright, and the two great ones of a charged blow, upright and level. */
 export const CUTS = [{ tilt: 0.75, len: 34 }, { tilt: -0.75, len: 34 }, { tilt: 0, len: 42 }, { tilt: Math.PI / 2, len: 48 }, { tilt: Math.PI / 2, len: 62 }, { tilt: 0, len: 62 }];
@@ -396,6 +396,8 @@ const inside = (s: Stone, x: number, y: number, m = 0) => { const c = Math.cos(s
 /** Height of what is underfoot, given how high you are now. Reaching the lip of a ledge is enough to step onto it. */
 export function floorAt(x: number, y: number, z: number) { let f = 0; for (const s of STONES) if (!s.capped && s.top > f && z >= s.top - LEDGE && inside(s, x, y, 10)) f = s.top; return f; }
 /** The underside of a lintel, for anyone below it. */
+/** Final Dawn is at the moment where a held key keeps it. */
+export const brims = (f: Field) => f.kind === 'dawn' && Math.abs(f.arm - DAWN.hold) < DT / 2;
 /** Final Dawn has formed in the air and is dropping to the ground. */
 export const aloft = (f: Field) => f.kind === 'dawn' && f.arm > 0 && f.arm <= DAWN.drop.last && f.z - DAWN.high > floorAt(f.x, f.y, f.z - DAWN.high) + 0.5;
 export function roofAt(x: number, y: number, z: number) { let r = Infinity; for (const s of STONES) if (s.lo > z && s.lo < r && inside(s, x, y, 10)) r = s.lo; return r; }
@@ -569,7 +571,7 @@ export class Match {
   private shatter(u: Unit) { this.lower(u); u.drop = u.block = 0; u.ultT = 0; u.stam = BLOCK.back; u.stun = u.broken = BLOCK.stun; u.cast = null; u.melee = null; u.hold = 0; u.slide = 0; u.vx *= 0.2; u.vy *= 0.2; u.vz = BLOCK.pop; u.air = true; u.fast = false; this.events.push({ type: 'broken', id: u.id }); /* Whatever broke it, the light behind it gets in. */ if (u.searBy >= 0) this.reap(u); }
 
   private leap(u: Unit, i: Input, free: boolean, edge: (k: keyof Input) => boolean) {
-    const can = free && u.root <= 0 && u.rush <= 0 && (!u.melee || (u.melee.kind === 'heavy' && u.melee.phase === 'wind')) && !lands(u), up = (v: number, again: boolean) => { u.vz = v; u.air = true; u.fast = u.hop = false; u.slide = u.airT = u.ride = u.spring = u.again = 0; this.events.push({ type: 'jump', id: u.id, again }); };
+    const can = free && !this.hovers(u) && u.root <= 0 && u.rush <= 0 && (!u.melee || (u.melee.kind === 'heavy' && u.melee.phase === 'wind')) && !lands(u), up = (v: number, again: boolean) => { u.vz = v; u.air = true; u.fast = u.hop = false; u.slide = u.airT = u.ride = u.spring = u.again = 0; this.events.push({ type: 'jump', id: u.id, again }); };
     if (u.rush > 0 && !u.air && free && edge('jump')) { up(RIDE.jump, false); return; }
     if (u.squat > 0) { u.squat = Math.max(0, u.squat - DT); if (!can) u.squat = 0; else if (!u.squat) { const v = Math.hypot(u.vx, u.vy); const top = def(u).speed * (1 + FLOW.speed) * DASHJUMP.top, k = v > top || (v > def(u).speed && dashed(u) < DASHJUMP.late + JUMP.squat) ? top / v : 1; u.vx *= k; u.vy *= k; const full = i.jump && (u.cls === 'human' || u.want <= 0); up(full ? BURST : rise(JUMP.short), false); if (full) u.spring = JUMP.quick; else u.hop = true; } return; }
     // Climbing wants the key held for a moment. Beside an edge in reach, the press waits that long to see which it is: let go sooner and it is a jump.
@@ -582,7 +584,7 @@ export class Match {
     // Up the wall, still holding into it and the jump held: climb on by itself.
     else if (can && u.held >= MANTLE.hold && !u.melee && u.air && (u.kicked >= 0 || u.jumps === 0) && u.ride <= 0 && !u.cast && u.hold <= 0 && this.mantle(u, i, -0.5)) u.slide = 0;
     // Only on the way down, as in Ultimate: a crouch held over the top counts from there.
-    if (u.air && free && !u.fast && u.vz <= 0 && u.airT <= 0 && (edge('crouch') || i.crouch && u.vz > -GRAVITY * DT * 1.01)) { u.fast = true; u.vz = Math.min(u.vz, -JUMP.fast); }
+    if (u.air && free && !u.fast && u.vz <= 0 && u.airT <= 0 && !this.hovers(u) && (edge('crouch') || i.crouch && u.vz > -GRAVITY * DT * 1.01)) { u.fast = true; u.vz = Math.min(u.vz, -JUMP.fast); }
     else if (u.air && free && u.airT > 0 && edge('crouch')) { u.airT = 0; u.fast = true; u.vz = -JUMP.fast; }
   }
   /** Start climbing if a wall top is near enough to grab. Holding away from the wall means a kick is wanted. */
@@ -624,11 +626,14 @@ export class Match {
     if (!w || Math.abs(s) < pace * 0.8) { u.ride = 0; const top = def(u).speed * (1 + FLOW.speed); if (pace > top) { u.vx *= top / pace; u.vy *= top / pace; } return; }
     const v = (pace - WALLWAVE.drag * DT) * Math.sign(s), pull = Math.max(0, Math.min(420, (w.d - R) / DT)); u.vx = -w.ny * v; u.vy = w.nx * v; u.x -= w.nx * pull * DT; u.y -= w.ny * pull * DT; u.flow = 1;
   }
+  /** Final Dawn cast in the air holds her up there, from the start of the cast until its light has plunged to the ground. A dash, or an air attack, lets go of it, and so does being thrown or held helpless. */
+  private hovers(u: Unit) { return u.air && u.cls === 'human' && u.airT <= 0 && u.flung <= 0 && u.blown <= 0 && !u.melee && !u.climb && this.free(u) && (u.cast ? u.cast.slot === 'c' : this.fields.some(f => f.kind === 'dawn' && f.by === u.id && f.arm > 0 && f.z - DAWN.high > floorAt(f.x, f.y, f.z - DAWN.high) + 0.5 && u.z > f.z - DAWN.high - 30 && dist(u, f) < 50)); }
   private fall(u: Unit) {
     const f = floorAt(u.x, u.y, u.z); if (!u.air) { if (u.z > f + 12) { u.air = true; u.vz = 0; } else { u.z = f; return; } }
+    const held = this.hovers(u); if (held) { /* She comes to rest softly. */ u.vz *= DAWN.hush; u.fast = false; }
     /* Whatever else moves them ends the quick start of a hop. */ if (u.spring > 0 && u.vz !== BURST) u.spring = 0;
     if (u.spring > 0) { u.spring -= DT; if (u.spring < DT / 2) { u.spring = 0; } }
-    else { /* A full hop goes on from its quick start with just the speed for the rest of its height. */ if (u.vz === BURST) u.vz = rise(JUMP.full * (1 - JUMP.burst)); const most = u.fast ? JUMP.fast : JUMP.fall, g = u.airT > 0 || hangs(u) ? 0 : GRAVITY * (u.ride > 0 ? WALLWAVE.gravity : 1) * DT; /* Hurled down faster than people fall, they slow to that. */ u.vz = u.vz < -most ? Math.max(-JUMP.drop, Math.min(-most, u.vz + g)) : Math.max(-most, u.vz - g); }
+    else { /* A full hop goes on from its quick start with just the speed for the rest of its height. */ if (u.vz === BURST) u.vz = rise(JUMP.full * (1 - JUMP.burst)); const most = u.fast ? JUMP.fast : JUMP.fall, g = u.airT > 0 || held || hangs(u) ? 0 : GRAVITY * (u.ride > 0 ? WALLWAVE.gravity : 1) * DT; /* Hurled down faster than people fall, they slow to that. */ u.vz = u.vz < -most ? Math.max(-JUMP.drop, Math.min(-most, u.vz + g)) : Math.max(-most, u.vz - g); }
     const roof = roofAt(u.x, u.y, u.z) - tall(u); u.z += u.vz * DT; if (u.vz > 0 && u.z > roof) { u.z = Math.max(f, roof); u.vz = 0; } const g = floorAt(u.x, u.y, Math.max(u.z, u.z - u.vz * DT)); if (u.vz <= 0 && u.z <= g) { this.events.push({ type: 'land', id: u.id, v: -u.vz }); u.z = g; u.vz = u.spring = 0; u.air = u.fast = u.hop = false; u.jumps = 1; u.kicked = -1; u.rode = false; u.ride = 0; u.land = 0.12; if (u.flung > 0) this.crash(u, 0, 0); if (u.skim > 0 && this.free(u)) { u.skim = 0; u.wave = 1; u.dashT = u.drop = 0; this.events.push({ type: 'wave', id: u.id }); } }
   }
   /** The bow pushes back as an arrow leaves it. */
@@ -999,6 +1004,7 @@ export class Match {
       u.wave = Math.max(DT, u.wave - DT); const k = Math.max(0, 1 - WAVE.drag * DT / (pace || 1)), a = u.melee.dir! + veer(u.melee), x = Math.cos(a), y = Math.sin(a); u.vx *= k; u.vy *= k; const along = u.vx * x + u.vy * y, add = along < 0 && u.melee.kind === 'light' ? 0 : Math.max(0, u.melee.v - along); u.vx += x * add; u.vy += y * add;
     } else if (u.melee?.phase === 'strike' && u.melee.v) { const a = u.melee.dir! + veer(u.melee); u.vx = Math.cos(a) * u.melee.v; u.vy = Math.sin(a) * u.melee.v; } else if (hangs(u)) { u.vx *= 0.72; u.vy *= 0.72; }
     else if (u.blown > 0) { u.blown = Math.max(0, u.blown - DT); const k = Math.exp(-DT / LAUNCH.ease); u.vx *= k; u.vy *= k; }
+    else if (this.hovers(u)) { u.vx *= DAWN.hush; u.vy *= DAWN.hush; }
     else if (u.wave > 0) { u.wave = Math.max(DT, u.wave - DT); const v = pace - WAVE.drag * DT, k = v / (pace || 1); u.vx *= k; u.vy *= k; u.flow = 1; }
     else if (u.slide > 0) { const a = Math.atan2(u.vy, u.vx), t = l > 0.1 ? turn(a, Math.atan2(dy, dx)) : 0, b = a + Math.max(-SLIDE.steer * DT, Math.min(SLIDE.steer * DT, t)), v = Math.hypot(u.vx, u.vy) - (u.slide < 1 ? SLIDE.ease : SLIDE.drag) * DT; u.vx = Math.cos(b) * v; u.vy = Math.sin(b) * v; u.slide += DT; u.flow = Math.max(0, u.flow - DT * FLOW.fade); }
     else if (u.air && u.ride > 0) this.skid(u, free, pace);
@@ -1052,8 +1058,10 @@ export class Match {
     }
     this.shots = this.shots.filter(s => s.left > 0);
   }
+  /** Final Dawn is kept back while its key stays down. Doing anything else than walking and jumping lets it go, and so does being thrown, held helpless or killed. Bots never keep it. */
+  private keeps(u: Unit) { return u.alive && !u.out && !u.bot && u.cls === 'human' && u.prev.c && !u.prev.fire && this.free(u) && !u.cast && !u.melee && !u.pOn && !u.climb && u.dashT <= 0 && u.airT <= 0 && u.wave <= 0 && u.flung <= 0 && u.blown <= 0; }
   private stepFields() {
-    for (const f of this.fields) { if (aloft(f)) { const D = DAWN.drop; f.a = Math.min(1, (f.a || D.from / D.most) + D.more / D.most * DT); f.z = Math.max(floorAt(f.x, f.y, f.z - DAWN.high) + DAWN.high, f.z - f.a * D.most * DT); if (!aloft(f)) f.a = 0; continue; } f.t -= DT; f.arm = Math.max(0, f.arm - DT); if (f.arm > 0) continue;
+    for (const f of this.fields) { if (brims(f) && this.keeps(this.units[f.by]!)) { const u = this.units[f.by]!, base = f.z - DAWN.high, up = base > floorAt(f.x, f.y, base) + 0.5; f.arm = DAWN.hold; f.x += (u.x - f.x) * 0.35; f.y += (u.y - f.y) * 0.35; if (up) f.z += (u.z + DAWN.high - f.z) * 0.35; else f.z = floorAt(f.x, f.y, Math.max(u.z, base)) + DAWN.high; continue; } if (aloft(f)) { const D = DAWN.drop; f.a = Math.min(1, (f.a || D.from / D.most) + D.more / D.most * DT); f.z = Math.max(floorAt(f.x, f.y, f.z - DAWN.high) + DAWN.high, f.z - f.a * D.most * DT); if (!aloft(f)) f.a = 0; continue; } f.t -= DT; f.arm = Math.max(0, f.arm - DT); if (f.arm > 0) continue;
       if (f.kind === 'dawn') { this.sunrise(f); continue; } if (f.kind === 'lake') { this.grasp(f); continue; }
       if (f.kind === 'slab') { // The moment it is fully up, whoever it caught goes on up without it.
         const old = SLAB.time - f.t, s = STONES.find((q, k) => k >= FIXED && q.x === f.x && q.y === f.y); /* It rises faster than people jump, so whoever is over it is carried, not swallowed. */ if (s && old <= SLAB.rise + DT) for (const o of this.units) if (o.alive && o.air && !o.climb && o.z < s.top && o.z > s.top - 45 && inside(s, o.x, o.y)) o.z = s.top; const go = SLAB.rise * SLAB.let; if (s && old >= go && old - DT < go) for (const o of this.units) if (o.alive && o.id !== f.by && o.block <= 0 && (o.team === f.team || o.safe <= 0) && !o.climb && Math.abs(o.z - s.top) < 40 && inside(s, o.x, o.y, 10)) this.toss(o, SLAB.toss, o.team !== f.team); }
