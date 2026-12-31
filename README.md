@@ -6,7 +6,7 @@ In the arena, both teams are wish seekers after the Holy Grail, which wanders am
 
 The menu also has a free for all, where everyone plays for themselves against up to nine bots or friends, and under Options the score to win, the number of bots, and a match without cooldowns (ultimates are always ready too).
 
-Mode also has the Green Knight, a boss to face alone or with up to four friends online, who pick each other up, first of the tower that is planned. He strikes a bargain, as in the poem: a blow for a blow. Wear him down until he drops to his knees, and melee lands a critical hit.
+Mode also has the Green Knight, a boss to face alone, with up to four friends online or with bots (Bots beside you, in Options), who pick each other up, first of the tower that is planned. He strikes a bargain, as in the poem: a blow for a blow. Wear him down until he drops to his knees, and melee lands a critical hit.
 
 Practice, the last choice under Mode, is a yard for one alone, with no Grail and no clock: one opponent stands still, one moves about and one fights back. The pause menu chooses how that one fights, and turns dying, cooldowns and charging the ultimate on or off. A card at the top says what the last hit did.
 
