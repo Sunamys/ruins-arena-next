@@ -3,7 +3,7 @@ class_name Knight extends Body
 const DT := 1.0 / 60.0; const U := 40.0
 const RUN := 252.0; const BUILD := 1.7; const FADE := 1.8; const MORE := 0.2; const START := 1650.0; const STOP := 1900.0; const CARRY := 620.0
 const DASH := 470.0; const DASHMORE := 110.0; const DASHCD := 4.0
-const HEFT := [{wind = 0.21, rec = 0.3, next = 0.1, dmg = 22, push = 150.0}, {wind = 0.21, rec = 0.3, next = 0.1, dmg = 22, push = 150.0}, {wind = 0.26, rec = 0.36, next = 0.36, dmg = 31, push = 300.0}]
+const HEFT := [{wind = 0.32, rec = 0.34, next = 0.08, dmg = 21, push = 200.0}, {wind = 0.28, rec = 0.34, next = 0.08, dmg = 20, push = 170.0}, {wind = 0.35, rec = 0.42, next = 0.42, dmg = 32, push = 360.0}]
 const KEEP := 0.8; const LUNGE := 105.0; const FAST := 900.0; const NEAR := 40.0; const REACH := 116.0
 const ROUND := {"F": Vector2(1, 0), "FR": Vector2(0.7071, 0.7071), "R": Vector2(0, 1), "BR": Vector2(-0.7071, 0.7071), "B": Vector2(-1, 0), "BL": Vector2(-0.7071, -0.7071), "L": Vector2(0, -1), "FL": Vector2(0.7071, -0.7071)}
 const CROSS := {"0": Vector2.ZERO, "F": Vector2(1, 0), "R": Vector2(0, 1), "B": Vector2(-1, 0), "L": Vector2(0, -1)}

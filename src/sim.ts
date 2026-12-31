@@ -49,15 +49,18 @@ const CHAPEL = lay(put => {
   /* Open to the north, where the mound is (`buildChapel`). */ for (let k = 1; k < 14; k++) put('basalt', k * 360 / 27 + 6.6, GLADE + 56 + (k * 37 % 5) * 7, 64 + (k * 53 % 5) * 17, 62, 0, 84 + (k * 71 % 6) * 23, { spin: (k * 29 % 5 - 2) * 4 });
   for (const [deg, r, w, d, top, spin] of [[32, 400, 92, 64, 44, 20], [88, 455, 84, 70, 62, -12], [146, 395, 100, 62, 50, 30]] as const) put('fallen', deg, r, w, d, 0, top, { spin });
 });
-export type MapName = 'henge' | 'chapel'; export let mapNow: MapName = 'henge';
-/** Puts another map's stones in place. Everything that knows about stones reads the one list. */
-export function setMap(to: MapName) { if (to === mapNow) return; mapNow = to; STONES.splice(0, STONES.length, ...(to === 'chapel' ? CHAPEL : HENGE)); HALF = halves(); FIXED = STONES.length; }
-/** The stones of the map in play. The same list is refilled when the map changes, so nobody has to fetch it again. */
-export const STONES: Stone[] = [...HENGE];
+export type MapName = 'henge' | 'chapel';
+/** The stones of one match: those of its map, the first `fixed`, and after them whatever has been raised in it. Every match has its own (`Match.enter`), so that several can run side by side. */
+interface Ground { map: MapName; stones: Stone[]; fixed: number; half: { c: number; n: number; far: number }[] }
+const halves = (stones: Stone[]) => stones.map(s => ({ c: Math.cos(s.a), n: Math.sin(s.a), far: Math.hypot(s.w, s.d) / 2 }));
+const lie = (map: MapName): Ground => { const stones = [...(map === 'chapel' ? CHAPEL : HENGE)]; return { map, stones, fixed: stones.length, half: halves(stones) }; };
+let ground = lie('henge');
+/** The stones of the match in hand, which is the last one entered. Read it afresh each time and never keep it. */
+export let STONES: Stone[] = ground.stones;
 /** Whether the map lies under the open sky. Only then is there a breeze (`breeze.ts`): set it to false for any map indoors. */
 export const OPEN = true;
 /** How many of `STONES` belong to the map. Any after those were raised by Orcs and will sink again. */
-export let FIXED = STONES.length;
+export let FIXED = ground.fixed;
 /** The nearest point of a stone's outline, seen from above. It is the point itself when that is inside. */
 export function edgeOf(s: Stone, x: number, y: number, m = 0): { x: number; y: number } { const c = Math.cos(s.a), n = Math.sin(s.a), ox = x - s.x, oy = y - s.y, hw = Math.max(0, s.w / 2 - m), hd = Math.max(0, s.d / 2 - m), u = ox * c + oy * n, v = oy * c - ox * n, p = Math.max(-hw, Math.min(hw, u)), q = Math.max(-hd, Math.min(hd, v)); return p === u && q === v ? { x, y } : { x: s.x + p * c - q * n, y: s.y + p * n + q * c }; }
 /** The one thing the two teams fight over on the henge: a wisp that wanders among the stones and flees from whoever comes near. Everyone within `reach` gains progress for their team, faster the closer they are, up to `gain` percent a second at `touch`; each further teammate adds `help` of what the one before does. It flies slower than anyone runs, notices people within `sense`, and turns no faster than `turn` lets it. */
@@ -70,7 +73,7 @@ export interface ClassDef { name: string; role: string; hp: number; speed: numbe
 export const CLASSES: Record<Cls, ClassDef> = {
   orc: { name: 'Arthur', role: 'King who leads the charge and holds the line', hp: 510, speed: 252,
     gun: { name: 'Excalibur', dmg: 40 * HARM, cd: 0.5, range: 560, speed: 1150, spread: 0, mag: 8, reload: 1.6, fade: { near: 240, least: 0.6 }, cuts: true, about: { name: 'Cutting wind', text: 'Each cut also throws a blade of wind. Hit with the very tip of the sword to land both.' } },
-    kit: { q: { name: 'Hengroen', text: 'Charge on your horse and throw enemies ahead of you. Look to steer, jump to leap.', cd: 13, cast: 0 }, e: { name: 'Lady of the Lake', text: 'A pool that pulls enemies to its middle and holds them.', cd: 12, cast: 0.25 }, r: { name: 'Sword in the Stone', text: 'Raise a stone that blocks shots and can be climbed. Press again to draw Excalibur: for 7 seconds your attacks are golden and stronger.', cd: 16, cast: 0.3 }, c: { name: 'Round Table', text: 'Ultimate. A large, strong shield round you for 8 seconds. Friends inside slowly heal.', cd: 0, cast: 0.5 } } },
+    kit: { q: { name: 'Hengroen', text: 'Charge on your horse and throw enemies ahead of you. Look to steer, jump to leap.', cd: 13, cast: 0 }, e: { name: 'Lady of the Lake', text: 'A pool that pulls enemies to its middle and holds them.', cd: 12, cast: 0.25 }, r: { name: 'Sword in the Stone', text: 'Raise a stone that blocks shots and can be climbed. Press again to draw Excalibur: for 7 seconds your attacks are golden, reach further and do 50% more damage.', cd: 16, cast: 0.3 }, c: { name: 'Round Table', text: 'Ultimate. A large, strong shield round you for 8 seconds. Friends inside slowly heal.', cd: 0, cast: 0.5 } } },
   elf: { name: 'Lilith', role: 'Hunter who picks when to fight', hp: 380, speed: 289,
     gun: { name: 'Moonwood bow', /** The most of any left click, the owner's wish: a plain arrow over any plain quick cut of Arthur's, a headshot over the tip of his sword and its wind together. */ dmg: 84 * HARM, cd: 0.6, range: 980, speed: 2500, spread: 0.012, mag: 9, reload: 0, endless: true },
     kit: { q: { name: 'Vanish', text: 'Go unseen for 4 seconds. Melee from hiding hits harder.', cd: 16, cast: 0 }, e: { name: 'Venom shot', text: 'Shoot an arrow that poisons an enemy, slows them and puts them to sleep, even through a block. Damage wakes them.', cd: 9, cast: 0 }, r: { name: 'Moonwheel', text: 'A spinning kick that stuns everyone around you. Crouching avoids it.', cd: 14, cast: 0.3 }, c: { name: 'Starfall', text: 'Ultimate. A second of rapid bolts that pierce everyone in line. The last one breaks blocks, unless they are perfect.', cd: 0, cast: 0.4 } } },
@@ -255,8 +258,9 @@ export const SLAB = { range: 320, w: 132, d: 116, top: 72, rise: 0.3, let: 0.4, 
 /** The Elf's Moonwheel. It spins for `time` seconds and meets everyone within `r` once. On the ground she stands on her hands, and her legs pass from `low` to `high` above it: over anyone crouched or sliding. In the air, where it starts after `quick` and lifts her a little, they pass `leg` above her feet, give or take `thick`; it only stuns someone whose head is within `head` of them. */
 export const WHEEL = { time: 0.48, r: 112, dmg: 34 * HARM, stun: 1.2, low: 50, high: 86, leg: 32, thick: 26, head: 30, quick: 0.1, lift: rise(12), push: 130, walk: 0.5 };
 
-/** Arthur's melee while the light of Excalibur is on his blade (`melee.lit`, settled as a swing begins, so it never changes halfway). Quick strikes sweep one-handed, `reach` further and `arc` to each side, all three of them. The heavy is the overhead chop, `wide` to each side, and what it throws is no wind but the Human's Double-edged Faith (`FAITH`), whole: across the map, through stones, blocks and friends. (Without the light it is a level slash from his side, half round him.) Pendragon turns about himself with the blade held out, and cuts everyone within `sky`. The blow over the edge goes twice round the stone, `ring` times as far, and throws people up at `lift`. */
-export const LIT = { reach: 26, arc: 2.2, heavy: 28, wide: 1.1, sky: 112, ring: 1.35, lift: rise(36) };
+/** Arthur's melee while the light of Excalibur is on his blade (`melee.lit`, settled as a swing begins, so it never changes halfway). Quick strikes sweep one-handed, `reach` further and `arc` to each side, all three of them. The heavy is the overhead chop, `wide` to each side, and what it throws is no wind but the Human's Double-edged Faith (`FAITH`), whole: across the map, through stones, blocks and friends. (Without the light it is a level slash from his side, half round him.) Pendragon turns about himself with the blade held out, and cuts everyone within `sky`. The blow over the edge goes twice round the stone, `ring` times as far, and throws people up at `lift`. Everything his sword does then, its arcs, Double-edged Faith and the bleeding too, hurts `might` times as much. */
+export const LIT = { might: 1.5, reach: 26, arc: 2.2, heavy: 28, wide: 1.1, sky: 112, ring: 1.35, lift: rise(36) };
+/** How much harder Arthur's sword hits right now. */ export const might = (u: Unit) => u.cls === 'orc' && (u.melee ? u.melee.lit || (u.melee.art && u.blade > 0) : u.blade > 0) ? LIT.might : 1;
 const lit = (u: Unit) => u.cls === 'orc' && (u.melee ? !!u.melee.lit : u.blade > 0);
 /** How far a melee swing lands right now, with every bonus counted. */
 export const meleeLunge = (u: Unit, kind: 'light' | 'heavy') => u.cls === 'elf' ? /* Lilith's blows leave her where she stands, as the owner asked: only her own keys move her. They reach further instead. */ 0 : MELEE[kind].lunge + (kind === 'heavy' ? SMASH.lunge * (u.melee?.power ?? 0) : 0);
@@ -377,7 +381,7 @@ export interface Unit {
   block: number; pOn: boolean; pT: number; stam: number; flow: number; low: boolean; slide: number; stun: number; root: number; slow: number; hex: number; /** Seconds left of the Elf's ultimate. */ volley: number; /** Asleep, until hurt by anything but poison. */ sleep: number; stealth: number; trip: number; ultT: number; /** Seconds left of the Moonwheel, and a bit for everyone it has met. */ spin: number; spun: number; rush: number; rushDir: number; dashT: number; airT: number;
   /** Thrown by a Charge: seconds left of flying out of control. */ flung: number;
     
-  venom: number; venomBy: number; /** In the Green Knight's fight: how far a friend has got with picking them up, 0 to 1. */ lift: number; /** On fire, and by whose doing. */ burn: number; burnBy: number; /** Tongues of Fire: how long the flame over them lasts, and how many hits it still sets alight. */ flame: number; flames: number; /** Whose Final Dawn is burning on their block, or -1. */ searBy: number; /** Seconds of bleeding left, the share of full health the whole wound costs, and whose it is. */ bleed: number; bleedN: number; bleedBy: number; /** Bleeding from Arthur's air attack, which cuts healing. */ deep: boolean; drN: number; drT: number; ammo: number; reload: number; fireCd: number; /** For the scores: health given back to friends and to oneself by abilities, and damage the raised block took. */ healed: number; barred: number; k: number; d: number; prev: Input;
+  venom: number; venomBy: number; /** In the Green Knight's fight: how far a friend has got with picking them up, 0 to 1. */ lift: number; /** On fire, and by whose doing. */ burn: number; burnBy: number; /** Tongues of Fire: how long the flame over them lasts, and how many hits it still sets alight. */ flame: number; flames: number; /** Whose Final Dawn is burning on their block, or -1. */ searBy: number; /** Seconds of bleeding left, the share of full health the whole wound costs, and whose it is. */ bleed: number; bleedN: number; bleedBy: number; /** Bleeding from Arthur's air attack, which cuts healing. */ deep: boolean; drN: number; drT: number; ammo: number; reload: number; fireCd: number; /** For the scores: health given back to friends and to oneself by abilities, and damage the raised block took. */ healed: number; barred: number; /** Damage done to the other side this match. */ dealt: number; /** Points this one brought their side from the Grail. */ grail: number; k: number; d: number; prev: Input;
 }
 export interface Shot { x: number; y: number; z: number; sl: number; vx: number; vy: number; left: number; dmg: number; team: number; by: number; kind: 'gun' | /** Thrown by a cut of Arthur's (`CUTS`). */ 'slash' | 'rime' | 'venom' | 'star' | /** A blade of light off Excalibur; `alt` marks the great one. */ 'wave'; hit: number[]; /** Also the last bolt of Starfall, which breaks blocks, and a slash thrown with Excalibur's light. */ alt?: boolean; /** Which cut threw it. */ cut?: number }
 export interface Field { kind: /** The ring of Final Dawn: `r` is how far it has come, `a` how fast it sinks or drops (0 to 1), `hit` a bit for everyone it has already met. */ 'dawn' | /** The stone Excalibur stands in. */ 'slab' | /** The Lady's pool. `hit` has a bit for everyone she has already taken, and `CLOSED` once her hand has closed the first time. */ 'lake'; /** Which way a slab is turned. */ a?: number; x: number; y: number; z: number; r: number; t: number; team: number; by: number; arm: number; hit?: number }
@@ -392,12 +396,11 @@ export type Ev = { /** A raised block, `id`'s, is driven back by a blow, or runs
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 export const turn = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-const halves = () => STONES.map(s => ({ c: Math.cos(s.a), n: Math.sin(s.a), far: Math.hypot(s.w, s.d) / 2 })); let HALF = halves();
 /** First distance along a ray that meets a stone or the edge of the arena, or `max`. `z` is the height it starts from and `sl` how much it climbs per unit. A big `rim` looks past the outer bank. */
 export function ray(x: number, y: number, dx: number, dy: number, max: number, pad = 0, z = 0, sl = 0, rim = RIM): number {
   const ex = x - W / 2, ey = y - H / 2, b = ex * dx + ey * dy, c = ex * ex + ey * ey - (rim - pad) ** 2; let best = c >= 0 ? (b >= 0 ? 0 : max) : Math.min(max, -b + Math.sqrt(b * b - c));
   for (let k = 0; k < STONES.length; k++) {
-    const s = STONES[k]!, h = HALF[k]!, ox = x - s.x, oy = y - s.y, along = -(ox * dx + oy * dy), far = h.far + pad * 1.5; if (Math.abs(ox * dy - oy * dx) > far || along < -far || along - far > best) continue;
+    const s = STONES[k]!, h = ground.half[k]!, ox = x - s.x, oy = y - s.y, along = -(ox * dx + oy * dy), far = h.far + pad * 1.5; if (Math.abs(ox * dy - oy * dx) > far || along < -far || along - far > best) continue;
     let a = 0, e = best; const slab = (o: number, d: number, lo: number, hi: number) => { if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) a = Infinity; return; } const t1 = (lo - o) / d, t2 = (hi - o) / d; a = Math.max(a, Math.min(t1, t2)); e = Math.min(e, Math.max(t1, t2)); }, w = s.w / 2 + pad, d = s.d / 2 + pad;
     slab(ox * h.c + oy * h.n, dx * h.c + dy * h.n, -w, w); slab(oy * h.c - ox * h.n, dy * h.c - dx * h.n, -d, d); slab(z, sl, s.lo ? s.lo - pad : -1e6, s.lo ? s.top + pad : s.top); if (a <= e) best = a;
   }
@@ -447,17 +450,21 @@ export class Match {
   /** Everyone for themselves. Set it before anyone is added (`rules`). */ ffa = false; /** Abilities and dashes come back at once. Ultimates still have to be charged. */ quick = false;
   /** Points that win. The one who starts the match picks it. */ goal: number = LIMIT;
   /** The Green Knight's fight: how many people face him, or 0 for a match between two sides. Set it before anyone is added (`rules`). */ quest = 0;
-  constructor(seed = 1) { this.seed = seed; setMap('henge'); }
+  private ground = lie('henge');
+  constructor(seed = 1) { this.seed = seed; this.enter(); }
+  /** Puts this match's own stones in place for everything that asks about stones (`ray`, `floorAt`, `sees`). Whoever asks from outside a step enters the match first. */
+  enter() { ground = this.ground; STONES = ground.stones; FIXED = ground.fixed; }
+  /** Its fight needs this map. */ private settle() { const map = this.quest ? 'chapel' : 'henge'; if (this.ground.map !== map) this.ground = lie(map); this.enter(); }
   rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
 
   /** The two choices about how a match is played. */
-  rules(r: { ffa?: boolean; quick?: boolean; quest?: number }) { this.quest = r.quest ?? 0; setMap(this.quest ? 'chapel' : 'henge'); this.ffa = !!r.ffa; this.quick = !!r.quick; this.score = Array(this.ffa ? TEAM_SIZE * 2 : 2).fill(0); return this; }
+  rules(r: { ffa?: boolean; quick?: boolean; quest?: number }) { this.quest = r.quest ?? 0; this.settle(); this.ffa = !!r.ffa; this.quick = !!r.quick; this.score = Array(this.ffa ? TEAM_SIZE * 2 : 2).fill(0); return this; }
   /** The best score of all the sides but this one. */
   rival(team: number) { return Math.max(...this.score.filter((_, t) => t !== team)); }
   /** Where to come back in a free for all: of ten places round the ring, the one furthest from everybody else. */
   private corner(u: Unit) { let best = RING[0]!, far = -1; RING.forEach((_, k) => { const p = RING[(k * 3 + u.id) % RING.length]!, d = Math.min(9e3, ...this.units.filter(o => o !== u && o.alive && !o.out).map(o => dist(o, p))); if (d > far + 1) { far = d; best = p; } }); return best; }
   add(team: number, cls: Cls, name: string, bot: boolean): Unit {
-    const u = { id: this.units.length, team, cls, bot, out: false, name, k: 0, d: 0, healed: 0, barred: 0, ult: 0, foe: null } as Unit; if (this.quest && team === 1) u.foe = freshFoe(this.quest); this.units.push(u); this.spawn(u); return u;
+    const u = { id: this.units.length, team, cls, bot, out: false, name, k: 0, d: 0, healed: 0, barred: 0, dealt: 0, grail: 0, ult: 0, foe: null } as Unit; if (this.quest && team === 1) u.foe = freshFoe(this.quest); this.units.push(u); this.spawn(u); return u;
   }
   /** Hand a fighter to someone else, starting fresh from their own side. */
   seat(u: Unit, cls: Cls, name: string, bot: boolean) { Object.assign(u, { cls, name, bot, out: false, ult: 0 }); this.next[u.id] = undefined; this.spawn(u); }
@@ -485,7 +492,7 @@ export class Match {
   }
 
   step(inputs: Input[]) {
-    if (this.over) return; setMap(this.quest ? 'chapel' : 'henge'); this.stand(); this.time += DT;
+    if (this.over) return; this.settle(); this.stand(); this.time += DT;
     const order = Math.round(this.time / DT) % 2 ? this.units : [...this.units].reverse(); // take turns going first, so neither team gets an edge
     for (const u of order) { const raw = inputs[u.id] ?? u.prev, /* Either button swings Arthur's sword. */ i = raw.fire && CLASSES[u.cls].gun.cuts ? { ...raw, fire: false, melee: true } : raw; if (u.out) continue; if (u.foe) { this.foes(u); continue; } if (!u.alive) { u.respawn -= DT; if (this.quest) this.lies(u); else if (u.respawn <= 0) this.spawn(u); u.prev = { ...i }; continue; } const ice = u.ice > 0, old = u.prev; this.tick(u, i); if (this.quick) for (const k of ['q', 'e', 'r', 'dash', 'air'] as const) u.cd[k] = 0; u.prev = ice ? { ...old, melee: i.melee, light: i.light, q: i.q, e: i.e, r: i.r, c: i.c } : { ...i }; }
     this.stepShots(); this.stepFields();  if (!this.quest) this.stepWisp(); else { const men = this.units.filter(u => !u.out && !u.foe); if (men.every(u => !u.alive && u.respawn < 1.9) && this.units.some(u => u.foe?.act !== 'death' && u.foe)) this.score[1] = this.goal; } /* Without cooldowns ultimates are always ready too. */ if (this.quick) for (const u of this.units) if (!u.out) u.ult = 100;
@@ -498,13 +505,13 @@ export class Match {
   /** Put the raised slabs among the map's stones, at the height they have reached, so everything that knows about stones knows about them. */
   private stand() {
     const up = this.fields.filter(f => f.kind === 'slab'); if (!up.length && STONES.length === FIXED) return;
-    STONES.splice(FIXED, STONES.length, ...up.map(f => ({ kind: 'sarsen' as const, x: f.x, y: f.y, w: SLAB.w, d: SLAB.d, a: f.a ?? 0, lo: 0, top: slabTop(f), capped: false }))); HALF = halves();
+    STONES.splice(FIXED, STONES.length, ...up.map(f => ({ kind: 'sarsen' as const, x: f.x, y: f.y, w: SLAB.w, d: SLAB.d, a: f.a ?? 0, lo: 0, top: slabTop(f), capped: false }))); ground.half = halves(STONES);
   }
   
   
   /** Where a slab aimed at (tx, ty) would stand: there, or as near as there is room on the way back to Arthur. */
   private plot(u: Unit, tx: number, ty: number) {
-    const far = Math.min(SLAB.range, Math.hypot(tx - u.x, ty - u.y)), b = far > 1 ? Math.atan2(ty - u.y, tx - u.x) : u.aim, a = b + Math.PI / 2, c = Math.cos(a), n = Math.sin(a);
+    const far = Math.min(SLAB.range, Math.hypot(tx - u.x, ty - u.y)), b = far > 1 ? Math.atan2(ty - u.y, tx - u.x) : turn(0, u.aim), a = b + Math.PI / 2, c = Math.cos(a), n = Math.sin(a);
     for (let l = far; ; l = Math.max(0, l - 20)) { const x = u.x + Math.cos(b) * l, y = u.y + Math.sin(b) * l; if ([-1, -0.5, 0, 0.5, 1].every(k => { const px = x + c * k * SLAB.w / 2, py = y + n * k * SLAB.w / 2; return Math.hypot(px - W / 2, py - H / 2) < RIM - 30 && STONES.every(s => { const e = edgeOf(s, px, py); return Math.hypot(e.x - px, e.y - py) > SLAB.d / 2 + R * 2; }); })) return { x, y, a }; if (l <= 0) return null; }
   }
   private raise(u: Unit, at: { x: number; y: number; a: number }) {
@@ -748,13 +755,13 @@ export class Match {
   /** Fire takes hold of someone, or burns longer. */
   private burn(o: Unit, by: number) { if (!o.alive || o.safe > 0) return; o.burn = Math.min(TONGUES.top, o.burn + TONGUES.add); o.burnBy = by; this.events.push({ type: 'burn', id: o.id, by }); }
   /** Double-edged Faith, which comes off Excalibur. */
-  private faith(u: Unit, x: number, y: number, aim: number, hit: number[] = []) { this.shots.push({ x, y, z: muzzle(u), sl: 0, vx: Math.cos(aim) * FAITH.speed, vy: Math.sin(aim) * FAITH.speed, left: FAITH.range, dmg: FAITH.dmg, team: u.team, by: u.id, kind: 'rime', hit }); }
+  private faith(u: Unit, x: number, y: number, aim: number, hit: number[] = []) { this.shots.push({ x, y, z: muzzle(u), sl: 0, vx: Math.cos(aim) * FAITH.speed, vy: Math.sin(aim) * FAITH.speed, left: FAITH.range, dmg: FAITH.dmg * might(u), team: u.team, by: u.id, kind: 'rime', hit }); }
   /** What the wind of this blow does to somebody close. */
-  private breeze(u: Unit) { const m = u.melee!; return m.kind === 'heavy' ? WIND.heavy + WIND.full * (m.power ?? 0) : (m.sky ? m.way !== 'n' || m.lit : u.jab === MELEE.chain - 1) ? WIND.last : WIND.dmg; }
+  private breeze(u: Unit) { const m = u.melee!; return might(u) * (m.kind === 'heavy' ? WIND.heavy + WIND.full * (m.power ?? 0) : (m.sky ? m.way !== 'n' || m.lit : u.jab === MELEE.chain - 1) ? WIND.last : WIND.dmg); }
   /** The sword has just struck `o`. If only its tip reaches them, all through the blow, the wind breaks on them as well. `long` is its whole reach, their body included. */
   private tip(u: Unit, o: Unit, long: number) {
     const m = u.melee; if (!m || m.worn || windOf(u) < 0 || !o.alive || o.safe > 0) return; const left = Math.max(0, (m.len ?? 0) - m.t), v = m.v ?? 0, a = (m.dir ?? u.aim) + veer(m), dx = m.v ? Math.cos(a) * v : u.vx, dy = m.v ? Math.sin(a) * v : u.vy;
-    /* The nearest he comes to them on the way, so flying right through somebody is no tip. */ const x = o.x - u.x, y = o.y - u.y, q = Math.max(0, Math.min(left, (x * dx + y * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(x - dx * q, y - dy * q); if (d > long - WIND.tip) { if (faithful(m)) { this.hurt(o, u.id, FAITH.dmg, false, false, true, true); if (o.alive) this.cc(o, 'slow', FAITH.slow); } else this.hurt(o, u.id, this.breeze(u), false, false, true, true); }
+    /* The nearest he comes to them on the way, so flying right through somebody is no tip. */ const x = o.x - u.x, y = o.y - u.y, q = Math.max(0, Math.min(left, (x * dx + y * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(x - dx * q, y - dy * q); if (d > long - WIND.tip) { if (faithful(m)) { this.hurt(o, u.id, FAITH.dmg * might(u), false, false, true, true); if (o.alive) this.cc(o, 'slow', FAITH.slow); } else this.hurt(o, u.id, this.breeze(u), false, false, true, true); }
   }
   /** Enemy closest to the cursor, in range and in sight. */
   private pick(u: Unit, x: number, y: number) { return this.units.filter(o => o.team !== u.team && o.alive && o.stealth <= 0 && dist(o, { x, y }) < 130 && dist(o, u) < NIGHT && sees(u, o)).sort((a, b) => dist(a, { x, y }) - dist(b, { x, y }))[0]; }
@@ -765,7 +772,7 @@ export class Match {
     const spot = u.cls === 'orc' && s === 'r' ? this.plot(u, tx, ty) : null; if (u.cls === 'orc' && s === 'r' && !spot) return this.deny(u, 'No room here');
     if (s === 'c') u.ult = 0; else u.cd[s] = a.cd; u.safe = 0; this.events.push({ type: 'cast', id: u.id, slot: s });  this.mend(u, RESTORE.hp); u.stam = Math.min(1, u.stam + RESTORE.block / room(u));
     if (u.cls === 'orc') {
-      if (s === 'q') { u.rush = RIDE.time; u.rushDir = u.aim; u.squat = u.spun = 0; } else if (s === 'e') this.well(u, tx, ty); else if (s === 'c') { u.ultT = GREAT.time; u.stam = 1; u.rearm = 0; } else this.raise(u, spot!);
+      if (s === 'q') { u.rush = RIDE.time; u.rushDir = turn(0, u.aim); u.squat = u.spun = 0; } else if (s === 'e') this.well(u, tx, ty); else if (s === 'c') { u.ultT = GREAT.time; u.stam = 1; u.rearm = 0; } else this.raise(u, spot!);
     } else if (u.cls === 'elf') {
       if (s === 'q') { u.stealth = 4; u.venom = u.bleed = u.burn = 0; } else if (s === 'e') { const g = def(u).gun; this.shoot(u, 'venom', 0, g.speed, g.range, VENOM.dmg); u.fireCd = g.cd; u.stealth = 0; this.recoil(u); this.events.push({ type: 'shot', id: u.id, x: u.x + Math.cos(u.aim) * 34, y: u.y + Math.sin(u.aim) * 34, aim: u.aim }); }
       else if (s === 'r') { u.spin = WHEEL.time; u.spun = 0; if (u.air) { u.vz = Math.max(u.vz, WHEEL.lift); u.fast = false; } this.events.push({ type: 'sweep', id: u.id }); }
@@ -807,7 +814,7 @@ export class Match {
     const v = VAULTS[u.cls], bright = u.cls === 'orc' && u.blade > 0, far = v.r * (bright ? LIT.ring : 1); u.safe = 0; u.stealth = 0; if (u.cls === 'elf') u.cd.dash = u.cd.air = 0; this.events.push({ type: 'vault', id: u.id, x: c.x1, y: c.y1, z: c.z1 });
     for (const o of this.units) { if (o === u || !o.alive || o.out || o.safe > 0 || o.climb || Math.abs(o.z - c.z1) > VAULT.level || Math.hypot(o.x - c.x1, o.y - c.y1) > far + R) continue;
       if (o.team === u.team) { const n = Math.min(this.cure(o, v.heal), def(o).hp - o.hp); if (n >= 0.5) { o.hp += n; u.healed += n; (this.aid[o.id] ??= [])[u.id] = this.time; this.events.push({ type: 'heal', id: o.id, by: u.id, n: Math.round(n), beam: true }); } continue; }
-      if (this.stops(o, u, v.dmg, strikesWith(u))) continue; this.hurt(o, u.id, v.dmg, true); if (!o.alive) continue; if (u.cls === 'orc') this.wound(o, u, BLEED.light);
+      if (this.stops(o, u, v.dmg * might(u), strikesWith(u))) continue; this.hurt(o, u.id, v.dmg * might(u), true); if (!o.alive) continue; if (u.cls === 'orc') this.wound(o, u, BLEED.light);
       if (o.rush > 0) continue; const a = Math.atan2(o.y - u.y, o.x - u.x); o.flung = RAM.time; o.vx = Math.cos(a) * v.push; o.vy = Math.sin(a) * v.push; o.vz = bright ? LIT.lift : v.lift; o.air = true; o.fast = false; o.hold = 0; o.squat = o.slide = o.wave = o.ride = o.airT = o.dashT = o.skim = o.rush = 0; }
   }
   /** The Moonwheel meets everyone in reach of her legs, each once. */
@@ -856,7 +863,7 @@ export class Match {
     const mate = s.team !== o.team && !pierce ? this.sheltered(o, s) : null; if (mate) { this.soak(mate, n); this.events.push({ type: 'deflect', id: mate.id, x: o.x, y: o.y, what: strikesWith(s), n }); return; }
     o.calm = 0; o.stealth = 0; if (!poison) for (const k of SLEEPS) o[k] = 0; o.hp -= n; 
     if (s.flame > 0 && !tick && s.team !== o.team) { if (!--s.flames) s.flame = 0; if (o.hp > 0) this.burn(o, by); }
-    if (s.team !== o.team) { (this.harm[o.id] ??= [])[by] = this.time; s.ult = Math.min(100, s.ult + n * 0.045); }
+    if (s.team !== o.team) { (this.harm[o.id] ??= [])[by] = this.time; s.ult = Math.min(100, s.ult + n * 0.045); s.dealt += Math.max(1, Math.round(n)); }
     this.events.push({ type: 'dmg', id: o.id, by, n: Math.max(1, Math.round(n)), x: o.x, y: o.y, melee: melee && !tick, gun, head, ...(!melee && !gun && !(tick && !poison) ? { skill: true } : {}), ...(gun && this.entry ? { at: this.entry } : {}), ...(tick ? { tick: true } : {}) });
     if (o.hp <= 0 && o.foe) { /* He ends on his knees, the axe planted: old wood again. */ o.hp = 0; s.k++; deed(o, 'death'); this.events.push({ type: 'foe', id: o.id, what: 'death' }); return; }
     if (o.hp <= 0) { o.hp = 0; o.alive = false; o.climb = null; o.respawn = 4.5; o.d++; /* Killing a friend earns nothing, and gives the other side one point. Other kills score nothing: they only clear the way to the wisp. */ const own = s.team === o.team, side = o.team === 0 ? 1 : 0; if (!own) { s.k++; s.ult = Math.min(100, s.ult + 10); } if (own && !this.ffa && !this.quest) this.score[side]++; const late = (t?: number) => t !== undefined && this.time - t <= ASSIST; this.events.push({ type: 'kill', id: o.id, by, head, with: own ? [] : this.units.filter(q => q !== s && q.team === s.team && !q.out && (late(this.harm[o.id]?.[q.id]) || late(this.aid[s.id]?.[q.id]))).map(q => q.id) }); this.harm[o.id] = []; this.aid[o.id] = []; }
@@ -884,7 +891,7 @@ export class Match {
       const far = o ? dist(o, u) : 0, go = m.art === 'counter' && far > b.reach ? Math.min(CLASH.chase, Math.max(b.go, far - b.reach * 0.75)) : b.go; m.v = u.root > 0 ? 0 : (o ? Math.max(0, Math.min(go, far - 60)) : b.go) / b.len; return;
     }
     if (victim) { b.beats!.forEach(([at, share], k) => { if (m.t < at - 0.001 && !(k === 0 && m.t <= DT * 1.5) || m.t - DT >= at - 0.001 && k > 0 || k === 0 && m.t > DT * 1.5 || !victim.alive || dist(victim, u) > b.reach) return; const last = k === b.beats!.length - 1;
-        if (!m.hit.includes(victim.id)) m.hit.push(victim.id); this.events.push({ type: 'crit', id: victim.id, by: u.id, n: k, last }); if (victim.foe) victim.foe.run = true; this.hurt(victim, u.id, b.dmg * share * (victim.foe ? FOE.crit : 1), true); if (last) { this.bless(u, b.heal);
+        if (!m.hit.includes(victim.id)) m.hit.push(victim.id); this.events.push({ type: 'crit', id: victim.id, by: u.id, n: k, last }); if (victim.foe) victim.foe.run = true; this.hurt(victim, u.id, b.dmg * might(u) * share * (victim.foe ? FOE.crit : 1), true); if (last) { this.bless(u, b.heal);
           if (victim.foe) this.wound2(victim, u, true); else if (victim.alive) { /* The end of it, and of their helplessness. */ for (const k of OPENS) victim[k] = 0; victim.stun = victim.trip = CRIT.down; victim.vx = Math.cos(m.dir!) * b.push; victim.vy = Math.sin(m.dir!) * b.push; this.wound2(victim, u, true); } } });
       if (m.t >= b.len - 0.001) { m.phase = 'rec'; m.t = 0; } return; }
     if (m.art === 'rise') this.steer(u, i);
@@ -892,7 +899,7 @@ export class Match {
     const by = near.map(o => this.blocker(u, o)).find(p => p); if (by) { this.blocked(u, by, b.dmg, b.crush); return; }
     for (const o of near) {
       m.hit.push(o.id); const a = Math.atan2(o.y - u.y, o.x - u.x); if (m.art === 'counter' || m.art === 'rise') this.launch(o, a, b.push, b.lift ?? 8); else this.shove(o, a, b.push);
-      this.hurt(o, u.id, b.dmg, true); this.wound2(o, u); this.tip(u, o, long); if (m.v && o.alive) m.len = Math.min(m.len!, m.t + Math.max(0, dist(o, u) - 58) / m.v);
+      this.hurt(o, u.id, b.dmg * might(u), true); this.wound2(o, u); this.tip(u, o, long); if (m.v && o.alive) m.len = Math.min(m.len!, m.t + Math.max(0, dist(o, u) - 58) / m.v);
     }
     if (near.length) this.bless(u, b.heal);
     if (m.t >= m.len! - 0.001) { this.gust(u, i); m.phase = 'rec'; m.t = 0; if (m.v) { m.v = 0; u.vx *= 0.35; u.vy *= 0.35; } }
@@ -929,7 +936,7 @@ export class Match {
     const at = m.dir! + veer(m), long = b.reach + (m.lit ? LIT.reach : 0) + (u.ultT > 0 ? 55 : 0) + R, wide = u.ultT > 0 ? Math.PI : b.arc + (m.lit ? 0.3 : 0);
     const near = this.units.filter(o => { if (o.team === u.team || !o.alive || m.hit.includes(o.id)) return false; const d = dist(o, u); return d <= long + broadth(o) && inSwing(u, o) && Math.abs(turn(at, Math.atan2(o.y - u.y, o.x - u.x))) <= wide + Math.asin(Math.min(1, R / Math.max(1, d))) && sees(u, o); }), by = near.map(o => this.blocker(u, o)).find(p => p); if (by) { this.blocked(u, by, b.dmg); return; }
     for (const o of near) {
-      m.hit.push(o.id); const a = Math.atan2(o.y - u.y, o.x - u.x); this.hurt(o, u.id, b.dmg * (m.sky && u.hop ? SHORT : 1), true); this.wound(o, u, BLEED.light); this.tip(u, o, long); if (!o.alive || o.safe > 0 || o.rush > 0) continue;
+      m.hit.push(o.id); const a = Math.atan2(o.y - u.y, o.x - u.x); this.hurt(o, u.id, b.dmg * might(u) * (m.sky && u.hop ? SHORT : 1), true); this.wound(o, u, BLEED.light); this.tip(u, o, long); if (!o.alive || o.safe > 0 || o.rush > 0) continue;
       if (this.firm(o)) continue; o.vx += Math.cos(a) * b.push; o.vy += Math.sin(a) * b.push; if (b.lift && !o.climb) { o.vz = Math.max(o.vz, b.lift); o.air = true; o.fast = false; o.squat = o.slide = o.wave = o.ride = o.airT = 0; }
     }
     if (near.length && m.sky) { u.jumps = 1; u.kicked = -1; u.cd.dash = u.cd.air = 0; }
@@ -985,12 +992,12 @@ export class Match {
     const by = near.map(o => this.blocker(u, o)).find(p => p); if (by) { this.blocked(u, by, dmg); return false; } if (u.cls === 'orc') dmg += SMASH.dmg * (m.power ?? 0);
     for (const o of near) {
       m.hit.push(o.id); const a = u.cls === 'elf' ? m.dir! : Math.atan2(o.y - u.y, o.x - u.x); this.shove(o, a, push); if (u.cls === 'orc' && o.air) o.vz = Math.min(o.vz, -500);
-      this.hurt(o, u.id, dmg * (u.stealth > 0 ? 1.6 : 1), true); if (u.cls === 'orc') { { const down = fells(u, m.power); if (down && o.air && o.alive && o.safe <= 0) this.slam(o, down); } this.wound(o, u, BLEED.sky, true); this.tip(u, o, r + R); }
+      this.hurt(o, u.id, dmg * might(u) * (u.stealth > 0 ? 1.6 : 1), true); if (u.cls === 'orc') { { const down = fells(u, m.power); if (down && o.air && o.alive && o.safe <= 0) this.slam(o, down); } this.wound(o, u, BLEED.sky, true); this.tip(u, o, r + R); }
     }
     if (!m.top) { u.jumps = 1; u.kicked = -1; u.cd.dash = u.cd.air = 0; } return true;
   }
   private wound(o: Unit, u: Unit, cut: number, deep = false) { if (!o.alive || o.safe > 0) return; const n = Math.ceil(o.bleed), beat = n ? o.bleed - n + 1 : 1; // keep the beat, or quick hits would keep putting off the next drop
-    Object.assign(o, { bleed: BLEED.time - 1 + beat, bleedN: cut + (n ? o.bleedN * n / BLEED.time : 0), bleedBy: u.id, deep: deep || (o.deep && n > 0) }); }
+    Object.assign(o, { bleed: BLEED.time - 1 + beat, bleedN: cut * might(u) + (n ? o.bleedN * n / BLEED.time : 0), bleedBy: u.id, deep: deep || (o.deep && n > 0) }); }
   /** The enemy a swing is meant for. `extra` allows for ground covered during the wind-up. */
   private foeAhead(u: Unit, extra: number, only?: number): number | undefined {
     const m = u.melee!, far = (u.root > 0 ? 0 : meleeLunge(u, m.kind)) + meleeReach(u, m.kind) + R + extra; let best = Infinity, id: number | undefined;
@@ -1037,7 +1044,7 @@ export class Match {
     const tgt = m.tgt === undefined ? null : this.units[m.tgt]!, aimed = m.kind === 'light' && tgt?.alive && !m.hit.includes(tgt.id) && !near.includes(tgt) ? this.blocker(u, tgt) : null;
     const by = (aimed && aimed !== tgt && dist(aimed, u) <= reach ? aimed : null) ?? near.map(o => this.blocker(u, o)).find(p => p); if (by) { this.blocked(u, by); return; }
     for (const o of near) {
-      m.hit.push(o.id); const flying = o.air, back = m.kind === 'heavy' ? (420 + SMASH.push * (m.power ?? 0)) * (broad(u) ? BROAD.push : 1) : heft(u)?.push ?? 150, a = Math.atan2(o.y - u.y, o.x - u.x), hid = u.stealth > 0; if (m.kind === 'heavy') this.launch(o, a, back, SMASH.up + SMASH.more * (m.power ?? 0), m.power ?? 0); else this.shove(o, a, back); this.hurt(o, u.id, (force(u) + SMASH.dmg * (m.power ?? 0)) * (hid ? 1.6 : 1), true); const down = m.kind === 'heavy' ? fells(u, m.power) : 0; if (down && flying && o.alive && o.safe <= 0) this.slam(o, down);
+      m.hit.push(o.id); const flying = o.air, back = m.kind === 'heavy' ? (420 + SMASH.push * (m.power ?? 0)) * (broad(u) ? BROAD.push : 1) : heft(u)?.push ?? 150, a = Math.atan2(o.y - u.y, o.x - u.x), hid = u.stealth > 0; if (m.kind === 'heavy') this.launch(o, a, back, SMASH.up + SMASH.more * (m.power ?? 0), m.power ?? 0); else this.shove(o, a, back); this.hurt(o, u.id, (force(u) + SMASH.dmg * (m.power ?? 0)) * might(u) * (hid ? 1.6 : 1), true); const down = m.kind === 'heavy' ? fells(u, m.power) : 0; if (down && flying && o.alive && o.safe <= 0) this.slam(o, down);
        if (u.cls === 'orc') this.wound(o, u, m.kind === 'heavy' ? BLEED.heavy + BLEED.full * (m.power ?? 0) : BLEED.light);
       // A heavy carries on only as far as the first body it struck stood, unless that finished them, so the steel is seen going into them.
       if (m.kind === 'heavy' && m.v && o.alive && Math.abs(turn(dir, a)) < 1.2) m.len = Math.min(m.len!, m.t + Math.max(0, dist(o, u) - MELEE.stop) / m.v);
@@ -1080,8 +1087,8 @@ export class Match {
   }
   /** A swing that meets a shield bounces off. It costs the shield charge, and powers up whoever held it. */
   private blocked(u: Unit, o: Unit, dmg: number = force(u), crush = 0) {
-    const m = u.melee!, t = m.tgt, a = Math.atan2(u.y - o.y, u.x - o.x); const hit = (dmg + (soars(u) ? 0 : SMASH.dmg * (m.power ?? 0))) * (u.stealth > 0 ? 1.6 : 1), full = m.power === 1 && !soars(u), was = o.perf, held = this.soak(o, hit, full ? hit * SMASH.crush : crush); this.stagger(u, o, was); this.events.push({ type: 'blocked', id: u.id, by: o.id, crush: (full || crush >= 150) && o.perf <= 0, saved: t === undefined || t === o.id ? -1 : t, x: (u.x + o.x) / 2, y: (u.y + o.y) / 2, what: strikesWith(u), n: hit });
-    const sky = m.sky, big = held && (m.kind === 'heavy' || hit >= CLASH.from || !!sky && !m.top && !m.way), flown = big && o.air && u.air; m.phase = 'rec'; m.t = 0; m.v = 0; u.stealth = 0; if (big) this.clash(o, u, hit, u); else { u.vx = Math.cos(a) * 300; u.vy = Math.sin(a) * 300; o.vx -= Math.cos(a) * 110; o.vy -= Math.sin(a) * 110; } if (!held) return; if (o.ward <= 0) o.riposte = RIPOSTE;
+    const m = u.melee!, t = m.tgt, a = Math.atan2(u.y - o.y, u.x - o.x); const hit = might(u) * (dmg + (soars(u) ? 0 : SMASH.dmg * (m.power ?? 0))) * (u.stealth > 0 ? 1.6 : 1), full = m.power === 1 && !soars(u), was = o.perf, held = this.soak(o, hit, full ? hit * SMASH.crush : crush); this.stagger(u, o, was); this.events.push({ type: 'blocked', id: u.id, by: o.id, crush: (full || crush >= 150) && o.perf <= 0, saved: t === undefined || t === o.id ? -1 : t, x: (u.x + o.x) / 2, y: (u.y + o.y) / 2, what: strikesWith(u), n: hit });
+    const sky = m.sky, big = held && (m.kind === 'heavy' || hit / might(u) >= CLASH.from || !!sky && !m.top && !m.way), flown = big && o.air && u.air; m.phase = 'rec'; m.t = 0; m.v = 0; u.stealth = 0; if (big) /* The light wears a block down faster, but drives nobody further apart. */ this.clash(o, u, hit / might(u), u); else { u.vx = Math.cos(a) * 300; u.vy = Math.sin(a) * 300; o.vx -= Math.cos(a) * 110; o.vy -= Math.sin(a) * 110; } if (!held) return; if (o.ward <= 0) o.riposte = RIPOSTE;
     if (sky && !m.top) { u.stun = Math.max(u.stun, BOUNCE); if (!flown) { u.trip = u.stun; u.vz = -JUMP.drop; u.fast = true; if (big) { /* The ground stops them soon. */ u.vx *= 1.5; u.vy *= 1.5; } } /* Met in the air they tumble away in place of dropping. */ u.skim = u.airT = u.ride = 0; u.melee = null; u.hold = 0; this.events.push({ type: 'cc', id: u.id, kind: 'Knocked down' }); }
     o.ult = Math.min(100, o.ult + 5);
   }
@@ -1104,7 +1111,7 @@ export class Match {
     /* It lasts for as long as the block is held. */ if (u.glide && (!free || !planted(u) || u.dashT > 0 || u.airT > 0 || !u.air && pace < CLASH.stop)) u.glide = false;
     if (u.flung > 0) { const v = Math.max(0, pace - RAM.drag * DT) / (pace || 1); u.vx *= v; u.vy *= v; u.flung = Math.max(u.air ? DT : 0, u.flung - DT); }
     else if (u.rush > 0) {
-      u.rush -= DT; const pace = RIDE.speed; u.rushDir += Math.max(-RIDE.keen * DT, Math.min(RIDE.keen * DT, turn(u.rushDir, u.aim))); u.vx = Math.cos(u.rushDir) * pace; u.vy = Math.sin(u.rushDir) * pace; if (u.rush <= 0) { u.rush = 0; u.vx *= 0.3; u.vy *= 0.3; }
+      u.rush -= DT; const pace = RIDE.speed; /* Kept within half a turn, or it would not fit into a snapshot after a few whole turns. */ u.rushDir = turn(0, u.rushDir + Math.max(-RIDE.keen * DT, Math.min(RIDE.keen * DT, turn(u.rushDir, u.aim)))); u.vx = Math.cos(u.rushDir) * pace; u.vy = Math.sin(u.rushDir) * pace; if (u.rush <= 0) { u.rush = 0; u.vx *= 0.3; u.vy *= 0.3; }
       this.ram(u);
     } else if (u.melee?.art === 'crit' && u.melee.phase !== 'rec') { /* He steps up to them, or back, to where the blow is made from. */ const o = this.units[u.melee.tgt!]!, a = u.melee.dir!, x = (o.x - Math.cos(a) * (CRIT.at + broadth(o)) - u.x) * 9, y = (o.y - Math.sin(a) * (CRIT.at + broadth(o)) - u.y) * 9; u.vx = u.root > 0 ? 0 : x; u.vy = u.root > 0 ? 0 : y;
     } else if (u.wave > 0 && u.melee?.phase === 'strike' && u.melee.v) { // A blow out of a wavedash rides on it: its own step only adds what is missing, and a quick one struck while sliding back does not step in at all.
@@ -1192,14 +1199,14 @@ export class Match {
     if (w.t <= 0 || Math.hypot(w.gx - w.x, w.gy - w.y) < 90) for (let k = 0; k < 12; k++) { const a = this.rnd() * Math.PI * 2, r = Math.sqrt(this.rnd()) * (RIM - 160); w.gx = W / 2 + Math.cos(a) * r; w.gy = H / 2 + Math.sin(a) * r; w.t = 9; if (gap(w.gx, w.gy) > 50) break; }
     if (this.time < DT * 1.5) w.dir = Math.atan2(w.gy - w.y, w.gx - w.x); // it sets off either way, so neither team gets a start
     // It looks all round for the way that is open, leads away from people and goes on toward where it was going.
-    if (w.think <= 0) { w.think = 0.12; const fear = this.units.filter(u => u.alive && !u.out && u.stealth <= 0 && dist(u, w) < WISP.sense), goal = Math.atan2(w.gy - w.y, w.gx - w.x); let best = -1e9;
-      for (let k = 0; k < 24; k++) { const a = w.dir + k * Math.PI / 12, c = Math.cos(a), n = Math.sin(a); let open = 0; while (open < 200 && gap(w.x + c * (open + 25), w.y + n * (open + 25)) > WISP.body) open += 25; if (!open) continue;
-        const x = w.x + c * open * 0.8, y = w.y + n * open * 0.8; let v = open / 200 * 0.9 + 0.35 * Math.cos(a - w.dir) + (fear.length ? 0.25 : 0.9) * Math.cos(a - goal); for (const u of fear) v -= 4 * (Math.max(0, 1 - dist(u, { x, y }) / WISP.sense) ** 2 + 0.5 * Math.max(0, 1 - Math.hypot(u.x - w.x - c * open * 0.3, u.y - w.y - n * open * 0.3) / WISP.sense) ** 2); if (v > best) { best = v; w.dir = a; } } }
+    if (w.think <= 0) { w.think = 0.12; const fear = this.units.filter(u => u.alive && !u.out && u.stealth <= 0 && dist(u, w) < WISP.sense), goal = Math.atan2(w.gy - w.y, w.gx - w.x), was = w.dir; let best = -1e9;
+      for (let k = 0; k < 24; k++) { const a = was + k * Math.PI / 12, c = Math.cos(a), n = Math.sin(a); let open = 0; while (open < 200 && gap(w.x + c * (open + 25), w.y + n * (open + 25)) > WISP.body) open += 25; if (!open) continue;
+        const x = w.x + c * open * 0.8, y = w.y + n * open * 0.8; let v = open / 200 * 0.9 + 0.35 * Math.cos(a - was) + (fear.length ? 0.25 : 0.9) * Math.cos(a - goal); for (const u of fear) v -= 4 * (Math.max(0, 1 - dist(u, { x, y }) / WISP.sense) ** 2 + 0.5 * Math.max(0, 1 - Math.hypot(u.x - w.x - c * open * 0.3, u.y - w.y - n * open * 0.3) / WISP.sense) ** 2); if (v > best) { best = v; w.dir = a; } } }
     const ex = Math.cos(w.dir) * WISP.speed - w.vx, ey = Math.sin(w.dir) * WISP.speed - w.vy, k = Math.min(1, WISP.turn * DT / (Math.hypot(ex, ey) || 1)); w.vx += ex * k; w.vy += ey * k; w.x += w.vx * DT; w.y += w.vy * DT;
     for (const s of walls) { const e = edgeOf(s, w.x, w.y); let x = w.x - e.x, y = w.y - e.y, d = Math.hypot(x, y); if (d >= WISP.body) continue; const inside = d < 0.01; if (inside) { x = w.x - s.x; y = w.y - s.y; d = Math.hypot(x, y) || 1; } const out = inside ? 6 : WISP.body - d; w.x += x / d * out; w.y += y / d * out; }
     { const d = Math.hypot(w.x - W / 2, w.y - H / 2), far = RIM - 40; if (d > far) { w.x = W / 2 + (w.x - W / 2) * far / d; w.y = H / 2 + (w.y - H / 2) * far / d; } }
-    const gain = this.score.map((_, t) => this.units.filter(u => u.team === t).map(u => nearness(u, w)).filter(n => n > 0).sort((a, b) => b - a).reduce((sum, n, i) => sum + n * WISP.help ** i, 0));
-    gain.forEach((g, t) => { this.score[t] = Math.min(this.goal, this.score[t]! + g * (this.ffa ? WISP.alone : WISP.gain) * DT); if (g > Math.max(...gain.filter((_, k) => k !== t)) * 1.2 && w.owner !== t && w.calm <= 0) { w.owner = t; w.calm = 1.5; this.events.push({ type: 'wisp', team: t }); } });
+    const near = this.score.map((_, t) => this.units.filter(u => u.team === t).map(u => ({ u, n: nearness(u, w) })).filter(q => q.n > 0).sort((a, b) => b.n - a.n).map((q, i) => ({ u: q.u, n: q.n * WISP.help ** i }))), gain = near.map(l => l.reduce((sum, q) => sum + q.n, 0));
+    gain.forEach((g, t) => { const was = this.score[t]!; this.score[t] = Math.min(this.goal, was + g * (this.ffa ? WISP.alone : WISP.gain) * DT); /* Everyone's own part of it, for the scores. */ for (const q of near[t]!) q.u.grail += (this.score[t]! - was) * q.n / g; if (g > Math.max(...gain.filter((_, k) => k !== t)) * 1.2 && w.owner !== t && w.calm <= 0) { w.owner = t; w.calm = 1.5; this.events.push({ type: 'wisp', team: t }); } });
     if (gain.every(g => !g) && w.calm <= 0) w.owner = -1;
   }
 }
