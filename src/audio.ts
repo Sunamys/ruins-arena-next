@@ -157,7 +157,8 @@ export const sfx = {
   hit(v: number) { say('flesh', 0.3 * v, { rate: 1.25 }); },
   mark() { say('thock', 0.45, { rate: 1.2, own: true }); },
   /** A kill: a drop in the chest, and a chord on harp, glass and voices that lands home. Kills in a row add notes on the end. */
-  kill(n = 1) { hush(0.28, 0.4); say('kill', 0.95, { own: true, loose: 0, wet: 0.2, holy: 0.12 }); for (let i = 0; i < Math.min(4, n - 1); i++) say('more', 0.55, { n: i, own: true, loose: 0, wait: 0.24 + i * 0.085, wet: 0.35 }); },
+  /** Someone turns white in Final Dawn and comes apart (`undone.ts`). */ undone(v: number, own = false) { say('undone', (own ? 0.7 : 0.9) * v, { loose: 0.04, wet: 0.2, holy: 0.2, own }); },
+  kill(n = 1, still = true) { if (still) hush(0.28, 0.4); say('kill', 0.95, { own: true, loose: 0, wet: 0.2, holy: 0.12 }); for (let i = 0; i < Math.min(4, n - 1); i++) say('more', 0.55, { n: i, own: true, loose: 0, wait: 0.24 + i * 0.085, wet: 0.35 }); },
   /** The match is decided. */ finale(won: boolean) { hush(0.15, 2.2); say(won ? 'dawn' : 'dead', 0.8, { own: true, loose: 0, holy: 0.35 }); if (won) { say('kill', 0.6, { own: true, loose: 0, wait: 0.05 }); say('horn', 0.4, { own: true, loose: 0, wait: 0.25, holy: 0.4 }); THEME.forEach((f, i) => say('more', 0.4, { n: 0, rate: f / 1046.5, own: true, loose: 0, wait: 0.9 + i * 0.2 + (i > 2 ? 0.2 : 0), wet: 0.35, holy: 0.15 })); } else say('night', 0.45, { own: true, loose: 0, wait: 0.3, holy: 0.4 }); },
   assist() { say('assist', 0.6, { own: true, loose: 0, wet: 0.25 }); },
   dead() { hush(0.2, 0.9); say('dead', 0.85, { own: true, loose: 0, holy: 0.35 }); },
