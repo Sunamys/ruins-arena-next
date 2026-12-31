@@ -12,7 +12,7 @@ first   a mezzano, level, out of the long tail, on a long step
 second  a mezzano back from his left, the other foot passing
 third   a fendente from over his head on a leap, as he ends the emperor Lucius: "it cleft his head, from the summit of his head, and stinted not till it came to his breast" (Malory, book 5, chapter 8, https://www.gutenberg.org/ebooks/1251)
 The held slash (BROAD in src/sim.ts), Fiore's mezzani out of posta di donna. "We go crosswise through the middle of the path of both the downward blows and the rising blows. And we strike with the true edge of the sword from the right, and with the false edge of the sword from the left. And our path could be anywhere between the knee and the head" (Getty manuscript, folio 23r). From the lady's guard, "advance your front foot offline, and then pass diagonally with your rear foot" (folio 23v). Both from https://wiktenauer.com/wiki/Fiore_de%27i_Liberi. The long hold and the length of the step are ours.
-broadr  il mandritto: the sword over his right shoulder, then level with the true edge, the right foot passing, and out to his left
+broadr  il mandritto, from over his right shoulder: made in arthur_meshy.py since the owner chose Meshy's body for it
 broadl  il riverso: over his left shoulder, and the same way back with the false edge, so his hands never turn over, the left foot passing
 Forward and to a side, here for the right (the game turns them over for the left)
 sidea   a fendente down from his left shoulder
@@ -79,12 +79,6 @@ def lady(front, back):
     stay = {0: front, 10: (12, 9.5, 0, 0, .12), 36: (12, 9.5, 0, 0, .12), 38: (15, 12, 2, .05, .2), 39.5: (17, 13, 0, 0, .25), 41.5: (8, 13, 1, -.2, .3), 44: (-12, 13, 3, -.4, .35), 48: (-21, 12, 5, -.7, .38), 64: (-21, 12, 5, -.68, .38)}
     return go, stay
 BROAD = dict(strike=37, rec=46, tail=87, end=96)
-if MOVE == 'broadr':
-    go, stay = lady((13, 9.5, 0, 0, .12), (-13, 10.5, 1.5, -.18, .3)); go.update({76: (22, 8.5, 3, 0, .1), 84: R0, 96: R0}); stay.update({80: L0, 96: L0}); play(right=go, left=stay, **BROAD,
-    hips={0: G['h'], 12: (-5, -7, 1, -.62, 0, 0), 24: (-9, -9, 1, -.86, -.02, 0), 31: (-10, -10, 1, -.92, -.03, 0), 37: (-12, -12, 1, -1.0, -.04, 0), 40: (3, -10, 0, -.3, .04, 0), 42.5: (13, -13, 0, .3, .08, 0), 46: (18, -18, 0, .7, .08, 0), 52: (20, -20, 0, .82, .08, 0), 64: (19, -19, 0, .8, .08, 0), 78: (8, -9, 0, .24, .03, 0), 88: G['h'], 96: G['h']},
-    chest={0: G['c'], 12: (-.95, 0, .04), 24: (-1.08, -.03, .06), 31: (-1.12, -.04, .06), 37: (-1.2, -.05, .07), 40: (-.8, .06, .02), 42.5: (.14, .12, -.03), 46: (1.0, .12, -.07), 52: (1.24, .1, -.08), 64: (1.2, .1, -.08), 78: (.42, .05, -.02), 88: G['c'], 96: G['c']},
-    head={0: G['n'], 14: (-.1, .03, .02), 37: (-.14, .04, .03), 42: (0, .05, 0), 50: (.13, .04, -.03), 64: (.1, .04, -.02), 86: G['n'], 96: G['n']},
-    sword={0: BREVE, 8: (12, -12, 14, -.75, 1.1, .5), 16: (4, -6, 19, -1.7, 1.0, 1.0), 24: (-3, -4, 20, -2.2, .8, 1.2), 31: (-5, -3, 20, -2.4, .72, 1.3), 37: (-7, -2, 20, -2.55, .62, 1.35), 39.5: (3, -3, 22, -1.85, -.05, 1.57), 41: (19, -6, 14, -1.0, .02, 1.57), 42.3: (28, -7, 4, -.05, .03, 1.57), 43.7: (27, -6, -5, .88, .04, 1.57), 46: (18, -5, -12, 1.75, .1, 1.55), 52: (10, -3, -14, 2.35, .24, 1.5), 64: (10, -4, -14, 2.3, .26, 1.45), 76: (16, -12, -5, 1.1, .75, .7), 87: BREVE, 96: BREVE})
 if MOVE == 'broadl':
     go, stay = lady((13, 9.5, 0, 0, .12), (-13, 10.5, 1.5, -.18, .3)); go.update({72: (22, 9, 4, -.1, .1), 80: (-2, 10, 4, -.3, .2), 86: L0, 96: L0}); stay.update({74: (-6, 11, 5, -.4, .2), 84: R0, 96: R0}); play(left=go, right=stay, **BROAD,
     hips={0: G['h'], 12: (-5, -7, -1, .5, 0, 0), 24: (-9, -9, -1, .8, -.02, 0), 31: (-10, -10, -1, .88, -.03, 0), 37: (-12, -12, -1, .96, -.04, 0), 40: (3, -10, 0, .3, .04, 0), 42.5: (13, -13, 0, -.3, .08, 0), 46: (18, -18, 0, -.7, .08, 0), 52: (20, -20, 0, -.8, .08, 0), 64: (19, -19, 0, -.78, .08, 0), 78: (8, -9, 0, -.3, .03, 0), 88: G['h'], 96: G['h']},
@@ -297,8 +291,8 @@ if MOVE == 'vault': play(end=40, strike=1, rec=2, tail=40,      # over the edge:
 # ---- Helpless: on one knee, holding himself up by the sword he has driven into the ground. 0 to 14 down to it, then round.
 if MOVE == 'daze':
     T = [14 + 100 * i / 6 for i in range(7)]; s = lambda f, d=0, n=1: math.sin(n * TAU * ((f - 14) / 100 - d)); play(end=114, every=2, strike=14, rec=15, tail=114,
-    hips={0: (0, -5, 0, -.1, .04, 0), 7: (1, -16, 0, -.05, .14, 0), **{f: (1 + .4 * s(f), -26 + .5 * s(f, 0, 2), .7 * s(f, .1), 0, .14, .02 * s(f)) for f in T}}, chest={0: (-.1, .2, 0), 7: (0, .5, .04), **{f: (.04 * s(f, .1), .46 + .04 * s(f, 0, 2), .05 * s(f, .05)) for f in T}}, head={0: (0, .3, 0), 7: (0, .7, .1), **{f: (.12 * s(f, .15), .66 + .08 * s(f, .05, 2), .1 * s(f, .2)) for f in T}},
-    left={0: (4, 10, 0, 0, .1), 7: (13, 10, 2, 0, .1), 13: (16, 10, 0, 0, .1), 114: (16, 10, 0, 0, .1)}, right={0: (-4, 10, 1, -.2, .2), 7: (-12, 10, 4, -.7, .15), 13: (-21, 9, 3.5, -1.05, .1), 114: (-21, 9, 3.5, -1.05, .1)},
+    hips={0: (0, -5, 0, -.1, .04, 0), 7: (1, -16, 0, -.05, .14, 0), **{f: (1 + .4 * s(f), -22.7 + .5 * s(f, 0, 2), .7 * s(f, .1), 0, .14, .02 * s(f)) for f in T}}, chest={0: (-.1, .2, 0), 7: (0, .5, .04), **{f: (.04 * s(f, .1), .46 + .04 * s(f, 0, 2), .05 * s(f, .05)) for f in T}}, head={0: (0, .3, 0), 7: (0, .7, .1), **{f: (.12 * s(f, .15), .66 + .08 * s(f, .05, 2), .1 * s(f, .2)) for f in T}},
+    left={0: (4, 10, 0, 0, .1), 7: (13, 10, 2, 0, .1), 13: (16, 10, 0, 0, .1), 114: (16, 10, 0, 0, .1)}, right={0: (-4, 10, 1, -.2, .2), 7: (-12, 10, 4, -.7, .15), 13: (-21, 9, 9.6, -.95, .1), 114: (-21, 9, 9.6, -.95, .1)},
     sword={0: (15, -14, 8, .1, -.4, 0), 6: (19, -6, 4, .02, -1.3, 1.2), 14: (18, -10, 1, 0, -1.5, 1.57), 114: (18, -10, 1, 0, -1.5, 1.57)})
 if MOVE == 'down': play(end=40, every=2, strike=1, rec=2, tail=40,          # flat on his back, the sword out beside him
     hips={0: (-9, -43, 0, .1, -1.4, .05), 40: (-9, -43, 0, .1, -1.4, .05)}, chest={0: (.12, -1.34, .04), 40: (.12, -1.3, .04)}, head={0: (.2, -1.0, .05), 40: (.16, -.98, .05)},

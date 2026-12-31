@@ -36,7 +36,10 @@ class Knight(Rig):
         """The right fist, from between his shoulders (ahead, up, to his right), and the blade as in src/school.ts: how far to his left it points, how far up, and how its edge is turned (0 down, 1.57 to his left)."""
         self.sc.frame_set(math.floor(f), subframe=f % 1)
         q = Quaternion(UP, out) @ Quaternion(RIGHT, up) @ Quaternion(AHEAD, edge)
-        m3 = Matrix((q @ V((0, -1, 0)), q @ AHEAD, q @ V((0, 0, 1)))).transposed(); at = self.shoulders() + V((x, y, z))
+        self.lay(f, self.shoulders() + V((x, y, z)), Matrix((q @ V((0, -1, 0)), q @ AHEAD, q @ V((0, 0, 1)))).transposed())
+
+    def lay(self, f, at, m3):
+        """The same with the right fist anywhere and the weapon turned as the columns say: its edge, its length, and across."""
         if self.apart(f) < 0:                # a hand far along the weapon: what it cannot reach comes nearer to it
             l = self.at('upper.L'); most = (self.rest['fore.R'] - self.rest['upper.R']).length + (self.rest['hand.R'] - self.rest['fore.R']).length + PALM * .55
             for _ in range(3): d = at - m3.col[1] * self.apart(f) - l; at = at - d.normalized() * max(0, d.length - most)
