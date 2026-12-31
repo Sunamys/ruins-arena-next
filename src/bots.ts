@@ -1,4 +1,4 @@
-import { ARTS, chainOf, STANCE, NIGHT, KICK, MANTLE, type Stone, LAKE, CLAIM, SLAB, FIXED, VENOM, room, CLASSES, FLOW, H, LEDGE, MELEE, BLOCK, R, RIM, STONES, WHEEL, VAULT, VAULTS, W, edgeOf, idle, meleeLunge, meleeReach, muzzle, sees, turn, weakSide, windUp, type Input, type Match, type Unit } from './sim.ts';
+import { ARTS, chainOf, STANCE, NIGHT, KICK, MANTLE, type Stone, LAKE, CLAIM, SLAB, FIXED, VENOM, room, CLASSES, FLOW, GREAT, H, LEDGE, MELEE, BLOCK, R, RIM, STONES, WHEEL, VAULT, VAULTS, W, edgeOf, idle, meleeLunge, meleeReach, muzzle, sees, turn, weakSide, windUp, type Input, type Match, type Unit } from './sim.ts';
 /** Bots plan on the ground, in cells this wide. Small enough to find the gaps between turned stones. */
 export const CELL = 20;
 const GW = W / CELL, GH = H / CELL, N = GW * GH, mid = (k: number) => (k + 0.5) * CELL;
@@ -133,7 +133,7 @@ export class Brain {
     const threat = m.units.find(o => o.team !== u.team && o.alive && o.stealth <= 0 && o.melee?.phase === 'wind' && D(o) < meleeReach(o, o.melee.kind) + meleeLunge(o, o.melee.kind) + 30 && Math.abs(o.z - u.z) < 62 && Math.abs(turn(o.aim, Math.atan2(u.y - o.y, u.x - o.x))) < 0.7);
     if (threat && !this.blockRoll && this.spring && !u.air && !u.melee && this.hop <= 0 && threat.melee!.t > windUp(threat) - 0.13) { this.hop = 0.12; this.spring = false; }
     if (threat && this.blockRoll && u.stam * room(u) > MELEE[threat.melee!.kind].dmg + 8 && threat.melee!.t > (threat.melee!.kind === 'heavy' ? 0.28 : 0.13)) this.guard = 0.35 + m.rnd() * 0.3;
-    // Under fire with shields down, sometimes turn bullets back instead of trading.
+    // Under fire with shields down, sometimes block instead of trading.
     if (this.guard <= 0 && u.stam > 0.7 && !u.cast && !u.melee && u.calm < 0.3 && u.hp < CLASSES[u.cls].hp * 0.6 && foe.fireCd > 0 && m.rnd() < 0.012 * this.skill) this.guard = 0.7 + m.rnd() * 0.8;
     if (u.volley > 0) { i.aim = to; return i; }
     // Answer a blow that has just been blocked, before anything else.
@@ -144,8 +144,8 @@ export class Brain {
     if (this.kneel > 0) { this.kneel -= dt; i.crouch = true; i.aim = to; i.mx = ax; i.my = ay; i.melee = u.fool >= STANCE && !u.melee && !u.prev.melee; if (u.melee) this.kneel = 0; return i; }
     if (u.cls === 'orc' && foe.block > 0 && d < 125 && !apart && !u.air && !u.melee && !u.cast && u.blade <= 0 && this.wait <= 0 && !weakSide(foe, u) && m.rnd() < 0.03 * this.skill) { this.kneel = 0.45; this.wait = 1.2; }
     if (this.guard > 0) { this.guard -= dt; i.block = u.stam > 0.25; i.aim = to; return i; }
-    // The great barrier: hold it up on the way in and between swings, for whoever is standing in it.
-    if (u.ultT > 0 && u.stam > 0.12 && !u.melee && this.melee <= 0 && d > 150) { i.block = true; return i; }
+    // The great barrier: it holds its owner in place, so it goes up when he or a friend near him is being hurt, and he walks in between.
+    if (u.ultT > 0 && u.stam > 0.12 && (u.pOn && u.pT < 1.2 || m.units.some(a => a.team === u.team && a.alive && a.calm < 0.6 && D(a) < GREAT.r)) && !u.melee && this.melee <= 0 && d > 150) { i.block = true; return i; }
     
     const guarded = foe.block > 0;
     this.wait -= dt;
@@ -198,7 +198,7 @@ export class Brain {
       if (!this.cover) return false;
     }
     const c = this.cover, o = m.units[c.by]!, a = m.units[c.ally]!; c.t += dt; if (!o.alive || !a.alive || o.stun > 0 || c.t > 0.9 || (o.melee?.phase !== 'wind' && o.melee?.phase !== 'strike')) { this.cover = null; return false; }
-    const s = spot(o, a), go = s.d > 14 ? 1 / s.d : 0; i.mx = (s.x - u.x) * go; i.my = (s.y - u.y) * go; i.aim = Math.atan2(o.y - u.y, o.x - u.x); i.block = u.stam > 0.12; return true;
+    const s = spot(o, a), go = s.d > 14 ? 1 / s.d : 0; i.mx = (s.x - u.x) * go; i.my = (s.y - u.y) * go; i.aim = Math.atan2(o.y - u.y, o.x - u.x); /* Nobody walks behind a raised block: get there first, or dash in with it up, and raise it where one stands once the blow is falling. */ const w = o.melee!; i.block = u.stam > 0.12 && (u.pOn || i.dash || u.dashT > 0 || s.d < BLOCK.cover * 0.4 || w.phase === 'strike' || windUp(o) - w.t < 0.06); return true;
   }
   private heal(m: Match, u: Unit, i: Input) { if (u.cls !== 'human' || u.cd.e > 0 || u.cast) { if (u.cast) { i.tx = u.cast.tx; i.ty = u.cast.ty; } return; } const o = m.units.filter(q => q.team === u.team && q.alive && q.hp < CLASSES[q.cls].hp * 0.75 && Math.hypot(q.x - u.x, q.y - u.y) < 560 && sees(u, q))[0]; if (o) { this.mend = o.id; i.e = !u.prev.e; i.tx = o.x; i.ty = o.y; } }
 }

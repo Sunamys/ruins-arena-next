@@ -5,7 +5,7 @@ import { Match, TEAM_SIZE, idle, type Cls, type Ev, type Field, type Input, type
 import { Brain } from './bots.ts';
 
 /** Raise this whenever messages or rules change, so an old page cannot join a new one. */
-export const PROTO = 100;
+export const PROTO = 101;
 /** Steps between snapshots (20 a second), and how many recent inputs each packet repeats in case earlier ones were lost. */
 export const EVERY = 3, REPEAT = 5;
 const CLS: Cls[] = ['orc', 'elf', 'human'], SLOT: Slot[] = ['q', 'e', 'r', 'c'], SHOT: Shot['kind'][] = ['gun', 'rime', 'venom', 'star', 'wave', 'slash'], PHASE = ['wind', 'strike', 'rec'] as const;
@@ -129,11 +129,13 @@ export class HostGame {
 // ---- Guest side
 /** What your own fighter does shows at once from your own copy; everything else waits for the host's word. */
 const OWN = new Set<Ev['type']>(['shot', 'beam', 'swing', 'smash', 'star', 'jump', 'airdash', 'land', 'wave', 'ride', 'kick', 'slide', 'mantle', 'vault', 'deny']);
+/** A beam turned back hangs on somebody else's shot, so it waits for the host as well. */
+const own = (e: Ev) => OWN.has(e.type) && !(e.type === 'beam' && e.back);
 export class GuestGame {
   match: Match; me: number; seq = 0; /** How far each fighter is drawn from where they really are, fading to nothing, so corrections glide instead of jumping. */ off: { x: number; y: number; z: number }[]; /** Where everyone was drawn one step ago. */ prev: { x: number; y: number; z: number }[] = []; private pending: Input[] = []; private fresh: ArrayBuffer | null = null; private seen = 0; private heard: Ev[] = [];
   constructor(seats: Seat[], me: number, rules: Rules = PLAIN) { this.match = build(seats, 1, rules); this.me = me; this.off = seats.map(() => ({ x: 0, y: 0, z: 0 })); }
   receive(b: ArrayBuffer) { if (b.byteLength < 8) return; const { tick } = stamp(b); if (tick > this.seen) { this.seen = tick; this.fresh = b; } }
-  hear(e: Ev[]) { this.heard.push(...e.filter(q => !(OWN.has(q.type) && 'id' in q && q.id === this.me) && q.type !== 'deny')); }
+  hear(e: Ev[]) { this.heard.push(...e.filter(q => !(own(q) && 'id' in q && q.id === this.me) && q.type !== 'deny')); }
   roster(seats: Seat[]) { seats.forEach((s, i) => { const u = this.match.units[i]; if (u) { u.name = s.name; u.cls = s.cls; u.bot = s.bot; } }); }
   /** Everyone at once, us with our own keys and the rest carrying on as they were. */
   private ahead(i: Input) { const m = this.match; m.step(m.units.map(u => u.id === this.me ? i : u.prev)); }
@@ -147,7 +149,7 @@ export class GuestGame {
     }
     this.prev = m.units.map((u, n) => { const o = this.off[n]!; return { x: u.x + o.x, y: u.y + o.y, z: u.z + o.z }; });
     m.events = []; this.seq++; this.pending.push(i); if (this.pending.length > 60) this.pending.shift(); this.ahead(i);
-    m.events = [...m.events.filter(e => OWN.has(e.type) && 'id' in e && e.id === this.me), ...this.heard]; this.heard = [];
+    m.events = [...m.events.filter(e => own(e) && 'id' in e && e.id === this.me), ...this.heard]; this.heard = [];
     for (const o of this.off) { o.x *= 0.86; o.y *= 0.86; o.z *= 0.86; }
     return packInputs(this.seq, this.pending.slice(-REPEAT));
   }
