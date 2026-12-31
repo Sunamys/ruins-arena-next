@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { OPEN } from './sim.ts';
-/** The air over the map: a light breeze that now and then picks up just enough to be heard. Everything that hangs or grows takes it from here: hair, cloaks, grass and the sound of it. Only maps under the open sky have any (`OPEN` in `sim.ts`). It is for looks only and changes no rules. */
+/** The air over the map: a light breeze that now and then picks up just enough to be heard. Everything that hangs or grows takes it from here: hair, cloaks and the sound of it. Only maps under the open sky have any (`OPEN` in `sim.ts`). It is for looks only and changes no rules. */
 export const AIR = { /** Where it blows and how fast, over the ground. */ x: 0, y: 0, /** 0 for still air, about 0.3 for the usual breeze, 1 for the strongest gust. */ force: 0 };
 /** Winds that blow in toward one place from all round, on top of the breeze: Final Dawn's (`dawn.ts`). `k` is how hard, 1 at most. */
 export const DRAWS: { x: number; y: number; k: number }[] = [], /** How far off such a wind is felt. */ REACH = 440;

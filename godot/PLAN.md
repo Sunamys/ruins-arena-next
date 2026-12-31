@@ -50,7 +50,7 @@ What would be lost is the link that friends can just open. That is why the brows
 |---|---|---|
 | Models, skeletons, Blender and Meshy movements | The rules and the bots: converted to C#, then checked against today's | All screens and the king's book pages |
 | All recorded sounds and the song | How people move: blending, feet, hands on the weapon, cloth | All spell effects and particles |
-| Every number, and all the design decisions | The camera | The henge and the detailed grass and stone |
+| Every number, and all the design decisions | The camera | The henge |
 | | The brush effect: a first version runs in the test | Online play |
 | | The mixing and layering of sounds | Key settings and gamepad, for which Godot has tools of its own |
 
