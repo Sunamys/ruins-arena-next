@@ -12,7 +12,7 @@ import { painted, tex, toon, washes, weld, type Figure, type Hold } from './worl
 /** Lilith, whole, from the owner's pictures: gold plate over pale hose, a long braid, a slim sword in its sheath at her right hip. Meshy made her, and Blender put her on her bones (`tools/lilith`); here she is only hung on them, and given her bow. */
 const kept = parcel(SEWN, CUT, BONES, ['hand']), piece = kept.piece, strung = parcel(BOWSEWN, BOWCUT, [], []);
 function holds(bones: Bones) {
-  const of: Record<string, T.Bone> = { pelvis: bones.pelvis, spine: bones.spine, chest: bones.chest, head: bones.head, sheath: bones.sheath! }; for (const i of [0, 1] as const) Object.assign(of, { [`hair${i}`]: bones.hair[i], [`upper${i}`]: bones.upper[i], [`fore${i}`]: bones.fore[i], [`thigh${i}`]: bones.thigh[i], [`shin${i}`]: bones.shin[i], [`foot${i}`]: bones.foot[i] }); return kept.holds(of);
+  const of: Record<string, T.Bone> = { pelvis: bones.pelvis, spine: bones.spine, chest: bones.chest, head: bones.head, sheath: bones.sheath! }; for (const i of [0, 1] as const) Object.assign(of, { [`hair${i}`]: bones.hair[i], [`upper${i}`]: bones.upper[i], [`fore${i}`]: bones.fore[i], [`thigh${i}`]: bones.thigh[i], [`shin${i}`]: bones.shin[i], [`foot${i}`]: bones.foot[i] }); bones.straps.forEach((b, i) => of[`strap${i}`] = b); return kept.holds(of);
 }
 /** Under the braid her neck is closed with long, thin triangles that nobody sees. The line of ink would swell out from them as black flaps, so it leaves them out. */
 function nape(g: T.BufferGeometry) {
