@@ -6,16 +6,19 @@ Written 31 December 2026, after the owner said "Godot felt good". **The owner sa
 
 - The move is worth planning for. The art, the movements, the sounds and the design carry over. The code, the effects and the screens have to be made again.
 - The biggest danger is **speed**, not looks. The rules of the fight cannot simply be converted into Godot's own language: it is too slow for them (measured, see below).
-- **Decided by the owner (31 December 2026): a program to download first, without C#, that can also go into the browser later.** See the next part.
+- **Decided by the owner (31 December 2026): a program to download, without C#, with Godot's full graphics.** See the next part.
 - Then test the three risky things small, before moving anything big.
 
-## Decided: a download first, no C#, the browser later
+## Decided: a download only, no C#, the better graphics
 
-- **Everything is written in Godot's own language (GDScript).** It is the only one that runs in both without anything extra. C# still cannot go into the browser in Godot 4.8 (its official guide, looked up 31 December 2026).
-- **Speed is the known danger**, so it is measured first, with the real rules and not a stand-in. If it is too slow, only the slow part (walls, sight, the replay online) is rewritten in C++ as an add-on (GDExtension), which works in a program and in a browser.
-- **Correction:** C++ in the browser does not need a Godot of our own. The official parts for exporting have a version that loads add-ons (`web_dlink_release.zip` and `web_dlink_nothreads_release.zip`, seen in 4.8). The guide says such a page needs special headers (cross-origin isolation), which GitHub Pages cannot send by itself: test that before counting on it.
-- **Only the Compatibility renderer from the first day**, also in the program, because the browser has no other. So the look is the same in both, and nothing has to be painted twice.
-- Nothing may be used that the browser lacks. Online play goes through WebRTC, which is built in there and needs a plugin in the program.
+The owner's last word on 31 December 2026: "just make it download no c# but use the better graphics". Before that it was to go into the browser later; that is no longer planned.
+
+- **A program to download, for Windows first.** Godot 4.8, the standard version (not .NET).
+- **Everything is written in Godot's own language (GDScript).** Where that is too slow, only the slow part may be moved to C++ (GDExtension).
+- **Godot's full renderer (Forward+)**, which the browser cannot run. Going into the browser after all would mean redoing part of the look, the brush effect first.
+- **The work is in its own private repository, `Sunamys/ruins-arena-godot`.** Its `README.md` and `CLAUDE.md` say how it is built. This browser game stays up and gets repairs only.
+- **Speed, measured with the real rules:** a step of the rules and ten bots takes about 3 ms in Godot, of 16.7 (on the computer Claude works on). The guess further down (4 to 20 ms for the rules) was too dark.
+- **The rules are the same:** they are converted by a program, and 18 bot and key-mashing matches come out the same in both games, every number of every fighter at every step.
 
 The comparison below is what was known before this was decided.
 
