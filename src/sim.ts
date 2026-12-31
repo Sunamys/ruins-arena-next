@@ -198,19 +198,19 @@ export const DAWN = { /** What is left of her speed after each step while it hol
 
 /** How a blade of wind off Arthur's sword lies as it flies (0 is level, above 0 its right end is higher), and half its length. In order: falling from his right, falling from his left, level, upright, and the two great ones of a charged blow, upright and level. */
 export const CUTS = [{ tilt: 0.75, len: 34 }, { tilt: -0.75, len: 34 }, { tilt: 0, len: 42 }, { tilt: Math.PI / 2, len: 48 }, { tilt: Math.PI / 2, len: 62 }, { tilt: 0, len: 62 }];
-/** Every blow of Arthur's but a full spin throws a blade of wind as the cut ends, the owner's design in place of a shot of his own. It goes `range` far through everyone, and does `dmg` for a quick blow, `last` for the end of a chain and in the air, and `heavy`, up to `full` more, for a charged one. With Excalibur drawn even the spins throw it, and it is golden, `lit` times as strong and flies `far` times as far.
- *  Whoever the sword itself touches is spared the wind, unless it was with the very `tip`: that many units at the end of its reach, and no nearer at any moment of the blow. Then they take both, but without its light only from the first of a run of quick blows (`spree`), so that spacing is rewarded and mashing is not. */
-export const WIND = { dmg: 40 * HARM, last: 48 * HARM, heavy: 56 * HARM, full: 34 * HARM, range: 560, speed: 1150, lit: 1.35, far: 1.3, tip: 14 };
+/** Every blow of Arthur's but a full spin throws a blade of wind as the cut ends, the owner's design in place of a shot of his own. It goes `range` far through everyone, and does `dmg` for a quick blow, `last` for the end of a chain and in the air, and `heavy`, up to `full` more, for a charged one. With Excalibur's light drawn no blow throws any, the owner's wish: only the charged one throws something, Double-edged Faith.
+ *  Whoever the sword itself touches is spared the wind, unless it was with the very `tip`: that many units at the end of its reach, and no nearer at any moment of the blow. Then they take both, but only from the first of a run of quick blows (`spree`), so that spacing is rewarded and mashing is not. */
+export const WIND = { dmg: 40 * HARM, last: 48 * HARM, heavy: 56 * HARM, full: 34 * HARM, range: 560, speed: 1150, tip: 14 };
 /** Arthur's charged blow with the light drawn throws Double-edged Faith in place of wind. */
 const faithful = (m: NonNullable<Unit['melee']>) => m.kind === 'heavy' && !!m.lit && !m.art;
 /** Which blade of wind (`CUTS`) this blow throws, or -1 for none. */
 export const windOf = (u: Unit): number => {
-  const m = u.melee; if (!m || u.cls !== 'orc') return -1; if (m.art) return m.art === 'crit' || m.art === 'counter' ? -1 : 3; if (heft(u)) return u.jab === 2 ? 3 : 2; const b = blowOf(u); if (!m.lit && b && b.arc > 3) return -1;
-  if (m.kind === 'heavy') return m.lit ? 4 : 5; if (m.sky) return m.way === 'n' || (m.lit && !m.way) ? 2 : 3;
+  const m = u.melee; if (!m || u.cls !== 'orc') return -1; if (faithful(m)) return 4; if (m.lit || (m.art && u.blade > 0)) return -1; if (m.art) return m.art === 'crit' || m.art === 'counter' ? -1 : 3; if (heft(u)) return u.jab === 2 ? 3 : 2; const b = blowOf(u); if (b && b.arc > 3) return -1;
+  if (m.kind === 'heavy') return 5; if (m.sky) return m.way === 'n' ? 2 : 3;
   if (m.way === 's') return u.jab === 2 ? 3 : (m.side ?? 1) < 0 ? 0 : 1; return m.way === 'n' ? u.jab : 0;
 };
-/** Half the length of a flying slash: more with Excalibur drawn (`alt`). */
-export const cutSize = (s: { cut?: number; alt?: boolean }) => CUTS[s.cut ?? 0]!.len * (s.alt ? 1.3 : 1);
+/** Half the length of a flying slash. */
+export const cutSize = (s: { cut?: number }) => CUTS[s.cut ?? 0]!.len;
 /** Double-edged Faith: a standing blade that goes straight across the map and cuts friends as well as enemies (only enemies are slowed). No block stops it. `thin` to either side and as high as anyone can be. */
 export const FAITH = { speed: 900, range: 2600, dmg: 72 * HARM, thin: 7, slow: 2.5 };
 /** Arthur's horse, for the time of a charge. He turns at most `keen` radians a second towards where he looks, and can leap once on the way. */
@@ -682,16 +682,16 @@ export class Match {
   private gust(u: Unit, i: Input) {
     const m = u.melee!, n = windOf(u); if (n < 0) return; const p = m.power ?? 0, [aim, slope] = !u.bot && i.gust ? i.gust : [u.aim, u.tilt], was = u.aim, tilt = u.tilt;
     if (faithful(m)) { const from = u.bot ? u : hilt(u, aim, slope); this.faith(u, from.x, from.y, aim, [...m.hit]); this.events.push({ type: 'shot', id: u.id, x: u.x + Math.cos(aim) * 34, y: u.y + Math.sin(aim) * 34, aim, cut: n }); return; }
-    u.aim = aim; u.tilt = Math.max(-STEEP, Math.min(STEEP, slope)); this.shoot(u, 'slash', 0, WIND.speed, WIND.range * (m.lit ? WIND.far : 1) * (1 + 0.4 * p), this.breeze(u), 0, !!m.lit); u.aim = was; u.tilt = tilt;
+    u.aim = aim; u.tilt = Math.max(-STEEP, Math.min(STEEP, slope)); this.shoot(u, 'slash', 0, WIND.speed, WIND.range * (1 + 0.4 * p), this.breeze(u)); u.aim = was; u.tilt = tilt;
     const s = this.shots[this.shots.length - 1]!; s.cut = n; s.hit = [...m.hit]; /* Bots aim from the middle of the body, people through the crosshair. */ if (!u.bot) Object.assign(s, hilt(u, aim, slope)); this.events.push({ type: 'shot', id: u.id, x: u.x + Math.cos(aim) * 34, y: u.y + Math.sin(aim) * 34, aim, cut: n });
   }
   /** Double-edged Faith, from the Human's hand or off Excalibur. */
   private faith(u: Unit, x: number, y: number, aim: number, hit: number[] = []) { this.shots.push({ x, y, z: muzzle(u), sl: 0, vx: Math.cos(aim) * FAITH.speed, vy: Math.sin(aim) * FAITH.speed, left: FAITH.range, dmg: FAITH.dmg, team: u.team, by: u.id, kind: 'rime', hit }); }
   /** What the wind of this blow does to somebody close. */
-  private breeze(u: Unit) { const m = u.melee!; return (m.kind === 'heavy' ? WIND.heavy + WIND.full * (m.power ?? 0) : m.sky || u.jab === MELEE.chain - 1 ? WIND.last : WIND.dmg) * (m.lit ? WIND.lit : 1); }
+  private breeze(u: Unit) { const m = u.melee!; return m.kind === 'heavy' ? WIND.heavy + WIND.full * (m.power ?? 0) : m.sky || u.jab === MELEE.chain - 1 ? WIND.last : WIND.dmg; }
   /** The sword has just struck `o`. If only its tip reaches them, all through the blow, the wind breaks on them as well. `long` is its whole reach, their body included. */
   private tip(u: Unit, o: Unit, long: number) {
-    const m = u.melee; if (!m || (m.worn && !m.lit) || windOf(u) < 0 || !o.alive || o.safe > 0) return; const left = Math.max(0, (m.len ?? 0) - m.t), v = m.v ?? 0, a = (m.dir ?? u.aim) + veer(m), dx = m.v ? Math.cos(a) * v : u.vx, dy = m.v ? Math.sin(a) * v : u.vy;
+    const m = u.melee; if (!m || m.worn || windOf(u) < 0 || !o.alive || o.safe > 0) return; const left = Math.max(0, (m.len ?? 0) - m.t), v = m.v ?? 0, a = (m.dir ?? u.aim) + veer(m), dx = m.v ? Math.cos(a) * v : u.vx, dy = m.v ? Math.sin(a) * v : u.vy;
     /* The nearest he comes to them on the way, so flying right through somebody is no tip. */ const x = o.x - u.x, y = o.y - u.y, q = Math.max(0, Math.min(left, (x * dx + y * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(x - dx * q, y - dy * q); if (d > long - WIND.tip) { if (faithful(m)) { this.hurt(o, u.id, FAITH.dmg, false, false, true, true); if (o.alive) this.cc(o, 'slow', FAITH.slow); } else this.hurt(o, u.id, this.breeze(u), false, false, true, true); }
   }
   /** Enemy closest to the cursor, in range and in sight. */

@@ -150,7 +150,7 @@ function life(max: number) {
 /** What is on you for a while, beside the abilities: good things first in gold, then the bad in red, each with the seconds left. */
 const shown = new Map<Mark, { el: HTMLElement; num: HTMLElement }>();
 function marks() {
-  const u = me, on = u.alive, all: [Mark, string, number, boolean][] = [['safe', 'Nothing can hurt you', u.safe, true], ['veil', 'Unseen', u.stealth, true], ['wall', CLASSES.orc.kit.c.name, u.cls === 'orc' ? u.ultT : 0, true], ['blade', 'Excalibur: all your melee is changed and throws light', u.blade, true], ['pure', 'Perfect block', u.perf, true],
+  const u = me, on = u.alive, all: [Mark, string, number, boolean][] = [['safe', 'Nothing can hurt you', u.safe, true], ['veil', 'Unseen', u.stealth, true], ['wall', CLASSES.orc.kit.c.name, u.cls === 'orc' ? u.ultT : 0, true], ['blade', 'Excalibur: all your melee is changed', u.blade, true], ['pure', 'Perfect block', u.perf, true],
     ['sear', 'Final Dawn is burning your block: jump', u.searBy >= 0 ? u.stam * holds(u) / DAWN.burn : 0, false], ['crack', 'Block broken', u.broken, false], ['stun', 'Stunned', u.broken > 0 ? 0 : u.stun, false], ['trip', 'Knocked down', u.trip, false], ['sleep', 'Asleep', u.sleep, false], ['hex', 'Forsaken', u.hex, false], ['bare', 'You cannot block', u.hex <= 0 && u.cd.block > 0 ? u.cd.block : 0, false], ['root', 'Rooted', u.root, false], ['slow', 'Slowed', u.slow, false], ['venom', 'Poisoned: healing cut by a quarter', u.venom, false], ['deep', 'Deep wound: healing halved', u.deep ? u.bleed : 0, false], ['bleed', 'Bleeding', u.deep ? 0 : u.bleed, false]];
   for (const [k, name, left, good] of all) {
     let e = shown.get(k); if (!on || left <= 0) { if (e) { e.el.remove(); shown.delete(k); } continue; }
