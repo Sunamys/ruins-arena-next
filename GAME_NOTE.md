@@ -299,6 +299,7 @@ Claude checks this section whenever we discuss lore or design a character. These
 - Maybe: the world has been secretly shaped by an unknown group that plans the rise and fall of civilizations, wars, and whether economies are stable or not. They may even work across many worlds (a multiverse). They have two names: an old one that people in this world whisper, the Wheelwrights, and a modern one, perhaps Transnational Capital, found only once, where it can’t belong. They are wholly invented and stay well away from the forged Protocols of the Elders of Zion: no real people or religion, no banker caricatures, and Lilith is not one of them
 - What the hidden group wants: reality is controlled by the collective conscious, so they try to control how the world perceives reality, in order to create it that way
 - Maybe: Mary is a Wheelwright who opposes the others, or the real one, meant to spread love, whose idea was usurped
+- The true Wheelwrights are shown through biblically accurate angels: wheels within wheels full of eyes, many wings, several faces
 
 ### A new name for the game
 
