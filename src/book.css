@@ -142,3 +142,8 @@ body:not(.up) #title h1 { color: #a32a1c; } body:not(.up) #motto, body:not(.up) 
 
 /* Faces, for kills and assists. */ .face { width: 30px; height: 30px; vertical-align: middle; flex: none; } #feed div { display: flex; align-items: center; gap: 5px; white-space: pre; } #feed i { display: flex; align-items: center; } #feed .face { margin: -5px 0; } #feed .aid { width: 21px; height: 21px; margin-left: -7px; } #pops .kill .face { position: relative; width: 66px; height: 66px; margin: -30px 0 2px; } #pops .assist { align-items: center; } #pops .assist .face { width: 36px; height: 36px; margin: -6px 0 -6px -4px; }
 .touch #feed .face { width: 24px; height: 24px; } .touch #feed .aid { width: 17px; height: 17px; }
+
+/* Practice (src/yard.ts): what the last hit did, where the score would be, and its switches in the pause menu. */
+#last { position: absolute; top: 14px; left: 50%; translate: -50%; min-width: 250px; padding: 4px 18px; font-size: 16px; line-height: 1.25; color: var(--ink); border: 1px solid transparent; border-image: var(--plate) 124 fill / 26px / 8px stretch; } #last[hidden], #yard[hidden] { display: none; } #last p { margin: 0; white-space: nowrap; } #last b { display: inline-block; min-width: 48px; color: var(--rubric); font-weight: 700; }
+#yard { display: grid; gap: 8px; } #yard label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.touch #last { top: 12px; font-size: 13px; min-width: 190px; padding: 0 12px; } .touch #hud:has(#info:not([hidden])) #last { visibility: hidden; } .touch #yard { grid-column: 1 / -1; gap: 5px; }
