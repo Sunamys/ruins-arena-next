@@ -90,4 +90,4 @@ The owner has never made a game before and asked to be taught along the way (31 
 3. Commit and push to `main`. The owner asked for no pull requests.
 4. The web version, https://sunamys.github.io/ruins-arena-next/, deploys itself from `main`. Check that the page is about 16 MB (31 December 2026); about 5 KB means the raw source was published, because the Pages source was set to a branch instead of GitHub Actions.
 5. Update the play link (a private Claude artifact made of the single file `dist/index.html`). It does not follow GitHub by itself.
-6. Update the game note without being asked, and tell the owner what changed.
+6. Update the game note without being asked, and tell the owner what changed. Then copy it to `GAME_NOTE.md` (the owner wants it on GitHub, 31 December 2026): export it as markdown, keep the line at the top, and **leave out every section marked private**, since this repository is public.
