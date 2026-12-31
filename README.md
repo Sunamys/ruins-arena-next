@@ -73,7 +73,7 @@ These are the usual keys. **Key bindings**, on the start screen and in the Esc m
 - `src/steel.ts`: what Arthur's sword does to cloth, mail, ivory, glass, stone and grass.
 - `src/motes.ts`, `src/dawn.ts`: painted particles for anything grand, and Final Dawn, which is made of them
 - `src/undone.ts`: how those Final Dawn kills turn white and come apart
-- `src/coal.ts`: the Live Coal, Mary's 1: the six-winged angel of fire, the coal and its fire.
+- `src/tongues.ts`: Tongues of Fire, Mary's 1: the flames that part from her hand and rest over her friends.
 - `src/alabaster.ts`: the jar that breaks over whoever Mary heals with Pray, its oil and the spill. `src/pot.ts` is the jar itself, made from the owner's picture by `tools/jar/pack.py`.
 - `src/splat.ts`, `src/pierce.ts`, `src/tally.ts`: the paint thrown on whoever is hit, Mary's light going through people, and the painted numbers.
 - `src/plate.ts`, `src/trail.ts`: health bars, everyone’s face in its rim, and the health just lost or given.
