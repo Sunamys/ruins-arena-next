@@ -63,7 +63,8 @@ def even(x, wide=.35):
 def ring(x, long, lap):
     """Goes round without a seam every `long` seconds: its end is laid under its beginning."""
     n, m = int(long * SR), int(lap * SR); q = np.linspace(0, np.pi / 2, m)[:, None]; y = x[:n].copy(); y[:m] = x[:m] * np.sin(q) + x[n:n + m] * np.cos(q); return y
-SLOW = even(bit('wheels', .95, 2.6, .002, .002)); QUICK = tune(SLOW, 2)
+def spare(y): m = int(.1 * SR); return np.vstack([y[-m:], y, y[:m]]) # a tenth of a second more at both ends, never heard: packing smears the edges (`Drone` in src/audio.ts skips it)
+SLOW = even(bit('wheels', .95, 2.6, .002, .002)); QUICK = tune(SLOW, 2); SING = even(bit('wheelhum', .95, 4.95, .002, .002)); RIM = even(thin(bit('bowl', 1, 3.05, .002, .002), 190)) # only its ringing: at first it is struck
 # name: loudest 50 ms of the sound made by code (measured with take() of src/foley.ts), and the takes.
 TAKES = {
   'grass': (.16, [hit('grass', t, .004, .28, fall=.7) for t in (.7, 1.28, 2.37, 2.9, 3.5, 4.6, 5.12, 5.72)]),
@@ -135,13 +136,13 @@ TAKES = {
   'shield': (.35, [hit('shield', .25, .003, 1, fall=.8)]), 'knights': (.27, [bit('knights', .08, 3.7, .1, .4)]), 'breath': (.21, [bit('breath', .1, .95, .03, .7)]),
   'faith': (.46, [bit('faith', .02, 2.7, .003, .4)]), 'night': (.5, [lay(bit('hush', 3.2, 3.95, .6, .03) * 1.6, toll, .72, 1)]), 'grace': (.31, [tune(bit('prayer', .15, 4.9, .1, .35), 1.019)]),
   'balm': (.15, [choir(c, 1.45) for c in CHORDS]), 'string': (.16, [pluck(n) for n in STRUMS]), 'amen': (.17, [lay(AMEN, pluck(0, 1.5) * level(AMEN) / level(pluck(0, 1.5)), .86, .5)]), 'mercy': (.2, [bit('mercy', .86, 2.9, .05, .5)]), 'sunrise': (.54, [tune(bit('sunrise', .5, 4.7, .004, .5), 1.006)]),
-  # Final Dawn before it breaks. The wheels: their hum, and the same an octave up so that small speakers have it too. It goes round for as long as they turn, and the game bends it to what they do. Then the pull into the black hole, which stops dead at its loudest.
-  'wheels': (.3, [ring(SLOW, 1.36, .26) + .9 * np.vstack([ring(QUICK, .68, .13)] * 2)]), 'implode': (.5, [bit('implode', 1.98, 2.45, .05, .06)]),
+  # Final Dawn before it breaks. The wheels: their deep hum, the same an octave up so that small speakers have it too, and over it their glass singing on C, mostly an octave below how it was sung. It goes round for as long as they turn, and the game bends it to what they do. Then the pull into the black hole, which stops dead at its loudest.
+  'wheels': (.3, [spare(np.vstack([ring(SLOW, 1.36, .26) + .7 * np.vstack([ring(QUICK, .68, .13)] * 2)] * 2) + .8 * ring(tune(SING, .4967), 2.72, .5) + .25 * ring(tune(SING, .9935), 2.72, .5))]), 'implode': (.5, [bit('implode', 1.98, 2.45, .05, .06)]),
   # Whoever Final Dawn kills: a bloom of light as they turn white, and from 0.2 s flakes of glass and paper that thin out. The clip has only the flakes, so the bloom is a moment of them slowed down four times.
   'undone': (.2, [lay(lay(tune(thin(bit('undone', a, a + .22, .02, .75), 1500), .25), tune(thin(bit('undone', a, a + .75, .05, .6), 1500), k), .12, 1.1), thin(bit('undone', b, b + .75, .06, .5), 1500), .4, .9) for a, b, k in ((1.78, 2.32, .6), (2.38, 1.78, .55))]),
   # The wall of light going by: the first is heard coming, the second is for whoever stands near. `PASS` in audio.ts says when each is loudest.
-  # The low hum of its wall all the while it is out, taken from under the roar of the same recording.
-  'wallhum': (.2, [ring((lambda x: x - thin(x, 330))(even(bit('sunpass', 2, 4.7, .002, .002))), 2.2, .45)]),
+  # The low hum of its wall all the while it is out: the rim of a crystal bowl, brought down to the C of the wheels, twice and a hair apart so that it shimmers slowly, with its octave for small speakers. And the wind that blows in toward the wheels.
+  'wallhum': (.2, [spare(ring(tune(RIM, .457), 3.4, .8) + .5 * ring(tune(RIM, .4595), 3.4, .8) + .45 * np.vstack([ring(tune(RIM, .914), 1.7, .4)] * 2))]), 'draught': (.25, [spare(ring(even(bit('draught', 1, 4.7, .002, .002), .6), 3, .6))]),
   'sunpass': (.4, [bit('sunpass', 1.3, 5.5, .3, .4), bit('sunpass', 2.3, 5.5, .12, .5)]),
   'dawn': (.54, [bit('dawn', .12, 4.8, .01, .4)]), 'volley': (.45, [bit('volley', .2, 1.9, .06, .5)]), 'wings': (.32, [bit('wings', .25, 1.8, .05, .5)]),
   # The story of a fight, and the book.
