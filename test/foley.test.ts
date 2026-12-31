@@ -13,7 +13,7 @@ test('a block is painted glass: everything that can strike it has its own sound,
   let whole = 0, last = 0; for (const k of kinds) { assert.equal(BOOK[`on-${k}`]?.[0], 4, k); whole += tail(take(`on-${k}`, 0)[0]!); last += tail(take(`on-${k}`, 3)[0]!); } assert.ok(whole > last * 1.8, `${whole} against ${last}`); assert.equal(BOOK.clang, undefined); assert.equal(BOOK.ting, undefined);
 });
 test('every sound has a recorded one, and a block has the glass in its four states and something for whatever strikes it', () => {
-  for (const name of [...Object.keys(BOOK), 'greatswing', 'cleave', 'pommel', 'riposte', 'halfsword', 'stab', 'staff', 'judgement', 'poise', 'open', 'critical', 'pane0', 'pane1', 'pane2', 'pane3', 'neigh', 'burst', 'clash', 'grind', 'ram', 'shove']) assert.ok(CUTS[name]?.length, name);
+  for (const name of [...Object.keys(BOOK), 'greatswing', 'cleave', 'pommel', 'riposte', 'halfsword', 'stab', 'staff', 'judgement', 'poise', 'open', 'critical', 'pane0', 'pane1', 'pane2', 'pane3', 'neigh', 'burst', 'clash', 'grind', 'ram', 'shove', 'tread', 'axe', 'strain', 'hew', 'split', 'rift', 'bellow', 'treeram', 'owed', 'owedblow', 'behead', 'headfall', 'laugh', 'kneel', 'oakfall', 'raise', 'risen']) assert.ok(CUTS[name]?.length, name);
   // Takes follow one another in the file and never run into the next. The whole glass rings longest.
   let at = 0.2; for (const [name, takes] of Object.entries(CUTS)) for (const [from, long] of takes) { assert.ok(from >= at && long > 0.05, name); at = from + long; } const ring = (n: number) => CUTS[`pane${n}`]![0]![1]; assert.ok(ring(0) > ring(1) * 1.4 && ring(0) > ring(3) * 1.4);
 });

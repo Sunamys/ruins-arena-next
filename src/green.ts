@@ -81,7 +81,7 @@ export function stepFoe(m: Match, u: Unit) {
     // The clip lands its blow to one side, so he turns as he draws back, until the blade will fall on whoever he is after.
     if (q < cut.set) { const lead = Math.min(1, q / cut.set) ** 2; let want = to - cut.aim * lead; if (f.act === 'doom' && f.still) want += 0.36 * lead; face(want, f.act === 'doom' ? 2.2 : 2.6); f.dir = u.aim + cut.aim; if (cut.go && q > cut.set * 0.45 && far > 92) step = cut.go / ((cut.set * 0.55 + 4) / FOE.fps / cut.pace); if (f.act === 'doom' && q > 8 && q < 40 && far > 104) step = 30; }
     else if (cut.go && q < cut.from + 3 && far > 80) step = cut.go / ((cut.set * 0.55 + 4) / FOE.fps / cut.pace);
-    if (held) step = 0;
+    if (f.hold > 0 && pass(cut.from - HOLD.lead(cut))) say('hold'); if (held) step = 0;
     if (f.act === 'doom') {
       if (q < 40 && v) { f.mx = v.x; f.my = v.y; f.still = true; } /* From here on it is watched. */ else if (q < cut.from && f.still && (!v || v.dashT > 0 || v.airT > 0 || v.air || v.pOn || v.climb || Math.hypot(v.x - f.mx, v.y - f.my) > FLINCH)) { f.still = false; say('flinch'); }
       if (pass(38)) say('dare');
@@ -98,8 +98,8 @@ export function stepFoe(m: Match, u: Unit) {
   else if (f.act === 'bow') { if (f.t >= FOE.bow) { f.owes = FOE.again * (0.6 + 0.4 * brisk); begin(u, rest); f.wait = 0.5; } }
   else if (f.act === 'stagger') { const caught = m.held(u); if (caught && q > FOE.hold) f.t = Math.max(was, f.t - DT); /* Open to a critical hit while he is down (`OPENS` in sim.ts). */ if (caught || !f.run && q >= FOE.knees && q < FOE.last) { u.knees = Math.max(DT, (FOE.last - q) / FOE.fps / 1.1); if (pass(FOE.knees)) m.events.push({ type: 'open', id: u.id }); }
     if (pass(34)) say('knees'); if (q >= 91) { begin(u, rest); f.wait = 0.2; } }
-  else if (f.act === 'behead') { if (pass(24)) { f.off = true; say('head'); } if (q >= 148) { begin(u, 'stand1'); f.wait = 0.4; f.rest = 1; } }
-  else if (f.act === 'death') { if (pass(60)) say('knees'); if (f.t >= 5.4 && !m.over) { m.score[0] = Math.max(m.score[0]!, m.goal); u.alive = false; } }
+  else if (f.act === 'behead') { if (pass(24)) { f.off = true; say('head'); } if (pass(118)) say('laugh'); if (q >= 148) { begin(u, 'stand1'); f.wait = 0.4; f.rest = 1; } }
+  else if (f.act === 'death') { if (pass(60)) say('down'); if (f.t >= 5.4 && !m.over) { m.score[0] = Math.max(m.score[0]!, m.goal); u.alive = false; } }
   else if (f.act === 'charge') {
     face(to, RUSH.keen * (far > 260 ? 1 : 0.4)); if (Math.floor(q0 / 7) !== Math.floor(q / 7)) say('foot');
     for (const o of foes) { if (f.hit & 1 << o.id || o.safe > 0 || o.z > 70 || dist(o, u) > FOE.girth + R + 14 || Math.abs(turn(u.aim, bearing(u, o))) > 1.3) continue; f.hit |= 1 << o.id; if (m.stops(o, u, RUSH.dmg, 'hoof')) continue; m.hurt(o, u.id, RUSH.dmg, false); if (o.alive) m.launch(o, u.aim + (turn(u.aim, bearing(u, o)) < 0 ? -0.8 : 0.8), RUSH.push, 20); }

@@ -77,6 +77,13 @@ def boom(k):
 def thrown(a, k):
     """Someone knocked aside: the clip has the rush of air but hardly the thump, which is therefore the boom above, short and higher."""
     t = end(tune(boom(1), k), .3, .8); w = thin(bit('shove', a, a + .6, .03, .75), 150); return lay(t / level(t), w / level(w), .03, .5)
+# The Green Knight. Steps, axe and blows came so deep that small speakers would lose them, so what lies above is brought forward (`clear`).
+def swell(x):
+    """Bent further and further: from under half as loud, and off at the end."""
+    return end(x * np.linspace(.45, 1, len(x))[:, None], len(x) / SR, .2)
+def groan():
+    """How he dies: creaks and cracks of an old tree giving way, brought up and made to swell, and then he settles (2.5 s in, when his knees reach the ground: frame 60 in green.ts) and the leaves come down."""
+    c = even(thin(bit('felled-oak', 1.0, 3.48, .05, .02), 60), .25); c = c / level(c) * np.linspace(.35, .75, len(c))[:, None]; t = bit('felled-oak', 3.44, 6, .003, .5); return lay(c, t / level(t), 2.46, 1)
 # name: loudest 50 ms of the sound made by code (measured with take() of src/foley.ts), and the takes.
 TAKES = {
   'grass': (.16, [hit('grass', t, .004, .28, fall=.7) for t in (.7, 1.28, 2.37, 2.9, 3.5, 4.6, 5.12, 5.72)]),
@@ -165,6 +172,13 @@ TAKES = {
   'kindle': (.34, [clear(bit('kindle', .05, 2.3, .01, .6), 3)]), 'tongue': (.17, [clear(bit('tongue', .31, 1.6, .006, .75), 2.5)]), 'alight': (.33, [clear(bit('alight', .255, 1.3, .004, .65), 2.6)]),
   'aflame': (.2, [spare(ring(even(clear(bit('aflame', .05, 2.9, .002, .002), 3), .5), 2.2, .6))]),
   'dawn': (.54, [bit('dawn', .12, 4.8, .01, .4)]), 'volley': (.45, [bit('volley', .2, 1.9, .06, .5)]), 'wings': (.32, [bit('wings', .25, 1.8, .05, .5)]),
+  # The Green Knight's fight (see prompts.md).
+  'tread': (.3, [clear(hit('tread', t, .004, .62, fall=.6), 5, 45, 6000) for t in (.125, .98, 1.74, 2.48, 3.2)]), 'axe': (.4, [clear(tune(bit('axe', 1.38, 2.7, .05, .5), k), 3.5, 50, 6000) for k in (1, 1.1, .93)]),
+  'strain': (.26, [swell(even(thin(bit('strain', a, b, .002, .002), 90), .2)) for a, b in ((.5, 1.6), (1.55, 2.65), (2.6, 3.6))]),
+  'hew': (.5, [hit('hew', .37, .004, .6, fall=.6), hit('hew', 2.37, .004, .8, fall=.6)]), 'split': (.5, [hit('split', .12, .004, 1.5, fall=.4)]), 'rift': (.4, [bit('rift', 1.37, 2.75, .004, .4)]),
+  'bellow': (.42, [bit('bellow', .1, 2.5, .01, .4)]), 'treeram': (.5, [bit('tree-ram', .5, 2.3, .01, .5)]), 'owed': (.42, [bit('owed', .02, 3.7, .004, .5)]), 'owedblow': (.56, [hit('owed-blow', .32, .004, 4.2, fall=.4)]),
+  'behead': (.5, [hit('beheading', .32, .004, .75, fall=.6)]), 'headfall': (.32, [hit('beheading', 2.8, .004, .32, fall=.6)]), 'laugh': (.42, [bit('laugh', .03, 3.6, .01, .15)]), 'kneel': (.46, [bit('kneel', .25, 2.1, .01, .4)]), 'oakfall': (.42, [groan()]),
+  'raise': (.12, [spare(ring(even(bit('raise', .02, 2.98, .002, .002), .3), 2.3, .5))]), 'risen': (.36, [hit('risen', .6, .02, 1.9, fall=.6)]),
   # The story of a fight, and the book.
   'kill': (.52, [bit('kill', 0, 2.6, .001, .5)]), 'assist': (.25, [bit('assist', 0, 1.5, .001, .6)]), 'dead': (.5, [bit('dead', .15, 3.3, .003, .45)]),
   'ours': (.27, [run(harp, (.63, .749, .944), .12, 1.5)]), 'theirs': (.24, [run(end(toll, 1.6, .6), (3 / 2, 6 / 5, 1), .15, 1.7)]), 'no': (.14, [bit('no', .39, .85, .004, .4)]),
