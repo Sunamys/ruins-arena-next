@@ -20,5 +20,5 @@ test('every sound has a recorded one, and a block has the glass in its four stat
 
 test('everything the game says has a recording', () => {
   const code = readFileSync(new URL('../src/audio.ts', import.meta.url), 'utf8'), said = new Set([...code.matchAll(/say\(([^,]*?),/g)].flatMap(m => [...m[1]!.matchAll(/(?<!== )'([\w-]+)'/g)].map(q => q[1]!)));
-  said.add('wheels'); said.add('wallhum'); assert.ok(said.size > 40); for (const n of said) assert.ok(CUTS[n]?.length || CUTS[`${n}0`]?.length || CUTS[`${n}sword`]?.length, n);
+  said.add('wheels'); said.add('wallhum'); said.add('draught'); assert.ok(said.size > 40); for (const n of said) assert.ok(CUTS[n]?.length || CUTS[`${n}0`]?.length || CUTS[`${n}sword`]?.length, n);
 });
