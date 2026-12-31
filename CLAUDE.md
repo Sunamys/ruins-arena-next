@@ -18,6 +18,7 @@ These notes were split up on 31 December 2026, so that a chat reads only what it
 | `notes/sound.md` | any sound or music |
 | `notes/making.md` | **before spending any credit** on Meshy or ElevenLabs, and for pictures |
 | `notes/lore.md` | **any talk of lore or story, and before designing any character**, boss or enemy (the owner's rule) |
+| `notes/places.md` | ideas for future locations: before designing any map or floor of the tower |
 | `notes/tower.md` | the tower, the Green Knight, anything PvE, the films Excalibur and The Green Knight |
 | `notes/godot.md` | Godot, or anything that would have to be built again there |
 | `notes/assets.md` | where every model, picture, sound and font comes from: **add to it with anything new** |

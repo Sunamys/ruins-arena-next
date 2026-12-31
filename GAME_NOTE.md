@@ -33,6 +33,7 @@ A third-person 5v5 PvP arena game for the browser, planned for Steam as well. Cu
   - [Holy light and flakes](#holy-light-and-flakes)
   - [Weapon styles](#weapon-styles)
 - [Lore](#lore)
+- [Location ideas](#location-ideas)
 - [Working on it](#working-on-it)
   - [Still open](#still-open)
 - [Historical references](#historical-references)
@@ -294,6 +295,12 @@ Claude checks this section whenever we discuss lore or design a character. These
 - Some things are exceptions and more in your face, such as King Arthur
 - Elves are exceedingly rare to see, as in Frieren. Lilith is one of a few, not the last
 - Everything about Arthur comes from the legend. Mary’s whole kit is about faith and its darker side
+
+## Location ideas
+
+Places for later. None of them is planned or built yet.
+
+- An empty elven palace
 
 ## Working on it
 
