@@ -125,7 +125,7 @@ Two teams of five chase the Holy Grail around Stonehenge. Deadlock gives the cam
 
 - Usual keys: left mouse shoots, right mouse is melee, F blocks, Shift dashes, Space jumps, Control or Z crouches, 1 to 4 are abilities, R reloads (Mary only; Lilith never runs out of arrows). Key bindings changes all of them except Esc
 - Phones and tablets show touch controls; computers never do. Gamepads work too. Developer mode, in solo matches: the key left of 1 frees the camera to see your player from all sides (mouse circles, wheel zooms), P freezes, O goes one step on, \[ and \] change the game speed (10 to 100%, also a slider in the pause menu), H hides the page
-- The scores count damage, healing and Barrier (the damage your block took), and a meter under the map shows your team’s damage per second
+- The scores put the Grail first: how many of the team’s points each player brought. They also count kills, deaths, damage, healing and Barrier (the damage your block took), and a meter under the map shows your team’s damage per second
 - Online: press Play with friends in the web version and send the invite link. Friends need no account and can join after the match starts
 - An online match runs in the browser of whoever opened the lobby. That page must stay open; if they leave, the match ends. Players connect directly, so their browsers learn each other’s internet addresses, and some strict networks block it
 - Bots fill the teams, as many as you choose, on Easy, Normal or Hard. They climb, chase the Grail and block for their teammates
