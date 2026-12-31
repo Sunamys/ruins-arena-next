@@ -73,4 +73,5 @@ def haft():
     heart = (1 - step(rad - 0.003, rad + 0.003, np.hypot(X - mid[0], Y - mid[1]))) * head * (1 - step(-0.17, -0.06, X)); heart = heart[..., None]
     q = steel(x, 0.24, 0.92); q = q * (1 - heart) + (q * 0.62 + 0.2) * np.array([0.50, 0.78, 0.66]) * heart
     y = x * (1 - bare[..., None]) + q * bare[..., None]; y = y * (1 - lump[..., None]) + moss * lump[..., None]; g = cv2.GaussianBlur(gold.astype(np.float32), (0, 0), 1)[..., None] * (1 - lump[..., None]); y = y * (1 - g) + np.clip(y * [1.02, 0.93, 0.55], 0, 1) * g; save('haft', y, bare, np.zeros((N, N), np.float32), on)
-for k in sys.argv[1:] or ['body', 'haft']: globals()[k]()
+if __name__ == '__main__':
+    for k in sys.argv[1:] or ['body', 'haft']: globals()[k]()
