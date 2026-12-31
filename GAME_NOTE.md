@@ -296,6 +296,7 @@ Claude checks this section whenever we discuss lore or design a character. These
 - Some things are exceptions and more in your face, such as King Arthur
 - Elves are exceedingly rare to see, as in Frieren. Lilith is one of a few, not the last
 - Everything about Arthur comes from the legend. Mary’s whole kit is about faith and its darker side
+- Maybe: the world has been secretly shaped by an unknown group that plans the rise and fall of civilizations, wars, and whether economies are stable or not. They may even work across many worlds (a multiverse). A possible name: Transnational Capital
 
 ### A new name for the game
 
