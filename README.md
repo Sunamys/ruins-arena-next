@@ -89,7 +89,7 @@ These are the usual keys. **Key bindings**, on the start screen and in the Esc m
 - `src/main.ts`: menus, lobby, HUD and controls.
 - `test/`: rules tests, online tests over a pretend bad connection, and full bot matches.
 - `tools/`: checks that need a browser (pictures, sounds, keys, online) and a balance report.
-- `CLAUDE.md`: how to continue this project with Claude Code.
+- `CLAUDE.md`: how to continue this project with Claude Code, and `notes/`: the notes of each topic.
 - `topdown/`: files from the earlier top-down view, kept for reference. They are not part of the build.
 
 Ctrl+W closes a browser tab, and a page cannot block that. Play in full screen (Chrome and Edge hand those keys to the game there), or crouch with Z.

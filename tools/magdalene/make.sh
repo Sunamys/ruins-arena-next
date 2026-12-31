@@ -2,7 +2,7 @@
 # Packs Mary, her hands and her staff from `parts` into src/oracle.ts, and lays the net of her cloak in src/cloth.ts.
 # Needs Python 3.13 with: pip install bpy numpy scipy scikit-image opencv-python-headless pillow (bpy is Blender itself).
 # Run: bash tools/magdalene/make.sh [python]
-# To make the parts anew, download the owner's models from Meshy (tasks in CLAUDE.md) as red.glb, white.glb, blue.glb and staff.glb into a folder M, take an empty folder W and D=tools/magdalene, and run:
+# To make the parts anew, download the owner's models from Meshy (tasks in notes/mary.md) as red.glb, white.glb, blue.glb and staff.glb into a folder M, take an empty folder W and D=tools/magdalene, and run:
 #   load.py M W; label.py W D; show.py W D; light.py W 56000 3072     the models read, sorted into skin, hair and cloth, and made light
 #   parts.py W D; fit.py W D; fit2.py W D; join.py W D                what is what; put on her bones; cloak, robe, feet and what she wears beneath
 #   lay.py W; paint.py W D 2048                                       laid out flat, and painted anew by Python

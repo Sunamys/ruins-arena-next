@@ -40,7 +40,7 @@ What would be lost is the link that friends can just open. That is why the brows
 3. **The code is very dense.** `src/sim.ts` and `src/view.ts` are about 200,000 letters each, in lines hundreds of letters long. Hard to read, and two chats changing the same line collide. In Godot: one file for each class, ability and effect.
 4. **Numbers live inside the code.** Studios keep damage, speeds and times in data files that can be changed without touching code (look up "data-driven design"). Do it as part of the move.
 5. **The web version goes live even if a test fails.**
-6. **The notes (`CLAUDE.md`) are about 155,000 letters**, and every chat reads all of them at the start, which uses up allowance. Split them: a short main file, and one for each class, the tower, sound and so on.
+6. **Done (31 December 2026): the notes** were 160,000 letters and every chat read all of them. `CLAUDE.md` is now a short main file, and `notes/` has one for each topic.
 7. **The page has grown to 15.7 MB** (it was about 8), nearly 3 of it the Green Knight.
 8. **No single list of where everything comes from** was found (Meshy, ElevenLabs, fonts, Midjourney) with the terms of each. It is needed before selling, and Steam asks what was made with AI.
 
@@ -80,7 +80,7 @@ The browser game stays playable throughout, to compare each piece with.
 - Before each new part, look up how Godot games usually do it, and prefer Godot's own tools.
 - Numbers in data files, one file for each thing, no very long lines.
 - The tests come with the first line of code, and nothing goes out unless they pass.
-- The owner's rules on style, history, sound and movement in `CLAUDE.md` stay as they are.
+- The owner's rules on style, history, sound and movement in `CLAUDE.md` and `notes/` stay as they are.
 
 ## What is not known
 
