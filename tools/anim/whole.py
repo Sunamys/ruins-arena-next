@@ -1,11 +1,10 @@
-"""What happens to the whole body, from movements that Meshy made of words (tools/anim/meshy, read off their bones by read.py there): knocked down and getting up again, stunned, coming down from a height, and winning. Here they are laid on each fighter's own skeleton, set right and given their weapons.
+"""What happens to the whole body, from movements that Meshy made of words (tools/anim/meshy, read off their bones by read.py there): knocked down and getting up again, stunned, and coming down from a height. Here they are laid on each fighter's own skeleton, set right and given their weapons.
 
 felled falls (0 to `strike`), lies there (to `rec`) and gets up (to `tail`). The game stretches the parts to how long it lasts by the rules
 stunned on their feet, but only just
 land    from a height: in the air (0 to `strike`), then down into the knees and up again
-win     for the end of a match
 
-meshy/moves.json says which parts of which movements each is made of: from `a` to `b` (seconds), how much faster, and how each is set right (`Part`). `calm` is how much of their bowing and leaning is kept, `twist` how much of a forearm's turning (Lilith), `right` moves the right hand (in arm lengths), `weapon` says which way the weapon points at some second (null: as it lies in the hand). They stay over the same spot, because in the rules they do not move.
+meshy/moves.json says which parts of which movements each is made of: from `a` to `b` (seconds), how much faster, and how each is set right (`Part`). `calm` is how much of their bowing and leaning is kept, `right` moves the right hand (in arm lengths), `weapon` says which way the weapon points at some second (null: as it lies in the hand). `plant` is for Arthur, who hangs on his sword with its point in the ground: where his right fist is (ahead, up), how far the blade leans back to him, how he bows over it (hips, chest, head, in radians), how low his hips are and how far back, where his feet stay (ahead, to the side, turned out, how high, toes: he is on his right knee), and how much of Meshy's swaying is left. They stay over the same spot, because in the rules they do not move.
 """
 import json, math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -75,13 +74,24 @@ def lies(t, hand):
     if t <= k[0]: return keys[k[0]] or own
     if t >= k[-1]: return keys[k[-1]] or own
     a = max(x for x in k if x <= t); b = min(x for x in k if x > t); return (keys[a] or own).slerp(keys[b] or own, ease((t - a) / (b - a)))
-STEP = 4; left = {}
-for f in range(0, N + 1, STEP):
+STEP = 4; left = {}; PLANT = MOVES.get('plant')
+def hang():
+    """He rests on the sword: it and his feet stay where they are, and only his body sways about it as in Meshy's movement."""
+    P, all_ = PLANT, [whole(f / 60) for f in range(0, N + 1, STEP)]; k = P['sway']; mid = sum((o['hip'] for o in all_), V((0, 0, 0))) / len(all_); way = V((math.sin(P['tilt']), -math.cos(P['tilt']), 0)); edge = V((0, 0, -1)); x, y = P['fist']
+    for i, o in enumerate(all_):
+        f = i * STEP; d = (o['hip'] - mid) * leg * k; R.sc.frame_set(f); hip = V((P['back'], r['pelvis'].y - P['low'], 0)) + V((d.x, d.y * .6, d.z)); bow = lambda n, by: Quaternion(RIGHT, -by) @ Quaternion().slerp(all_[0][n].inverted() @ o[n], k)
+        R.pose('pelvis', hip, bow('hips', P['bow'][0])); R.pin('pelvis', f, 'location', 'rotation_quaternion')
+        for n, by in (('spine', (P['bow'][0] + P['bow'][1]) / 2), ('chest', P['bow'][1]), ('head', P['bow'][2])): R.pose(n, R.at(n), bow(n, by)); R.pin(n, f, 'rotation_quaternion')
+        for s, d, (a, z, out, lift, toe) in (('R', 1, P['right']), ('L', -1, P['left'])): R.foot(f, s, a, z * d, lift, -out * d, toe)
+        R.lay(f, V((x, y, 0)), Matrix((edge, way, edge.cross(way))).transposed())
+if PLANT: hang(); N_ = -1
+else: N_ = N
+for f in range(0, N_ + 1, STEP):
     t = f / 60; o = whole(t); hip = o['hip'] * leg; hip.y += r['foot.R'].y - parts[0].rest * leg; hip.y = min(max(9.5, hip.y), r['pelvis'].y + 1)
     if MOVE == 'land': hip.y += (r['pelvis'].y - hip.y) * (1 - ease((f - MOVES['strike']) / 8)); hip.x *= .4; hip.z *= .4       # in the air the game moves them
     R.sc.frame_set(f); R.pose('pelvis', hip, o['hips']); R.pin('pelvis', f, 'location', 'rotation_quaternion')
     for n in ('spine', 'chest', 'head'): R.pose(n, R.at(n), Quaternion().slerp(o[n], CALM) if CALM < 1 else o[n]); R.pin(n, f, 'rotation_quaternion')
-    if MOVE != 'win' and MOVE != 'stunned': # nothing goes into the ground: the back and the head lie on it
+    if MOVE != 'stunned': # nothing goes into the ground: the back and the head lie on it
         for n, least in (('chest', 8.5), ('head', 6)):
             y = R.at(n).y
             if y < least: hip.y += least - y; R.pose('pelvis', hip, o['hips']); R.pin('pelvis', f, 'location')
@@ -100,6 +110,7 @@ for f in range(0, N + 1, STEP):
 R.ease('pelvis', 'spine', 'chest', 'head', 'foot_ik.L', 'foot_ik.R', 'shin_pole.L', 'shin_pole.R', 'sword', 'hand_ik.L', 'hand_ik.R', 'fore_pole.L', 'fore_pole.R', handle='AUTO')
 marks = MOVES.get('strike', 1), MOVES.get('rec', 2)
 if BIG:
-    R.free({f: tuple(v) for f, v in left.items()}, {0: 0}, N); R.save(sys.argv[2], sys.argv[3], marks[0], marks[1], N, 2)
+    if not PLANT: R.free({f: tuple(v) for f, v in left.items()}, {0: 0}, N)
+    R.save(sys.argv[2], sys.argv[3], marks[0], marks[1], N, 2)
 else:
-    R.string(0, 0); R.mild, R.twists, R.less = True, {}, MOVES.get('twist', {}); R.save(sys.argv[2], sys.argv[3], marks[0], marks[1], N, 2, what='bow')
+    R.string(0, 0); R.mild, R.twists = True, {}; R.save(sys.argv[2], sys.argv[3], marks[0], marks[1], N, 2, what='bow')
