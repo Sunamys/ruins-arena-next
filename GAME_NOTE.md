@@ -45,7 +45,7 @@ Two teams of five chase the Holy Grail around Stonehenge. Deadlock gives the cam
 | Melee in the air | Pendragon: flies sword first through enemies and leaves them bleeding | Flying kick: where she looks, then springs off whoever she hits to do it again. Upward it takes her second jump | Seraph: flies on wings of light, hurting enemies and healing friends |
 
 - Arthur is 6 feet tall, Lilith 5 feet 6 and Mary 5 feet 2, in real measures: 40 units in the game are one meter. Arthur’s sword reaches further with his size, and the stones stand wider apart to make room
-- Hits to the head do 1.5 times the damage with a bow or staff
+- Hits to the head do 1.5 times the damage with a bow or staff. Lilith’s arrow is the strongest left click in the game: 37 a hit, 55 to the head
 - Arthur’s sword and its wind both land only with the very tip of the blade: difficult, but possible. In a run of quick blows only the first can do it, so spacing is rewarded and mashing is not
 - Arthur’s quick blows follow the keys: forward is his chain, forward and to a side is three slanting cuts, and anything else is great circles of the sword on the spot
 - His forward chain has weight: he coils, the blade bursts and drags him low. The third cut is slower, hits 43% harder and drives people back twice as far. It is a trial, made in Blender, before his other blows get the same
