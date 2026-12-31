@@ -177,7 +177,7 @@ export class Brain {
       const hurt = ok('e') && (d > 200) ? m.units.filter(o => o.team === u.team && o.alive && D(o) < 560 && (o === u ? weak : o.hp < CLASSES[o.cls].hp * 0.6 || /* long enough held for a Mend to be worth it */ Math.max(o.sleep, o.hex, o.broken > 0 ? 0 : o.stun) > 1.8) && sees(u, o)).sort((a, b) => a.hp - b.hp)[0] ?? null : weak && ok('e') ? u : null;
       if (hurt) { i.e = true; this.mend = hurt.id; i.tx = hurt.x; i.ty = hurt.y; } else if (ok('r') && d < NIGHT - 60 && d > 130 && foe.drN === 0) i.r = true; else if (ok('q') && d < 700 && m.kin(u).every(o => o.flame <= 0)) i.q = true; }
     if (!u.cast && !i.q && !i.e && !i.r && !i.c && !(guarded && foe.stam > 0.4 && m.rnd() < 0.4 + this.skill * 0.6) && Math.abs(turn(u.aim, to)) < 0.3 && d < SIGHT[u.cls] * 0.95) {
-      if (CLASSES[u.cls].gun.cuts) i.light = !u.air && u.block <= 0 && /* never the sword itself into a raised block */ !(guarded && d < 260); else i.fire = true;
+      if (CLASSES[u.cls].gun.cuts) { i.light = !u.air && u.block <= 0 && /* never the sword itself into a raised block */ !(guarded && d < 260); /* In the air his gale cut, which goes with the keys let go. */ if (u.air && !u.melee && u.block <= 0 && !u.climb && d > 150 && m.rnd() < 0.03 + 0.05 * this.skill) { i.light = true; i.mx = i.my = 0; } } else i.fire = true;
     }
     return i;
   }

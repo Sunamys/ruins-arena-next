@@ -68,6 +68,9 @@ def ring(x, long, lap):
     n, m = int(long * SR), int(lap * SR); q = np.linspace(0, np.pi / 2, m)[:, None]; y = x[:n].copy(); y[:m] = x[:m] * np.sin(q) + x[n:n + m] * np.cos(q); return y
 def spare(y): m = int(.1 * SR); return np.vstack([y[-m:], y, y[:m]]) # a tenth of a second more at both ends, never heard: packing smears the edges (`Drone` in src/audio.ts skips it)
 SLOW = even(bit('wheels', .95, 2.6, .002, .002)); QUICK = tune(SLOW, 2); SING = even(bit('wheelhum', .95, 4.95, .002, .002)); RIM = even(thin(bit('bowl', 1, 3.05, .002, .002), 190)) # only its ringing: at first it is struck
+def clear(x, k, low=120, top=6500):
+    """Fire that small speakers have too: less of the rumble below, and the lick and flutter from 500 Hz up k times as loud, without the hiss over it."""
+    y = thin(x, low); return y + (k - 1) * (thin(x, 500) - thin(x, top))
 # name: loudest 50 ms of the sound made by code (measured with take() of src/foley.ts), and the takes.
 TAKES = {
   'grass': (.16, [hit('grass', t, .004, .28, fall=.7) for t in (.7, 1.28, 2.37, 2.9, 3.5, 4.6, 5.12, 5.72)]),
@@ -147,6 +150,9 @@ TAKES = {
   # The low hum of its wall all the while it is out: the rim of a crystal bowl, brought down to the C of the wheels, twice and a hair apart so that it shimmers slowly, with its octave for small speakers. And the wind that blows in toward the wheels.
   'wallhum': (.2, [spare(ring(tune(RIM, .457), 3.4, .8) + .5 * ring(tune(RIM, .4595), 3.4, .8) + .45 * np.vstack([ring(tune(RIM, .914), 1.7, .4)] * 2))]), 'draught': (.25, [spare(ring(even(bit('draught', 1, 4.7, .002, .002), .6), 3, .6))]),
   'sunpass': (.4, [bit('sunpass', 1.3, 5.5, .3, .4), bit('sunpass', 2.3, 5.5, .12, .5)]),
+  # Tongues of Fire: the flame gathers in her hand and is loudest as it parts, half a second in; one comes to rest over a friend; someone catches fire; and it burns on them, round and round.
+  'kindle': (.34, [clear(bit('kindle', .05, 2.3, .01, .6), 3)]), 'tongue': (.17, [clear(bit('tongue', .31, 1.6, .006, .75), 2.5)]), 'alight': (.33, [clear(bit('alight', .255, 1.3, .004, .65), 2.6)]),
+  'aflame': (.2, [spare(ring(even(clear(bit('aflame', .05, 2.9, .002, .002), 3), .5), 2.2, .6))]),
   'dawn': (.54, [bit('dawn', .12, 4.8, .01, .4)]), 'volley': (.45, [bit('volley', .2, 1.9, .06, .5)]), 'wings': (.32, [bit('wings', .25, 1.8, .05, .5)]),
   # The story of a fight, and the book.
   'kill': (.52, [bit('kill', 0, 2.6, .001, .5)]), 'assist': (.25, [bit('assist', 0, 1.5, .001, .6)]), 'dead': (.5, [bit('dead', .15, 3.3, .003, .45)]),

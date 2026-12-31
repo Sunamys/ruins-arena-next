@@ -60,7 +60,7 @@ function say(name: string, vol: number, { rate = 1, loose = 0.03, wait = 0, wet 
 export class Drone {
   private s: AudioBufferSourceNode; private g: GainNode; private f: BiquadFilterNode; private p: StereoPannerNode;
   private constructor(c: AudioContext, b: AudioBuffer, own: boolean) { this.s = c.createBufferSource(); this.s.buffer = b; this.s.loop = true; /* The clip holds a tenth of a second more at both ends (`spare` in tools/sounds/cut.py). */ this.s.loopStart = 0.1; this.s.loopEnd = b.duration - 0.1; this.g = c.createGain(); this.g.gain.value = 0; this.f = c.createBiquadFilter(); this.f.type = 'lowpass'; this.f.Q.value = 0.6; this.f.frequency.value = 300; this.p = c.createStereoPanner(); const e = c.createGain(); e.gain.value = 0.25; this.s.connect(this.f).connect(this.g).connect(this.p).connect(own ? mine : world); this.p.connect(e).connect(henge); this.s.onended = () => this.p.disconnect(); this.s.start(0, 0.1); }
-  /** Nothing where there is no sound, or no recording of it. */ static of(name: 'wheels' | 'wallhum' | 'draught', own: boolean) { const b = real.get(name)?.[0]; return ctx && b ? new Drone(ctx, b, own) : undefined; }
+  /** Nothing where there is no sound, or no recording of it. */ static of(name: 'wheels' | 'wallhum' | 'draught' | 'aflame', own: boolean) { const b = real.get(name)?.[0]; return ctx && b ? new Drone(ctx, b, own) : undefined; }
   /** How loud, how fast (and so how high), and how bright, from where the last `hear` was. */ bend(vol: number, rate: number, hz: number) { if (!ctx) return; const t = ctx.currentTime, g = this.g.gain; g.cancelScheduledValues(t); g.setTargetAtTime(vol, t, 0.03); g.setTargetAtTime(0, t + 0.3, 0.1); this.s.playbackRate.setTargetAtTime(rate, t, 0.03); this.f.frequency.setTargetAtTime(Math.min(hz, 15000 * (1 - far) ** 1.7 + 700), t, 0.03); this.p.pan.setTargetAtTime(Math.max(-0.85, Math.min(0.85, pan)), t, 0.05); }
   end(soon = 0.08) { if (!ctx) return; const t = ctx.currentTime; this.g.gain.cancelScheduledValues(t); this.g.gain.setTargetAtTime(0, t, soon); this.s.stop(t + soon * 8); }
 }
@@ -138,7 +138,9 @@ export const sfx = {
   cue(v: number) { say('cue', 0.62 * v, { loose: 0, wet: 0.2 }); },
   /** A heavy being charged: a low bar struck again and again, higher and tighter each time. */
   charge(n: number, _c: string, v: number) { say('tense', (0.24 + n * 0.08) * v, { n: n - 1, loose: 0 }); },
-  smash(p: number, c: string, v: number) { say('gale', (0.5 + 0.4 * p) * v, { rate: 1.12 - 0.22 * p }); if (c === 'orc') say('steelswish', 0.4 * v, { rate: 0.8 }); },
+  smash(p: number, c: string, v: number, /** Arthur runs first: the blade is heard when it comes round (slash). */ runs = false) { say('gale', (0.5 + 0.4 * p) * v, { rate: 1.12 - 0.22 * p }); if (c === 'orc' && !runs) say('steelswish', 0.4 * v, { rate: 0.8 }); },
+  /** Arthur's blade comes round at the end of his run. */
+  slash(v: number) { say('steelswish', 0.6 * v, { rate: 0.8 }); },
   /** A blow landing. Light: flesh and a cut, deeper along the chain. Heavy: everything at once, and the fight falls silent for it. */
   strike(h: boolean, c: string, n: number, v: number, own = false, /** What Arthur's sword bites into. */ on = 'cloth', art?: string, /** Which blow of a critical hit. */ beat = 0, last = false) {
     if (!ctx) return; const t = ctx.currentTime; if (t - struck < 0.03) return; struck = t;
@@ -171,7 +173,7 @@ export const sfx = {
   assist() { say('assist', 0.6, { own: true, loose: 0, wet: 0.25 }); },
   dead() { hush(0.2, 0.9); say('dead', 0.85, { own: true, loose: 0, holy: 0.35 }); },
   /** A full charge biting into a block. */ crush(v: number) { say('crush', 0.8 * v); },
-  /* Tongues of Fire. Until it has sounds of its own these are borrowed. */ kindle(v: number) { say('gale', 0.42 * v, { rate: 1.3 }); }, tongue(v: number) { say('mercy', 0.5 * v, { loose: 0.01, holy: 0.3 }); }, alight(v: number) { say('gale', 0.28 * v, { rate: 1.6 }); },
+  /* Tongues of Fire. */ /** The flame gathers in her hand and parts half a second later, when it is loudest. */ kindle(v: number, own = false, rate = 1) { return say('kindle', 0.8 * v, { rate, loose: 0, holy: 0.12, own }); }, /** One comes to rest over somebody. */ tongue(v: number) { say('tongue', 1.25 * v, { holy: 0.3 }); }, /** Someone catches fire; `aflame` goes on while they burn. */ alight(v: number) { say('alight', 0.75 * v, { loose: 0.06 }); },
   /** Double-edged Faith. */ edge(v: number) { say('faith', 0.8 * v, { loose: 0.005, holy: 0.3 }); }, /** Dark Night. */ night(v: number) { say('night', 0.85 * v, { loose: 0, holy: 0.4 }); },
   /** Her lesser heals. They come in a run, so only the first of a run is heard. */ mercy(v: number) { if (!ctx || ctx.currentTime - healed < 1.2) return; healed = ctx.currentTime; say('mercy', 0.6 * v, { loose: 0.01, holy: 0.3 }); },
   /** Final Dawn's healing: holy, but quiet. */ grace(v: number) { say('grace', 0.5 * v, { loose: 0, holy: 0.35 }); }, /** Pray: the jar breaks, its oil runs out, and the prayer is heard softly behind it. */ jar(v: number) { say('jar', 0.8 * v, { loose: 0.03, wet: 0.15, holy: 0.12 }); say('grace', 0.34 * v, { loose: 0, holy: 0.35, wait: 0.12 }); }, fade(g?: AudioParam) { if (g && ctx) g.setTargetAtTime(0, ctx.currentTime, 0.06); }, /** It falls into itself, then a breath of silence in which all else is hushed, until `sunrise`. */ dawn(v: number, own = false, rate = 1) { if (own) hush(0.25, 0.75 / rate); return say('implode', 0.95 * v, { rate, loose: 0, wet: 0.05, own }); }, /** The light breaks out in `wait` seconds. */ sunrise(v: number, own: boolean, wait: number) { say('sunrise', 0.95 * v, { loose: 0, holy: 0.4, wait, own }); }, /** Its wall comes by. */ sunpass(n: number) { say('sunpass', 0.6 * 0.8, { n, loose: 0, holy: 0.2, own: true }); },
@@ -183,6 +185,7 @@ export const sfx = {
   /** Arthur storms a wall. */ storm(v: number) { say('storm', 0.85 * v, { wet: 0.35 }); },
   /** The Round Table: shields set down one after another, over a held chord. */ table(v: number) { for (let n = 0; n < 7; n++) say('shield', (0.42 + 0.06 * n) * v, { wait: n * 0.075, rate: 1.1 - n * 0.03, wet: 0.35 }); say('knights', 0.6 * v, { loose: 0, wait: 0.15, holy: 0.3 }); },
   /** Rock coming out of the ground. */ stone(v: number) { say('quake', 0.85 * v, { wet: 0.25 }); }, /** One beat of great wings. */ flap(v: number) { say('wing', 0.9 * v); }, seraph(v: number) { say('wings', 0.65 * v, { holy: 0.2 }); },
+  horn(v: number) { say('horn', 0.55 * v, { loose: 0, wet: 0.35 }); },
   zone(us: boolean) { say(us ? 'ours' : 'theirs', 0.5, { own: true, loose: 0, wet: 0.3 }); }, deny() { say('no', 0.45, { own: true }); },
   /** One bolt of the Elf's ultimate, climbing the scale as the volley goes on. */ star(n: number, v: number) { say('star', 0.62 * v, { n: Math.floor(n / 2) % 6, loose: 0.004 }); },
   sweep(v: number) { say('spin', 0.8 * v); }, mantle(v: number) { say('climb', 0.6 * v); }, wave(v: number) { say('skim', 0.5 * v, { rate: 1.15 }); }, kick(v: number) { say('kick', 0.6 * v); }, airdash(v: number) { say('dash', 0.6 * v); },

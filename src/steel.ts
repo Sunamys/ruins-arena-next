@@ -3,7 +3,7 @@ import type { Cls, Stone, Unit } from './sim';
 import { wet } from './wet';
 
 /** What Excalibur does to what it strikes. The owner's rule: his sword must look like a sword really hitting whatever it hits, as large as the place it touches and no larger. So everything he can strike is made of something, and the steel answers to that. Anything new he can hit needs its `Stuff` here; the two lists below do not compile without it. */
-export type Stuff = 'cloth' | 'mail' | 'ivory' | 'glass' | 'stone' | 'turf';
+export type Stuff = 'cloth' | 'mail' | 'ivory' | 'glass' | 'stone' | 'turf' | 'oak';
 export const WEARS: Record<Cls, Stuff> = { orc: 'mail', elf: 'ivory', human: 'cloth' };
 export const ROCK: Record<Stone['kind'], Stuff> = { sarsen: 'stone', lintel: 'stone', blue: 'stone', fallen: 'stone', basalt: 'stone' };
 
@@ -14,6 +14,7 @@ const MADE: Record<Stuff, { open: [string, string] | null; sparks: number; bits:
   mail: { open: [HOT, FIRE], sparks: 8, bits: [6, ['#aeb6c0', '#5d6672'], 1.1, 1.3], blood: 3 },
   ivory: { open: ['#fff3d2', BLOOD], sparks: 5, bits: [7, ['#f1e4c2', '#d8b765'], 1.6, 1.5], blood: 5 },
   glass: { open: null, sparks: 5, bits: [12, ['#2f62c8', '#c63a32', '#e9b23c', '#2f9a74', '#fdf6dc'], 2.3, 1.7], blood: 0 },
+  /** The Green Knight: half tree, half plate. Moss, bark and a few sparks, and sap in place of blood. */ oak: { open: ['#d9f08a', '#3f6b2a'], sparks: 5, bits: [9, ['#5d7a35', '#6b4a2c', '#a3b34e'], 1.7, 1.8], blood: 0 },
   stone: { open: null, sparks: 14, bits: [8, ['#a9a394', '#77736e', '#d9d0b8'], 2.4, 1.2], blood: 0 },
   turf: { open: null, sparks: 0, bits: [12, ['#6f9a3c', '#5b4630', '#9db44a', '#7a6242', '#4d7a3a'], 1, 3.2], blood: 0 },
 };
