@@ -39,10 +39,10 @@ What would be lost is the link that friends can just open. That is why the brows
 2. **New work goes into parts that will be thrown away.** Every new screen, effect or online feature in the browser version now has to be made twice.
 3. **The code is very dense.** `src/sim.ts` and `src/view.ts` are about 200,000 letters each, in lines hundreds of letters long. Hard to read, and two chats changing the same line collide. In Godot: one file for each class, ability and effect.
 4. **Numbers live inside the code.** Studios keep damage, speeds and times in data files that can be changed without touching code (look up "data-driven design"). Do it as part of the move.
-5. **The web version goes live even if a test fails.**
+5. **Done (31 December 2026): the web version goes live only when every test passes.**
 6. **Done (31 December 2026): the notes** were 160,000 letters and every chat read all of them. `CLAUDE.md` is now a short main file, and `notes/` has one for each topic.
 7. **The page has grown to 15.7 MB** (it was about 8), nearly 3 of it the Green Knight.
-8. **No single list of where everything comes from** was found (Meshy, ElevenLabs, fonts, Midjourney) with the terms of each. It is needed before selling, and Steam asks what was made with AI.
+8. **Begun (31 December 2026): the list of where everything comes from** is `notes/assets.md`. The terms of each service still have to be read before selling, and Steam asks what was made with AI.
 
 ## What carries over
 
