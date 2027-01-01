@@ -29,7 +29,7 @@
 
 ## Open, for the owner
 
-- What stopped the wheel (the owner is not sure yet; do not press). Offered: Mary, to keep Arthur from his fall; the usurpers, because of him; or the angels. The owner should know the answer, players should only find hints.
+- Why the angels stopped the wheel, if it was them (the owner said maybe, 1 January 2027; do not press). Sources that fit: in Ezekiel's vision the wheels stand when the living creatures stand (1:21, https://biblehub.com/ezekiel/1-21.htm); in Revelation 10:6 an angel swears "that there should be time no longer" in the King James Bible (most newer ones say "no more delay"). Offered: they did it so that nobody could own the future, which sets Mary and Lilith, who want time to move, against those they serve.
 - Where players find the lore (boss trophies, places in the tower, a page of the book).
 - Where the other elves are.
 - What the thing is that starts time again, if not the Grail, and why time still stands after someone has claimed it. Offered: each claim moves the wheel a little, and it catches again.
