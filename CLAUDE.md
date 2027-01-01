@@ -17,12 +17,14 @@ These notes were split up on 31 December 2026, so that a chat reads only what it
 | `notes/interface.md` | menus, bars, icons, numbers, pointer, mouse, touch, gamepad |
 | `notes/sound.md` | any sound or music |
 | `notes/making.md` | **before spending any credit** on Meshy or ElevenLabs, and for pictures |
+| `notes/lore.md` | **any talk of lore or story, and before designing any character**, boss or enemy (the owner's rule) |
+| `notes/places.md` | ideas for future locations: before designing any map or floor of the tower |
 | `notes/tower.md` | the tower, the Green Knight, anything PvE, the films Excalibur and The Green Knight |
 | `notes/godot.md` | Godot, or anything that would have to be built again there |
 | `notes/assets.md` | where every model, picture, sound and font comes from: **add to it with anything new** |
 | `notes/code.md` | changing code: how it is built, online play, every check script, known gaps |
 
-**Keeping them:** write a new note into the file of its topic and change or remove the note it replaces, in place of adding another beside it. **Keep mainly what the owner likes** (their wish, 31 December 2026): when they turn something down, delete its note, and leave a few words of "no such thing" only where a later chat could easily bring it back. This file stays short: only what every chat needs. `test/notes.test.ts` checks its length and that every file is in the table.
+**Keeping them:** write a new note into the file of its topic and change or remove the note it replaces, in place of adding another beside it. **Keep mainly what the owner likes** (their wish, 31 December 2026): when they turn something down, delete its note, and leave a few words of "no such thing" only where a later chat could easily bring it back. This file stays short: only what every chat needs. The game note is split into sections too, with an index at its top made from its headings (the owner's wish): put every new line under the heading it belongs to, or give it a new one. `test/notes.test.ts` checks its length and that every file is in the table.
 
 ## This is a separate copy
 
@@ -30,7 +32,7 @@ This repository, `ruins-arena-next`, is where large changes are tried. `Sunamys/
 
 ## Where things stand (31 December 2026)
 
-Everything asked for so far is done, pushed and live. Two fights can be played: the henge (the Holy Grail, 5v5 or free for all) and the Green Knight, the first boss of the tower, alone or with friends. The move to Godot was begun on 31 December 2026 (`godot/PLAN.md`), in a repository of its own. **The Godot game is the full game and comes first** (the owner, 1 January 2027): this browser game is the free taste that is to lead people to the full one on Steam, mainly for its better graphics, so it gets less work. More of the tower waits for the owner's word. Read this file first, then the notes the work needs; `README.md` has the controls and the file map.
+Everything asked for so far is done, pushed and live. Two fights can be played: the henge (the Holy Grail, 5v5 or free for all) and the Green Knight, the first boss of the tower, alone or with friends. The move to Godot was begun on 31 December 2026 (`godot/PLAN.md`), in a repository of its own. The owner compared Unity and settled on Godot (`notes/godot.md`). **The Godot game is the full game and comes first** (the owner, 1 January 2027): this browser game is the free taste that is to lead people to the full one on Steam, mainly for its better graphics, so it gets less work. More of the tower waits for the owner's word. Read this file first, then the notes the work needs; `README.md` has the controls and the file map.
 
 - **Waiting for the owner's ear and eye:** the newest sounds and numbers (search `notes/` for "judged" and "heard"), the camera's place, and speed on a real graphics card.
 - **Asked for, for later:** Arthur's arms and wrists within what a real body can do (`notes/animation.md`).
