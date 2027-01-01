@@ -300,7 +300,7 @@ Claude checks this section whenever we discuss lore or design a character. These
 - What the hidden group wants: reality is controlled by the collective conscious, so they try to control how the world perceives reality, in order to create it that way
 - Maybe: Mary is a Wheelwright who opposes the others, or the real one, meant to spread love, whose idea was usurped
 - The true Wheelwrights are people, like Mary, who serve the angels. They are shown through biblically accurate angels: wheels within wheels full of eyes, many wings, several faces
-- Maybe: different religions are used as well, whose entities are in essence the same thing in different forms, something unknowable to mortals
+- Maybe: different religions are used as well, and any occult or mythical reference that would be cool. Their entities are in essence the same thing in different forms, something unknowable to mortals
 - Elves were among the true Wheelwrights, and Lilith knows it. Probably that is why they are so rare: the usurpers made the world stop believing in them
 - Mary and Lilith are remnants of the true original mission to spread love. Arthur could be a new, up and coming, larger than life figure that they have hope for. He doesn’t know it
 - There is no ending. It is an ongoing story, and the game is stuck at one point in time of it. The world is stopped for a reason: Fortune’s wheel stands still in the middle of a turn, with Arthur on his way up. Maybe the angels stopped it. Their reason stays unknown. Maybe when it stopped, timelines started leaking into each other
