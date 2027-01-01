@@ -92,7 +92,6 @@ These are the usual keys. **Key bindings**, on the start screen and in the Esc m
 - `src/keys.ts`: which key does what, saved in the browser.
 - `src/icons.ts`: the icons, all stained glass.
 - `src/easel.ts`, `src/book.css`: the painted parchment pages and lettering of the interface.
-- `src/rift.ts`: the sky of the henge, and how it bends round the hole of the title.
 - `src/script.ts`: the made-up signs on the pages and in the sky.
 - `src/wheel.ts`: the great wheel of the title and the menu, made of specks of light in a world tree, and the hole in the sky it stands in.
 - `src/wet.ts`: the watercolor paint of every spell and effect.
