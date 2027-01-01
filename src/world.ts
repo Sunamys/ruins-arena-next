@@ -3,6 +3,7 @@ import { undoes, undoing, type Undoing } from './undone';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { INKS, M, cloth, paintGlade, paintGround, rock, sky, tree, tuft, turf, zenith } from './art';
 import { hoop } from './easel';
+import { bent } from './rift';
 import { hangs, type Loose } from './breeze';
 import { buildKing } from './king';
 import { buildLilith } from './lilith';
@@ -52,8 +53,9 @@ export interface World { /** Turn the flat trees toward the camera. */ face: (c:
 export function buildWorld(scene: T.Object3D): World {
   const ground = paintGround(), gt = tex(ground.c, false), gm = new T.Mesh(new T.PlaneGeometry(W + M * 2, H + M * 2), new T.MeshLambertMaterial({ map: gt })); gm.rotation.x = -Math.PI / 2; gm.position.set(W / 2, 0, H / 2); gm.receiveShadow = true; scene.add(gm);
   const outer = new T.Mesh(new T.CircleGeometry(5200, 40), new T.MeshLambertMaterial({ color: '#a3b178' })); outer.rotation.x = -Math.PI / 2; outer.position.set(W / 2, -3, H / 2); scene.add(outer);
-  const dome = new T.Mesh(new T.CylinderGeometry(4200, 4200, 2700, 48, 1, true), new T.MeshBasicMaterial({ map: tex(sky()), side: T.BackSide, fog: false })); dome.position.set(W / 2, 1010, H / 2); scene.add(dome);
-  const lid = new T.Mesh(new T.CircleGeometry(4205, 48), new T.MeshBasicMaterial({ map: tex(zenith(), false), fog: false })); lid.rotation.x = Math.PI / 2; lid.position.set(W / 2, 2355, H / 2); scene.add(lid);
+  /* The sky: a round wall and a lid. Both can be bent round the hole of the title (src/rift.ts). */ const wall = tex(sky()), high = tex(zenith(), false), mid = new T.Vector3(W / 2, 1010, H / 2), made = (own: 'wall' | 'lid') => bent(wall, high, mid, 4200, 2700, 2355, own);
+  const dome = new T.Mesh(new T.CylinderGeometry(4200, 4200, 2700, 48, 1, true), made('wall')); dome.position.copy(mid); scene.add(dome);
+  const lid = new T.Mesh(new T.CircleGeometry(4205, 48), made('lid')); lid.rotation.x = Math.PI / 2; lid.position.set(W / 2, 2355, H / 2); scene.add(lid);
   let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const stone = toon(tex(rock()), { vertexColors: true }), henge = new T.Mesh(mergeGeometries(STONES.map((s, k) => hew(s, k)))!, stone); henge.castShadow = henge.receiveShadow = true; scene.add(henge);
   // The bank that rings the arena, with its ditch outside, and round barrows out on the plain.

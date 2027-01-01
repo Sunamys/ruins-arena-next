@@ -35,4 +35,4 @@ const DRAW: Record<'serpent' | 'dove' | 'bush', (g: G) => void> = {
 };
 const made: Partial<Record<keyof typeof DRAW, HTMLCanvasElement>> = {};
 /** One of them, painted when it is first wanted. */
-export function margin(k: keyof typeof DRAW) { return made[k] ??= (() => { const s = sheet(N, N, 0, 0, 3.4); reseed({ serpent: 703, dove: 811, bush: 304 }[k]); DRAW[k](s.g); settle(s, 0.3); return s.c; })(); }
+export function margin(k: keyof typeof DRAW) { return made[k] ??= (() => { const s = sheet(N, N, 0, 0, 3.4); reseed({ serpent: 703, dove: 811, bush: 304 }[k]); DRAW[k](s.g); settle(s, 0.3); /* The book has no color: brown ink on skin. */ const c = document.createElement('canvas'); c.width = s.c.width; c.height = s.c.height; const g = c.getContext('2d')!; g.drawImage(s.c, 0, 0); g.globalCompositeOperation = 'color'; g.fillStyle = '#8c7a5e'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(s.c, 0, 0); return c; })(); }

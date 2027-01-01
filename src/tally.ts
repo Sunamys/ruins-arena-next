@@ -1,4 +1,4 @@
-/** The numbers over people in a fight, written the way a king's book would: in the book's own hand, in red ink, yellow gold leaf for headshots and green for healing, as the owner asked, with a dark line round them, and pressed on like a seal. Each kind says at a glance what happened. */
+/** The numbers over people in a fight, written in the book's own hand, in red ink, yellow gold leaf for headshots and green for healing, as the owner asked, with a dark line round them, and pressed on like a seal. Each kind says at a glance what happened. */
 export type Tally = /** A shot. */ 'shot' | /** To the head: yellow, the only damage that is not red, with a crown on it. */ 'crown' | /** A blow, in the red ink of old manuscripts. */ 'blow' | /** A charged one: a sword lies under it. */ 'great' | /** Health given: always green, as the owner asked, under a halo. */ 'heal';
 interface Look { size: number; ink: [string, string, string]; line: string; edge: string }
 const LOOK: Record<Tally, Look> = {

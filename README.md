@@ -91,8 +91,10 @@ These are the usual keys. **Key bindings**, on the start screen and in the Esc m
 - `src/music.ts`: the older match tune, mixed in code. Only heard where a browser cannot read the recorded song (`src/sounds/song.mp3`, made by `tools/sounds/song.py`).
 - `src/keys.ts`: which key does what, saved in the browser.
 - `src/icons.ts`: the icons, all stained glass.
-- `src/easel.ts`, `src/book.css`: the painted pages, gold leaf and lettering of the interface.
-- `src/wheel.ts`: the great wheel of the title and the menu, made of specks of light, and the night behind it.
+- `src/easel.ts`, `src/book.css`: the painted parchment pages and lettering of the interface.
+- `src/rift.ts`: the sky of the henge, and how it bends round the hole of the title.
+- `src/script.ts`: the made-up signs on the pages and in the sky.
+- `src/wheel.ts`: the great wheel of the title and the menu, made of specks of light in a world tree, and the hole in the sky it stands in.
 - `src/wet.ts`: the watercolor paint of every spell and effect.
 - `src/main.ts`: menus, lobby, HUD and controls.
 - `test/`: rules tests, online tests over a pretend bad connection, and full bot matches.

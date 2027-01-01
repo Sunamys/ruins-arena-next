@@ -1,16 +1,16 @@
-/** Health as it is shown in a fight: the bars over people's heads, after Deadlock's but level, as the owner asked, and everyone's face in a gold rim. All of it painted, once, with the brushes of the king's book. */
+/** Health as it is shown in a fight: the bars over people's heads, after Deadlock's but level, as the owner asked, and everyone's face in a rim of bone. All of it painted, once, with the brushes of the book. */
 import { rose, strip } from './easel';
 import type { Cls } from './sim';
 
 /** Enemies are vermilion, as in Deadlock, and friends green like your own health, as the owner asked (off-white there). What was just lost stays for a moment in a color of its own, yellow on enemies and orange red on friends: Deadlock's own two (#ffe55b and #cc340a). */
-export const HUE = { foe: '#cf2f22', friend: '#6f9f3e', lostFoe: '#ffe55b', lostFriend: '#cc340a', /** Health just given. */ gain: '#d2ffa6', back: '#2b1a20', gold: '#d9a035', ward: '#f2b21f', worn: '#c23c1f' };
+export const HUE = { foe: '#cf2f22', friend: '#6f9f3e', lostFoe: '#ffe55b', lostFriend: '#cc340a', /** Health just given. */ gain: '#d2ffa6', back: '#2b1a20', gold: '#dccba2', ward: '#f2b21f', worn: '#c23c1f' };
 /** How far the ends of a bar lean. */
 const LEAN = -0.32;
 const strips: Record<string, HTMLCanvasElement> = {}, paint = (c: string) => strips[c] ??= strip(c, 31 + Object.keys(strips).length * 17, 240, 20);
 
 /** Runs `f` with (x, y) as its origin and what stands upright leaning, as the ends of the bars do. */
 export function slant(g: CanvasRenderingContext2D, x: number, y: number, f: () => void) { g.save(); g.transform(1, 0, LEAN, 1, x, y); f(); g.restore(); }
-/** One bar from (x, y), inside `slant`: gold leaf with an inked edge, the dark ground, what was lost, what is left, and a mark at every `tick`. */
+/** One bar from (x, y), inside `slant`: bone with an inked edge, the dark ground, what was lost, what is left, and a mark at every `tick`. */
 export function bar(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, now: number, lost: number, c: string, gone = '', tick = 0, from = now) {
   const part = (a: number, b: number, c: string) => { a = Math.max(0, Math.min(1, a)); b = Math.max(0, Math.min(1, b)); if (b - a > 0.004) g.drawImage(paint(c), 240 * a, 0, 240 * (b - a), 20, x + w * a, y, w * (b - a), h); }, e = h > 6 ? 1.6 : 1.1;
   g.fillStyle = 'rgba(38,20,14,.92)'; g.fillRect(x - e - 1.2, y - e - 1.2, w + e * 2 + 2.4, h + e * 2 + 2.4); g.drawImage(paint(HUE.gold), x - e, y - e, w + e * 2, h + e * 2); g.drawImage(paint(HUE.back), x, y, w, h);

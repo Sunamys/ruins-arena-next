@@ -146,12 +146,12 @@ Two teams of five chase the Holy Grail around Stonehenge. Deadlock gives the cam
 
 ### Looks
 
-- The interface is a medieval king’s book, and every icon is stained glass
+- The interface is an old, secret book of parchment, and every icon is stained glass
 - The camera is framed like Deadlock’s: the player stands a little left of the middle, head just under the crosshair’s height, feet near the bottom of the screen
 - Arthur is his new 3D model from Meshy, completely: its own face, hands and sword too. Each piece of his clothing is one solid color, except the painted cloak. He stands as the model does, then plants his sword when left in peace, and the steel glimmers in the sun
 - The cloaks are real cloth, moved by gravity, air, the body, the arms and the ground. When Mary shoots, her staff lies outside her cloak and presses it to her
 - Arthur’s skirt is real cloth too: his legs push it from within, it swings as he moves, and his cloak lies over it. From now on all clothing is to be pushed by the body and never go through it. Clothes that hang from a belt or waist also twirl out from it as the hips turn, on the turns people make anyway. Mary’s robe is cloth now too: all of it from the waist down moves a little, and it only starts to twirl toward the bottom. Lilith wears no skirt, so on her it is the long end of her belt and the two pouches at her left hip that hang loose, swing and fly out as she turns
-- Numbers over people are illuminated. Damage is always red, except headshots, which are yellow with a crown; healing is always green under a small halo. Charged blows have a sword under them. Healers see what they heal
+- Numbers over people are written in the book’s hand. Damage is always red, except headshots, which are yellow with a crown; healing is always green under a small halo. Charged blows have a sword under them. Healers see what they heal
 
 ### Hits and effects
 
@@ -209,7 +209,7 @@ A boss for one to five people on one side, first of a tower to climb with friend
 - Watercolor art like the first generation of Pokémon; this is the main thing. One consistent watercolor style for everything
 - The brush effect over the whole picture is a favorite: keep it, and make new art and effects look good through it (it is the painterly filter in src/view.ts)
 - Western storybook faces, never anime ones: natural eyes, a real nose and jaw, solid brows
-- The interface looks like an illuminated book made for kings. It is to represent the gods and angels, as if they had made the game (so far the title and the menu: each fighter stands in color in a black and white world, before a wheel of light that wakes when you point at or choose them). It is judged by eye first, before its text and layout. In a fight it stays small, open and out of the way, with health easy to see and the block’s charge in a bar above it. Bars over people follow Deadlock’s: red for enemies, green for friends, and what was just lost stays a moment in yellow (enemies) or orange red (friends). People your abilities hurt or heal show their face and health beside the crosshair, and the same faces mark kills and assists
+- The interface looks like a very old, occult book: worn parchment in the color of a real page, written in dark ink with signs nobody can read, and under the words, very faint, a star chart with long arms that curl behind it. It is to represent the gods and angels, as if they had made the game (so far the title and the menu: on the title a black hole is torn in the sky, which bends in rings round it; in the menu an eye over each fighter opens when you point at or choose them). It is judged by eye first, before its text and layout. In a fight it stays small, open and out of the way, with health easy to see and the block’s charge in a bar above it. Bars over people follow Deadlock’s: red for enemies, green for friends, and what was just lost stays a moment in yellow (enemies) or orange red (friends). People your abilities hurt or heal show their face and health beside the crosshair, and the same faces mark kills and assists
 - It should feel like a big studio’s game, not a web page
 - Sound design is one of the most important aspects of the game, if not the most important: it should be immersive and have depth
 - Lilith is the master for proportions: Arthur and Mary are matched to her where they are off
@@ -305,6 +305,7 @@ Claude reads the lore whenever we work on the game, unless the work is purely te
 - The gods themselves are never playable. The player should feel small, and watched with all sorts of expectations: by different entities, by the Wheelwrights, and by the Naves. Players never learn the names of these groups
 - Elves were among the Naves, and Lilith knows it. Probably that is why they are so rare: the Wheelwrights made the world stop believing in them
 - Mary and Lilith are remnants of the true original mission to spread love. Arthur could be a new, up and coming, larger than life figure that they have hope for. He doesn’t know it
+- Themes from H. P. Lovecraft, fitted into real things: real myths, books, scripts, places and the sky, with something vast and unexplained behind them. His themes and not his names, and dread without gore
 - There is no ending. It is an ongoing story, and the game is stuck at one point in time of it. The world is stopped for a reason: Fortune’s wheel stands still in the middle of a turn, with Arthur on his way up. Maybe the angels stopped it. Their reason stays unknown. Maybe when it stopped, timelines started leaking into each other
 - The Grail may be a placeholder for now. Whatever takes its place can start the flow of time again, and whoever claims it gains influence on the future
 - The game itself could be something created by the gods and angels, and the UI represents them. Players are never told
@@ -414,7 +415,8 @@ Players are never told outright who she is.
 | The map | Stonehenge, begun around 3000 BC, its great stones raised around 2500 BC. The smaller bluestones came from the Preseli Hills in Wales ([source](https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/building-stonehenge/)) |
 | The dawn over it | The stones line up with the midsummer sunrise and the midwinter sunset; midwinter may have mattered more to the builders ([source](https://www.english-heritage.org.uk/visit/places/stonehenge/things-to-do/stone-circle/celestial-stonehenge/)) |
 | The Holy Grail | First a serving dish, in Chrétien de Troyes’s unfinished Perceval of the 1180s. Around 1200 Robert de Boron made it the cup of the Last Supper ([source](https://en.wikipedia.org/wiki/Holy_Grail)) |
-| The king’s book on every page | Illuminated manuscripts: handmade books with gold or silver leaf, often on calfskin vellum, made mostly by monks until town workshops took over ([source](https://www.worldhistory.org/Illuminated_Manuscripts/)) |
+| The old book on every page | Modelled on the Voynich manuscript: a real book on calfskin of 1404 to 1438, in iron gall ink, in a writing nobody has ever read. It is at Yale ([source](https://en.wikipedia.org/wiki/Voynich_manuscript)) |
+| The signs in its borders and in the title’s sky | After the charaktêres of Greek and Egyptian magic, from about the 2nd century: strokes that end in little rings, which nobody could read and which were held to have power of themselves. Ours are made up ([source](https://en.wikipedia.org/wiki/Charakt%C3%AAres)) |
 | The lettering of names | Modeled on uncial, a rounded script of early medieval books, in use from the 300s ([source](https://www.bnf.fr/sites/default/files/2023-08/medieval_book_production_manufacturing_manuscripts.pdf)) |
 
 ### The Green Knight
@@ -439,7 +441,7 @@ Final Dawn’s wheels within wheels come from Ezekiel’s vision of wheels turni
 
 The game’s name for now, Wheels Within Wheels, comes from the same vision: “a wheel in the middle of a wheel” ([Ezekiel 1:16](https://biblehub.com/ezekiel/1-16.htm)). It is also an English saying for hidden workings behind things.
 
-The title shows wheels upon wheels made of specks of light round a dark heart, like a black hole, over a world in black and white. It turns while the game loads, then stands behind the stones and stops. Small wheels riding on a larger one are how Ptolemy explained the planets in the 2nd century ([epicycles](https://en.wikipedia.org/wiki/Deferent_and_epicycle)), and a medieval picture shows two angels turning the axles of the world (Breviari d’Amor, [British Library, Harley MS 4940](https://searcharchives.bl.uk/catalog/040-002050784)). The gray picture with a little color follows grisaille, as in the [Hours of Jeanne d’Evreux](https://www.metmuseum.org/art/collection/search/470309), Paris, about 1324 to 1328.
+The title shows a ragged black hole torn in the day’s sky over the map, and in it a great tree made of specks of light with a black hole in its hollow. Round it the sky is bent into rings that do not line up, after the way a real black hole bends light ([gravitational lensing](https://en.wikipedia.org/wiki/Gravitational_lens)). Nine small wheels and nine signs turn round it. It turns while the game loads, then stands behind the stones and stops. The tree is Yggdrasil, the ash of the Old Norse poems, whose three roots the poem Grímnismál tells of; placing the nine worlds on it is a later reading ([source](https://en.wikipedia.org/wiki/Yggdrasil)). Small wheels riding on a larger one are how Ptolemy explained the planets in the 2nd century ([epicycles](https://en.wikipedia.org/wiki/Deferent_and_epicycle)), and a medieval picture shows two angels turning the axles of the world (Breviari d’Amor, [British Library, Harley MS 4940](https://searcharchives.bl.uk/catalog/040-002050784)).
 
 ### To do: Lilith without the nature look
 
