@@ -1,6 +1,6 @@
 # Ruins arena: game note
 
-> A copy of the owner’s game note, made on 31 December 2026. The original is a private Claude document: change that one, not this copy.
+> A copy of the owner’s game note, made on 31 December 2026 and brought up to date on 1 January 2027. The original is a private Claude document: change that one, not this copy.
 
 A third-person 5v5 PvP arena game for the browser, planned for Steam as well. Currently a prototype, played against bots or online with friends. The idea: combine Deadlock and Smash Bros.
 
@@ -209,7 +209,7 @@ A boss for one to five people on one side, first of a tower to climb with friend
 - Watercolor art like the first generation of Pokémon; this is the main thing. One consistent watercolor style for everything
 - The brush effect over the whole picture is a favorite: keep it, and make new art and effects look good through it (it is the painterly filter in src/view.ts)
 - Western storybook faces, never anime ones: natural eyes, a real nose and jaw, solid brows
-- The interface looks like an illuminated book made for kings. In a fight it stays small, open and out of the way, with health easy to see and the block’s charge in a bar above it. Bars over people follow Deadlock’s: red for enemies, green for friends, and what was just lost stays a moment in yellow (enemies) or orange red (friends). People your abilities hurt or heal show their face and health beside the crosshair, and the same faces mark kills and assists
+- The interface looks like an illuminated book made for kings. It is to represent the gods and angels, as if they had made the game (not built yet). It is judged by eye first, before its text and layout. In a fight it stays small, open and out of the way, with health easy to see and the block’s charge in a bar above it. Bars over people follow Deadlock’s: red for enemies, green for friends, and what was just lost stays a moment in yellow (enemies) or orange red (friends). People your abilities hurt or heal show their face and health beside the crosshair, and the same faces mark kills and assists
 - It should feel like a big studio’s game, not a web page
 - Sound design is one of the most important aspects of the game, if not the most important: it should be immersive and have depth
 - Lilith is the master for proportions: Arthur and Mary are matched to her where they are off
@@ -290,7 +290,7 @@ A boss for one to five people on one side, first of a tower to climb with friend
 
 ## Lore
 
-Claude checks this section whenever we discuss lore or design a character. These are ideas so far, not final.
+Claude reads the lore whenever we work on the game, unless the work is purely technical. These are ideas so far, not final.
 
 - The lore is told in the style of Dark Souls 3
 - Some things are exceptions and more in your face, such as King Arthur
@@ -307,10 +307,11 @@ Claude checks this section whenever we discuss lore or design a character. These
 - Mary and Lilith are remnants of the true original mission to spread love. Arthur could be a new, up and coming, larger than life figure that they have hope for. He doesn’t know it
 - There is no ending. It is an ongoing story, and the game is stuck at one point in time of it. The world is stopped for a reason: Fortune’s wheel stands still in the middle of a turn, with Arthur on his way up. Maybe the angels stopped it. Their reason stays unknown. Maybe when it stopped, timelines started leaking into each other
 - The Grail may be a placeholder for now. Whatever takes its place can start the flow of time again, and whoever claims it gains influence on the future
+- The game itself could be something created by the gods and angels, and the UI represents them. Players are never told
 
 ### A new name for the game
 
-Not chosen yet: the lore has to be fleshed out first. What I want from it:
+For now the game is called Wheels Within Wheels. The final name is not chosen yet: the lore has to be fleshed out first. What I want from it:
 
 - One word, easy to say, so that it spreads by word of mouth
 - Strange to hear, so that people do a double take the first time
@@ -435,6 +436,8 @@ Subtle signs, never explained to players, after the way Neon Genesis Evangelion 
 | Serpent, dove and burning bush on the page that turns | The serpent of Eden (Genesis 3), the dove that brought Noah an olive leaf (Genesis 8:11), and the bush that burned without burning up, from which God spoke to Moses (Exodus 3:2). Medieval Bibles were painted with scenes like these |
 
 Final Dawn’s wheels within wheels come from Ezekiel’s vision of wheels turning inside wheels, their rims full of eyes (Ezekiel 1:16–18).
+
+The game’s name for now, Wheels Within Wheels, comes from the same vision: “a wheel in the middle of a wheel” ([Ezekiel 1:16](https://biblehub.com/ezekiel/1-16.htm)). It is also an English saying for hidden workings behind things.
 
 ### To do: Lilith without the nature look
 

@@ -1,4 +1,6 @@
-# Ruins arena
+# Wheels Within Wheels
+
+(A working name since 1 January 2027; before, Ruins arena. The repository and the links keep the old one.)
 
 A 5v5 arena game for the browser with a watercolor look and a camera behind the player. Three classes (King Arthur, Lilith, an elf, and Mary, a human) chase the Holy Grail with guns, abilities, light and heavy melee, and a block. This is a prototype: play against bots, or online with friends and bots in the empty places.
 

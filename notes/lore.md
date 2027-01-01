@@ -42,7 +42,9 @@
 - Where the other elves are.
 - What the thing is that starts time again, if not the Grail, and why time still stands after someone has claimed it. Offered: each claim moves the wheel a little, and it catches again.
 
-## A new name for the game (31 December 2026; not chosen, the lore comes first)
+## The name of the game
+
+**Wheels Within Wheels, for now** (the owner, 1 January 2027). From Ezekiel 1:16, "a wheel in the middle of a wheel" (https://biblehub.com/ezekiel/1-16.htm), and an English saying for hidden workings behind things, which fits the Wheelwrights and the Naves. A first search of Steam found no game of that name; web and trademarks are not checked. What follows is from the day before, and holds if a final name is still looked for.
 
 The owner wants one word, easy to say, so that it spreads by word of mouth; strange to hear, so that people do a double take the first time; and certainly a reference to the lore. When new lore is settled, look whether a name is hiding in it. Check that a name is free (Steam, web, trademarks) before the owner grows fond of it.
 

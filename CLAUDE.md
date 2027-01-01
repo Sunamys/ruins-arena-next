@@ -1,6 +1,6 @@
-# Ruins arena: working notes for Claude
+# Wheels Within Wheels: working notes for Claude
 
-A third-person 5v5 PvP arena game against bots or online with friends, for the browser now and Steam later. See `README.md` for controls and the file map. The owner also keeps a private "Ruins arena: game note" document, which holds the play links; ask them for its link if you don't have it.
+**The game is called Wheels Within Wheels for now** (the owner, 1 January 2027), before that Ruins arena. Repositories, links, the code that joins friends and the game note's title keep the old name. A third-person 5v5 PvP arena game against bots or online with friends, for the browser now and Steam later. See `README.md` for controls and the file map. The owner also keeps a private "Ruins arena: game note" document, which holds the play links; ask them for its link if you don't have it.
 
 ## Which notes to read
 

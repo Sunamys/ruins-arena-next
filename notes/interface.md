@@ -23,7 +23,7 @@ Offered, not decided:
 - Other forms of the same thing for other places (the moon for Lilith, the lake for Arthur).
 - Also found: God measuring the world with a compass, first page of a Bible moralisée, France, about 1250 (Vienna, Codex 2554; https://thevcs.org/campaign/genesis-and-geometry). Use the compass alone if at all, not the figure.
 
-**Seen on the screens, 1 January 2027** (1280 by 720): the title page is the barest of all, gold letters on flat cream with a thin bar; the menu's border is rich, but the page is crowded with small text, the pictures of the three are small, and the chosen one is under a flat pink wash; the pause page is a plain stack of buttons like a web form; in the fight the bars are good, but the line of text across the middle is large and plain.
+**Seen on the screens, 1 January 2027** (1280 by 720): the loading page is the barest of all, gold letters on flat cream with a thin bar, until the henge appears behind them; the menu's border is rich, but the page is crowded with small text, the pictures of the three are small, and the chosen one is under a flat pink wash; the pause page is a plain stack of buttons like a web form; in the fight the bars are good, but the line of text across the middle is large and plain.
 
 ## Pages and staging
 

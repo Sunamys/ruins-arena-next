@@ -99,7 +99,7 @@ function setup(player: boolean) {
 /** Tests and people who asked for less motion get none of it. */ const plainly = navigator.webdriver && !location.search.includes('show') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 let /** Seconds left of flying in. */ flight = 0, /** Seconds since the match ended, while the winner is shown. */ finale = -1, /** Whoever last felled the player, whom the camera turns to. */ slayer: Unit | null = null, pad: Pad | null = null, drums = 0;
 /** Turns a page of the book from one scene to the next, and does `f` behind it. */
-function wash(f: () => void, words = 'Ruins Arena') { if (plainly) f(); else turnPage($<HTMLCanvasElement>('veil'), words, f, sfx.page); }
+function wash(f: () => void, words = 'Wheels within wheels') { if (plainly) f(); else turnPage($<HTMLCanvasElement>('veil'), words, f, sfx.page); }
 const banner = (title: string, line = '', kind = '') => { $('banner').hidden = !title; $('banner').className = kind; $('btitle').textContent = title; $('bline').textContent = line; };
 function fly() { /* Practice is entered again and again, so nothing holds it up. */ if (plainly || match!.yard) return; const whole = !net; if (match!.quest) banner('The Green Knight', 'He owes you a blow, and you owe him one'); else banner('The Holy Grail', match!.ffa ? 'Everyone for themselves. Stay near it, and your wish comes true' : 'Stay near it, and your team’s wish comes true'); if (!whole) { setTimeout(() => { if (finale < 0) banner(''); }, 2600); sfx.drum(); return; } flight = FLIGHT; drums = 0; document.body.classList.add('staged'); view.stage('intro'); }
 /** The flight is over, or someone pressed a key. */
