@@ -17,7 +17,7 @@ These notes were split up on 31 December 2026, so that a chat reads only what it
 | `notes/interface.md` | menus, bars, icons, numbers, pointer, mouse, touch, gamepad |
 | `notes/sound.md` | any sound or music |
 | `notes/making.md` | **before spending any credit** on Meshy or ElevenLabs, and for pictures |
-| `notes/lore.md` | **any talk of lore or story, and before designing any character**, boss or enemy (the owner's rule) |
+| `notes/lore.md` | **all work on the game** (the owner's rule, 1 January 2027), unless it is purely technical and the lore has no bearing on it, like switching game engines |
 | `notes/places.md` | ideas for future locations: before designing any map or floor of the tower |
 | `notes/tower.md` | the tower, the Green Knight, anything PvE, the films Excalibur and The Green Knight |
 | `notes/godot.md` | Godot, or anything that would have to be built again there |
@@ -65,6 +65,8 @@ The rest of it is in `notes/`, by topic.
 ## UI
 
 **RULE: judge the UI by eye first** (the owner, 1 January 2027). When designing any menu, bar, icon or screen, here or in Godot, take pictures of it in the running game and judge how beautiful it is. That comes before the text and the layout. How to do it, and everything already decided about the UI: `notes/interface.md`.
+
+**The UI is to represent the gods and angels**, as if the game itself could be something they made (the owner, the same day). Never explained to players.
 
 ## Teaching the owner
 

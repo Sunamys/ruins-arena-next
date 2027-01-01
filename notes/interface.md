@@ -11,6 +11,20 @@ What is on the screen, and the mouse, touch and gamepad.
 - If it is correct but plain, it is not done: change it, take a new picture, and compare the two side by side.
 - Tell the owner what was seen and changed, and show them the picture.
 
+## The UI as the work of gods and angels
+
+**The owner's idea** (1 January 2027): the UI is to represent the gods and angels, as the game itself could be something created by them. Nothing is built yet. It hangs on `lore.md`: awe and not horror, never explained, no name of a group shown, signs and light in place of gods as people, and living signs such as the dharma wheel always revered.
+
+Offered, not decided:
+- **The king's book stays, and turns out to be an angel's work.** Gerald of Wales (*Topographia Hibernica*, 1188) tells of the lost Book of Kildare: an angel showed the scribe its designs in his sleep, night after night, and he copied them (https://www.kildarearchsoc.ie/the-book-of-kildare/). A legend.
+- **Title and loading:** a great wheel within wheels with eyes in its rims, in place of the bar; it turns while the game loads and stops when it is ready, as the world's wheel has stopped.
+- **Menu:** the wheel stands huge and faint in the sky behind the page; wings and a few eyes in the gold of the border; an eye opens on what is pointed at.
+- **In a fight:** almost nothing more than now, so that it stays small and readable: the map's rim as a wheel, one eye that opens when the ultimate is ready.
+- Other forms of the same thing for other places (the moon for Lilith, the lake for Arthur).
+- Also found: God measuring the world with a compass, first page of a Bible moralisée, France, about 1250 (Vienna, Codex 2554; https://thevcs.org/campaign/genesis-and-geometry). Use the compass alone if at all, not the figure.
+
+**Seen on the screens, 1 January 2027** (1280 by 720): the title page is the barest of all, gold letters on flat cream with a thin bar; the menu's border is rich, but the page is crowded with small text, the pictures of the three are small, and the chosen one is under a flat pink wash; the pause page is a plain stack of buttons like a web form; in the fight the bars are good, but the line of text across the middle is large and plain.
+
 ## Pages and staging
 
 - **The interface is a king's book:** the owner wants every part of it to look like an illuminated medieval book made for kings, painted in the same watercolor: vellum, gold leaf, vines and big capitals. `src/easel.ts` paints the pages, bars and rims, `src/icons.ts` the ability icons (stained glass, all of them, as the owner asked) and `src/book.css` lays them out. Never add a flat CSS box or a plain line icon. The borders are intricate gold leaf scrollwork (`gild`, `volute`, `frond` in `src/easel.ts`), and what is on screen in a fight is small, open and out of the way, both as the owner asked: no box behind the bars and abilities. The block's charge is the bar above health, as wide as it and centered on it (no rage, energy or mana: abilities have only their cooldowns), the abilities stand under them with buffs and debuffs beside (`marks` in `src/main.ts`, painted by `mark` in `src/icons.ts`; add any new lasting effect there), and the shots left are by the reload ring, all as the owner asked. Names of people are in the book's hand (`--hand`, Uncial Antiqua) wherever they appear, as the owner asked; its capital H looks like a D, so `src/book.css` takes that letter from Alegreya.

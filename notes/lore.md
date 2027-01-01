@@ -1,6 +1,6 @@
 # Lore
 
-**Read this whenever lore is discussed or a character is designed** (the owner, 31 December 2026): a fighter, a boss, an enemy, their looks, names, moves and lines.
+**Read this whenever the game is worked on** (the owner, 1 January 2027), unless the work is purely technical and the lore has no bearing on it, like switching game engines.
 
 ## The owner's ideas (31 December 2026; "thinking of", so not final)
 
@@ -28,6 +28,7 @@
 - **There is no ending** (the owner, 1 January 2027): it is an ongoing story, and the game is stuck at one point in time of it. So write no finale, no last boss who settles it, and nothing that changes who these people are or what they know; new lore tells of the past or of that moment. **The world is stopped for a reason** (the owner, the same day): Fortune's wheel stands still in the middle of a turn, with Arthur on his way up, which is also why the same fights come again and again. **Maybe when it stopped, timelines started leaking into each other** (the owner, the same day): that can be why these fighters meet, and why a match can have several Liliths in it, each from a timeline of her own (the second half offered, not decided).
   - **Maybe the angels stopped the wheel, and their reason is to stay unknown** (the owner, 1 January 2027): do not explain it, anywhere. Sources that fit: in Ezekiel's vision the wheels stand when the living creatures stand (1:21, https://biblehub.com/ezekiel/1-21.htm); in Revelation 10:6 an angel swears "that there should be time no longer" in the King James Bible (most newer ones say "no more delay").
 - **The Grail may be a placeholder for now** (the owner, 31 December 2026): build no place or name on the Grail itself until they say it stays. **What it does is the owner's idea** (1 January 2027): it can start the flow of time again, and whoever claims it gains influence on the future. That holds for whatever takes its place. The match keeps it as it is. Of the example names below, Grailsick and Sangreal hang on it.
+- **The game itself could be something created by the gods and angels**, and the UI is to show it (the owner, 1 January 2027; ideas for it in `interface.md`). Never say so to players.
 
 ## Already settled elsewhere, and part of it
 
