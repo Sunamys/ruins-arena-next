@@ -15,7 +15,7 @@ Players are never told what it is. It is awe and dread of something vast: no gor
 ## The picture
 
 - **Angle:** a low camera at about the height of someone kneeling, wide (about 70 to 75 degrees from top to bottom), tilted up, so that the stones lean inward and tower. We look down the real axis of Stonehenge through its tallest trilithon, with the other trilithons on both sides like a stage.
-- **From top to bottom:** the name of the game; the hole, a little above the middle, about a quarter of the picture high, and a third with its ring (the first picture's is too big); the sun below it, just over the tallest trilithon; the stones, dark against the light; grass with long shadows running toward us.
+- **From top to bottom:** the name of the game; the hole, a little above the middle, about a quarter of the picture high (the first picture's is too big); the sun below it, just over the tallest trilithon; the stones, dark against the light; grass with long shadows running toward us.
 - **Symmetry** left and right, broken by the clouds.
 - Nobody stands in it: no fighters, no Grail, no dragon.
 
@@ -23,14 +23,14 @@ Players are never told what it is. It is awe and dread of something vast: no gor
 
 - **A deep, dimmed blue above**, going to pale and then gold around the sun. The sky is a little drained of light around the hole.
 - **The sky bends as a real black hole bends it** (gravitational lensing), smoothly. What is seen at a distance r from the middle of the hole comes from r − E²/r. So inside the ring E one sees the far side of the sky turned over, and that is what makes the sky hang upside down. On the far side of the hole a second, small image of the sun appears by itself, as in the second picture. Keep it smooth: cut or stepped rings of sky were tried and turned down.
-- **The clouds circle the ring as if they were being sucked in, but they are stuck in time.** Nothing in the sky moves but the light: this is a moment that does not pass, as in the story, where the world's wheel stands still. Separate clumps on arms that wind inward, each drawn out thin toward the hole and turned so that down is where the hole is, with clear blue between them. Few of them: the owner turned down a sky full of clouds and one big mass. A few larger ones stand far out on the left and right, and none behind the name or before the sun. Lit from the sun, with bright edges and darker hearts. Close to the ring, thin high streaks wind round it. Do not put whole clouds through the lens: it tears them to shreds (tried). Bend the light and the thin streaks, and lay the clumps along the same curves.
+- **The clouds circle the hole as if they were being sucked in, but they are stuck in time.** Nothing in the sky moves but the light: this is a moment that does not pass, as in the story, where the world's wheel stands still. Separate clumps on arms that wind inward, each drawn out thin toward the hole and turned so that down is where the hole is, with clear blue between them. Few of them: the owner turned down a sky full of clouds and one big mass. A few larger ones stand far out on the left and right, and none behind the name or before the sun. Lit from the sun, with bright edges and darker hearts. Close to the hole, thin high streaks wind round it. Do not put whole clouds through the lens: it tears them to shreds (tried). Bend the light and the thin streaks, and lay the clumps along the same curves.
 - **The light being swallowed:** faint streams of light run from the sun up into the hole and curl round it, and its edge glows thinly, most on the side toward the sun.
 - **The circles of signs:** several fine rings, as on a star chart or an astrolabe, lie very faintly over the sky round the hole, with unreadable signs between them, pale and thin as chalk. They reach about three times as far out as the hole. They turn slowly against one another (wheels within wheels), then run down and catch with a small, heavy rocking: in this world the wheel has stopped. The signs are straight strokes that end in little rings, after the charaktêres of ancient Greek and Egyptian magic. Make them up; use no letters and no symbols of a living faith.
 - **No small wheels or white circles of light in the sky:** the owner had them taken out. They belong to the loading page alone.
 
-## The ring and the eye
+## The hole and the eye
 
-- **The eye is seated in a ring**, as in the first picture: a broad, heavy ring of dark stone or metal, older than anything, cut with two lines of small unreadable signs along its edges and larger ones between them. It reaches from the edge of the hole to about 1.4 times as far out. The sun below catches its outer edge at the bottom, and the inside of it at the top, where one looks up at its thickness; the signs glint where the light falls.
+- **No ring round it, only the hole and the sky.** The ring of signs in the first picture was built and taken out again. All the hole has is a thin, soft edge of light, strongest at the bottom, over the sun: light that went round the hole and came back out (a photon ring).
 - The hole is a round, true black, with a few faint specks far inside it.
 - In it is an eye that is **just an iris and a round pupil**, made of **nothing but glowing specks, in black and white**: the pupil is dark, a small black hole itself, and the iris is a soft ring of threads of light, close and bright at the pupil and losing itself in the dark further out. Clear, separate threads with a hard outer edge, like a real iris, were turned down. No lids, no lashes and no almond shape, and no slit for a pupil: all were tried and turned down.
 - **No tree, no boughs, no roots.** An earlier version had them and the owner had them taken out.
@@ -55,7 +55,7 @@ The name is set in the game's own lettering, in silver, and the screen says noth
 ## Before calling it done
 
 - Look at it in the running game at 1920 × 1080 and next to the second picture, and judge how beautiful it is before anything else. Fix what is ugly, then look again. Show the owner.
-- The hole is round and truly black, the eye reads as an eye at a glance, the clouds look as if they were being drawn into the ring and had stopped, and the painted sun and the shadows agree.
+- The hole is round and truly black, the eye reads as an eye at a glance, the clouds look as if they were being drawn into the hole and had stopped, and the painted sun and the shadows agree.
 - Measure the speed on the owner's computer, and offer a cheaper sky for weak ones.
 - People who have asked for less motion get a still picture.
 - Tell the owner each historical reference in two or three plain sentences, with its source: the tallest trilithon at Stonehenge and the midwinter sunset, the charaktêres, and Ezekiel's "wheel in the middle of a wheel", from which the name comes (Ezekiel 1:16).
