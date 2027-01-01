@@ -26,15 +26,15 @@ Players are never told what it is. It is awe and dread of something vast: no gor
 - **The clouds circle the ring as if they were being sucked in, but they are stuck in time.** Nothing in the sky moves but the light: this is a moment that does not pass, as in the story, where the world's wheel stands still. Separate clumps on arms that wind inward, each drawn out thin toward the hole and turned so that down is where the hole is, with clear blue between them. Few of them: the owner turned down a sky full of clouds and one big mass. A few larger ones stand far out on the left and right, and none behind the name or before the sun. Lit from the sun, with bright edges and darker hearts. Close to the ring, thin high streaks wind round it. Do not put whole clouds through the lens: it tears them to shreds (tried). Bend the light and the thin streaks, and lay the clumps along the same curves.
 - **The light being swallowed:** faint streams of light run from the sun up into the hole and curl round it, and its edge glows thinly, most on the side toward the sun.
 - **The circles of signs:** several fine rings, as on a star chart or an astrolabe, lie very faintly over the sky round the hole, with unreadable signs between them, pale and thin as chalk. They reach about three times as far out as the hole. They turn slowly against one another (wheels within wheels), then run down and catch with a small, heavy rocking: in this world the wheel has stopped. The signs are straight strokes that end in little rings, after the charaktêres of ancient Greek and Egyptian magic. Make them up; use no letters and no symbols of a living faith.
-- **Nine small wheels of light** ride on those circles, each a tiny dark heart in a ring of specks with six smaller ones round it.
+- **No small wheels or white circles of light in the sky:** the owner had them taken out. They belong to the loading page alone.
 
 ## The ring and the eye
 
 - **The eye is seated in a ring**, as in the first picture: a broad, heavy ring of dark stone or metal, older than anything, cut with two lines of small unreadable signs along its edges and larger ones between them. It reaches from the edge of the hole to about 1.4 times as far out. The sun below catches its outer edge at the bottom, and the inside of it at the top, where one looks up at its thickness; the signs glint where the light falls.
 - The hole is a round, true black, with a few faint specks far inside it.
-- In it lies an eye **turned 90 degrees, so that it stands on end**, one corner at the top and the other at the bottom, its lids to the left and right. It is made of **nothing but glowing specks, in black and white**: a round dark pupil, which is a small black hole itself (a slit like a cat's was tried and turned down); an iris of fine threads of light that turn slowly round it; and two streams of light as the lids, running to the corners.
+- In it is an eye that is **just an iris and a round pupil**, made of **nothing but glowing specks, in black and white**: the pupil is dark, a small black hole itself, and the iris is made of fine threads of light, built as a real one is: short threads round the pupil, long ones out to a soft edge where they end together, some with gaps. It fills most of the hole, with a black margin. Without the threads and the edge it looks like an eclipse, not an eye. No lids, no lashes and no almond shape, and no slit for a pupil: all were tried and turned down.
 - **No tree, no boughs, no roots.** An earlier version had them and the owner had them taken out.
-- It is alive, barely: it blinks now and then, and the pupil follows the pointer or the right stick a little.
+- It is alive, barely: the iris drifts slowly round, and it follows the pointer or the right stick a little.
 - It must not look like Mary's ultimate, Final Dawn, which has nested rims full of eyes, a crisp ring and a band across it. Put the two side by side and compare.
 
 ## The light
@@ -45,8 +45,8 @@ Players are never told what it is. It is awe and dread of something vast: no gor
 
 ## How it opens
 
-1. While the game loads: a black page with the eye in the middle, the nine wheels and signs round it lighting up one by one. This is the loading bar.
-2. Then the sky opens. The eye shuts, sinks into the hole and opens again there, and the wheels spread out over the sky onto their circles.
+1. While the game loads: a black page with the eye in the middle, nine small wheels (each a tiny dark heart in a ring of specks, with six smaller ones round it) and nine signs in a circle round it, lighting up one by one. This is the loading bar.
+2. Then the sky opens. The eye sinks into the hole, the small wheels go out, and the signs spread out over the sky onto their circles.
 3. The circles slow and catch. "Press any key" appears at the bottom.
 4. Behind the menu the same place stays, with the circles of signs so wide that they come out on both sides of the page.
 

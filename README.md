@@ -94,7 +94,7 @@ These are the usual keys. **Key bindings**, on the start screen and in the Esc m
 - `src/easel.ts`, `src/book.css`: the painted parchment pages and lettering of the interface.
 - `src/script.ts`: the made-up signs on the pages and in the sky.
 - `src/above.ts`: the sky of the title: a black hole in a ring of carved stone, the clouds drawn toward it, the circles of signs and the low sun.
-- `src/wheel.ts`: the eye in that hole and the small wheels round it, made of specks of light, on the loading page and in the sky.
+- `src/wheel.ts`: the eye in that hole, made of specks of light, and the small wheels round it on the loading page.
 - `src/wet.ts`: the watercolor paint of every spell and effect.
 - `src/main.ts`: menus, lobby, HUD and controls.
 - `test/`: rules tests, online tests over a pretend bad connection, and full bot matches.
