@@ -1,5 +1,7 @@
 # Look: effects, map, weather
 
+**The owner likes the art style of Breath of the Wild** (1 January 2027): plain painted textures, light in two or three flat tones with a clear edge, a bright rim on the sunny side. The Godot game follows it under its brush. They find the influence of the Washes brush there perfect, and a stronger one overbearing.
+
 The painting itself. The interface is in `interface.md`.
 
 ## Effects
