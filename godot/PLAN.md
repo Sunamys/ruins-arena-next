@@ -16,7 +16,7 @@ The owner's last word on 31 December 2026: "just make it download no c# but use 
 - **A program to download, for Windows first.** Godot 4.8, the standard version (not .NET).
 - **Everything is written in Godot's own language (GDScript).** Where that is too slow, only the slow part may be moved to C++ (GDExtension).
 - **Godot's full renderer (Forward+)**, which the browser cannot run. Going into the browser after all would mean redoing part of the look, the brush effect first.
-- **The work is in its own private repository, `Sunamys/ruins-arena-godot`.** Its `README.md` and `CLAUDE.md` say how it is built. This browser game stays up and gets repairs only.
+- **The work is in its own private repository, `Sunamys/wheels-within-wheels-godot`** (`ruins-arena-godot` until 1 January 2027). Its `README.md` and `CLAUDE.md` say how it is built. This browser game stays up; its last update was on 1 January 2027.
 - **Speed, measured with the real rules:** a step of the rules and ten bots takes about 3 ms in Godot, of 16.7 (on the computer Claude works on). The guess further down (4 to 20 ms for the rules) was too dark.
 - **The rules are the same:** they are converted by a program, and 18 bot and key-mashing matches come out the same in both games, every number of every fighter at every step.
 

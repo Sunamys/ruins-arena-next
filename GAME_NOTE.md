@@ -49,7 +49,7 @@ A third-person 5v5 PvP arena game for the browser, planned for Steam as well. Cu
 
 ## Links
 
-There are two copies. Large changes are tried in the next version, which this note describes. The main game changes only when I ask for it.
+There are two copies. Large changes are tried in the next version, which this note describes. The main game changes only when I ask for it. The browser game had its last update on 1 January 2027; the full game goes on in Godot, in a repository of its own.
 
 |  | Next version | Main game |
 | --- | --- | --- |
@@ -442,6 +442,8 @@ Final Dawn’s wheels within wheels come from Ezekiel’s vision of wheels turni
 The game’s name for now, Wheels Within Wheels, comes from the same vision: “a wheel in the middle of a wheel” ([Ezekiel 1:16](https://biblehub.com/ezekiel/1-16.htm)). It is also an English saying for hidden workings behind things.
 
 The title looks up from low in the grass at Stonehenge. A black hole hangs over the stones and bends the sky round it, as if it were truly heaven; clouds circle it as if they were being sucked in, but they are stuck in time; some of the sun’s light is swallowed, and still the sun blazes right over the tallest stones. In the hole is an eye, just an iris and a pupil made of specks of light, which follows the pointer, and faint circles of signs turn round it and then stop. Nine small wheels light up round the eye while the game loads. Two pictures the owner made in Midjourney are the model. The bending is how a real black hole does it ([gravitational lensing](https://en.wikipedia.org/wiki/Gravitational_lens)). The sun stands where it set at midwinter when Stonehenge was whole: between the uprights of the tallest trilithon, half of which has since fallen ([English Heritage](https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/understanding-stonehenge/)). Small wheels riding on a larger one are how Ptolemy explained the planets in the 2nd century ([epicycles](https://en.wikipedia.org/wiki/Deferent_and_epicycle)), and a medieval picture shows two angels turning the axles of the world (Breviari d’Amor, [British Library, Harley MS 4940](https://searcharchives.bl.uk/catalog/040-002050784)).
+
+The Godot game has this title too, made after the browser’s. There the larger clouds near the eye are gone, what is left near it is torn into threads by its pull, and the whole picture is painted over in brush strokes that follow what they paint. It can be switched between thick, visible strokes (gouache) and thin washes (watercolor).
 
 ### To do: Lilith without the nature look
 

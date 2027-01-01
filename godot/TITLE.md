@@ -1,6 +1,8 @@
 # Prompt: the title of Wheels Within Wheels, in Godot
 
-Written 1 January 2027 at the owner's wish. Paste everything under the line into a chat that works on the Godot game (`Sunamys/ruins-arena-godot`), together with the owner's two Midjourney pictures: the first with the great ring of signs and clouds all round it, the second with the smaller black hole, the swirling clouds and the sun under it. The browser game has a version of its own (`src/above.ts`, `src/wheel.ts`). It is there to show that the idea works, **not to be copied**.
+**Done on 1 January 2027** (`view/heaven.gd` there), but not as written here: the owner had the first try scrapped and started again with the browser title as the visual reference, had the larger clouds near the eye taken out, and asked for a painting led by the strokes of the brush. The Godot repository's `CLAUDE.md` has what holds now. Kept for its ideas.
+
+Written 1 January 2027 at the owner's wish. Paste everything under the line into a chat that works on the Godot game (`Sunamys/wheels-within-wheels-godot`), together with the owner's two Midjourney pictures: the first with the great ring of signs and clouds all round it, the second with the smaller black hole, the swirling clouds and the sun under it. The browser game has a version of its own (`src/above.ts`, `src/wheel.ts`). It is there to show that the idea works, **not to be copied**.
 
 ---
 
