@@ -32,7 +32,7 @@ This repository, `ruins-arena-next`, is where large changes are tried. `Sunamys/
 
 ## Where things stand (31 December 2026)
 
-Everything asked for so far is done, pushed and live. Two fights can be played: the henge (the Holy Grail, 5v5 or free for all) and the Green Knight, the first boss of the tower, alone or with friends. The move to Godot was begun on 31 December 2026 (`godot/PLAN.md`), in a repository of its own. The owner compared Unity and settled on Godot (`notes/godot.md`). More of the tower waits for the owner's word. Read this file first, then the notes the work needs; `README.md` has the controls and the file map.
+Everything asked for so far is done, pushed and live. Two fights can be played: the henge (the Holy Grail, 5v5 or free for all) and the Green Knight, the first boss of the tower, alone or with friends. The move to Godot was begun on 31 December 2026 (`godot/PLAN.md`), in a repository of its own. The owner compared Unity and settled on Godot (`notes/godot.md`). **The Godot game is the full game and comes first** (the owner, 1 January 2027): this browser game is the free taste that is to lead people to the full one on Steam, mainly for its better graphics, so it gets less work. More of the tower waits for the owner's word. Read this file first, then the notes the work needs; `README.md` has the controls and the file map.
 
 - **Waiting for the owner's ear and eye:** the newest sounds and numbers (search `notes/` for "judged" and "heard"), the camera's place, and speed on a real graphics card.
 - **Asked for, for later:** Arthur's arms and wrists within what a real body can do (`notes/animation.md`).
