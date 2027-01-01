@@ -7,7 +7,9 @@
 - **The lore is to be styled like Dark Souls 3.** That game tells little outright: players piece it together from item descriptions, places and what people hint at.
 - **Some things are exceptions and more in your face, King Arthur above all.** His legend can be shown and named openly.
 - **Elves are exceedingly rare to see, as in Frieren.** **Lilith is one of a few, not the last** (the owner's answer, the same day). So do not add another elf, or a crowd or town of them, without asking the owner.
-- **Maybe a hidden group behind everything** ("I think I might want"): unknown to the world, it plans the rise and fall of civilizations, wars, and economic stability or instability, perhaps across many worlds. **They have two names** (the owner likes this): an old one that people in this world whisper, **the Wheelwrights** (the owner's choice; makers of wheels, after Fortune's wheel, which lifts kings and throws them down), and a modern one found only once, where it cannot belong, perhaps Transnational Capital (a real term from the study of the world economy).
+- **The player is small, and watched** (the owner, 1 January 2027): by different entities, by the usurpers and by the original ones who spread love, each with expectations of their own. **The gods themselves are never playable.**
+- **Players never learn the names of these groups** (the owner, the same day; taken to hold for the usurpers as well as the original ones, unless the owner says otherwise). Never write them where players can see them, as with Magdalene.
+- **Maybe a hidden group behind everything** ("I think I might want"): unknown to the world, it plans the rise and fall of civilizations, wars, and economic stability or instability, perhaps across many worlds. **They have two names**, for us and these notes only: an old one, **the Wheelwrights** (the owner's choice; makers of wheels, after Fortune's wheel, which lifts kings and throws them down), and a modern one, perhaps Transnational Capital (a real term from the study of the world economy).
   - **Keep it clear of a real slander** (the owner agreed): a secret group behind wars and money is the plot of the *Protocols of the Elders of Zion*, a forged antisemitic text (https://encyclopedia.ushmm.org/content/en/article/protocols-of-the-elders-of-zion). So nothing Jewish about them in sign, name, face or dress, no banker caricatures, and care because Lilith and Mary come from Jewish and biblical stories: Lilith is not one of them, Mary only as below, on the good side. The usurpers belong to no people and no faith.
   - **What they want** (the owner, 31 December 2026): reality is controlled by the collective conscious, so they try to control how the world perceives reality, in order to create it that way.
   - The tabletop game *Mage: The Ascension* has the same premise (shared belief makes reality, and the Technocracy steers it: https://whitewolf.fandom.com/wiki/Technocratic_Union_(MTAs)). Ours must differ: old, quiet and legendary, no war of mages against science.
@@ -35,6 +37,7 @@
 
 ## Open, for the owner
 
+- A better name for the original ones who spread love, called the true Wheelwrights so far. Offered: the Naves (the nave is the hub of a wheel, and by another root the body of a church; it sounds like knaves), the Felloes (the pieces that make up a wheel's rim, https://www.dictionary.com/browse/felloe; it sounds like fellows).
 - Where players find the lore (boss trophies, places in the tower, a page of the book).
 - Where the other elves are.
 - What the thing is that starts time again, if not the Grail, and why time still stands after someone has claimed it. Offered: each claim moves the wheel a little, and it catches again.
