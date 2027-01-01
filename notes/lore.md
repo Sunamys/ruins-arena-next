@@ -18,7 +18,7 @@
   - **Mary and Lilith are remnants of the true original mission to spread love.** Arthur could be a new, up and coming, larger than life figure that they have hope for, **and he does not know it** (the owner, 31 December 2026). So he is at his beginning, and his legend is being made now.
   - Mary's Final Dawn already has wheels within wheels (Ezekiel, `mary.md`): hers would be the true wheels, and the usurpers' a copy. Keep the two different at a glance.
   - Offered, not decided: a small plain wheel as their sign, after Fortune's wheel (Arthur dreams of it in the *Alliterative Morte Arthure*, about 1400); many worlds as the reason why these fighters meet, and why there can be several Liliths in a match.
-- **There is no ending** (the owner, 1 January 2027): it is an ongoing story, and the game is stuck at one point in time of it. So write no finale, no last boss who settles it, and nothing that changes who these people are or what they know; new lore tells of the past or of that moment. Offered, not decided: Fortune's wheel has stopped in the middle of a turn, with Arthur on his way up.
+- **There is no ending** (the owner, 1 January 2027): it is an ongoing story, and the game is stuck at one point in time of it. So write no finale, no last boss who settles it, and nothing that changes who these people are or what they know; new lore tells of the past or of that moment. **The world is stopped for a reason** (the owner, the same day): Fortune's wheel stands still in the middle of a turn, with Arthur on his way up, which is also why the same fights come again and again.
 - **The Grail may be a placeholder for now** (the owner, 31 December 2026): build no lore, place or name on it until they say it stays. The match keeps it as it is. Of the example names below, Grailsick and Sangreal hang on it.
 
 ## Already settled elsewhere, and part of it
@@ -29,6 +29,7 @@
 
 ## Open, for the owner
 
+- Who stopped the wheel, and why. Offered: Mary, to keep Arthur from his fall; the usurpers, because of him; or the angels. The owner should know the answer, players should only find hints.
 - Where players find the lore (boss trophies, places in the tower, a page of the book).
 - Where the other elves are.
 - A match can have several Liliths in it: whether the story takes any notice of that.
