@@ -19,6 +19,7 @@
   - Mary's Final Dawn already has wheels within wheels (Ezekiel, `mary.md`): hers would be the true wheels, and the usurpers' a copy. Keep the two different at a glance.
   - Offered, not decided: a small plain wheel as their sign, after Fortune's wheel (Arthur dreams of it in the *Alliterative Morte Arthure*, about 1400).
 - **There is no ending** (the owner, 1 January 2027): it is an ongoing story, and the game is stuck at one point in time of it. So write no finale, no last boss who settles it, and nothing that changes who these people are or what they know; new lore tells of the past or of that moment. **The world is stopped for a reason** (the owner, the same day): Fortune's wheel stands still in the middle of a turn, with Arthur on his way up, which is also why the same fights come again and again. **Maybe when it stopped, timelines started leaking into each other** (the owner, the same day): that can be why these fighters meet, and why a match can have several Liliths in it, each from a timeline of her own (the second half offered, not decided).
+  - **Maybe the angels stopped the wheel, and their reason is to stay unknown** (the owner, 1 January 2027): do not explain it, anywhere. Sources that fit: in Ezekiel's vision the wheels stand when the living creatures stand (1:21, https://biblehub.com/ezekiel/1-21.htm); in Revelation 10:6 an angel swears "that there should be time no longer" in the King James Bible (most newer ones say "no more delay").
 - **The Grail may be a placeholder for now** (the owner, 31 December 2026): build no place or name on the Grail itself until they say it stays. **What it does is the owner's idea** (1 January 2027): it can start the flow of time again, and whoever claims it gains influence on the future. That holds for whatever takes its place. The match keeps it as it is. Of the example names below, Grailsick and Sangreal hang on it.
 
 ## Already settled elsewhere, and part of it
@@ -29,7 +30,6 @@
 
 ## Open, for the owner
 
-- Why the angels stopped the wheel, if it was them (the owner said maybe, 1 January 2027; do not press). Sources that fit: in Ezekiel's vision the wheels stand when the living creatures stand (1:21, https://biblehub.com/ezekiel/1-21.htm); in Revelation 10:6 an angel swears "that there should be time no longer" in the King James Bible (most newer ones say "no more delay"). Offered: they did it so that nobody could own the future, which sets Mary and Lilith, who want time to move, against those they serve.
 - Where players find the lore (boss trophies, places in the tower, a page of the book).
 - Where the other elves are.
 - What the thing is that starts time again, if not the Grail, and why time still stands after someone has claimed it. Offered: each claim moves the wheel a little, and it catches again.
