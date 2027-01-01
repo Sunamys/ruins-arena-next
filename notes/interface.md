@@ -1,6 +1,15 @@
-# Interface: pages, bars, icons, controls
+# Interface (UI): pages, bars, icons, controls
 
 What is on the screen, and the mouse, touch and gamepad.
+
+## UI design: judge it by eye first
+
+**RULE** (the owner, 1 January 2027): when designing the interface, its beauty, judged by looking at it, comes before the text and the layout. Words that are right and boxes that line up are not enough.
+
+- Take a picture of the real screen in the running game and look at it, whole and then close up. Never judge from the code, or from a check that only says everything fits.
+- Ask first whether it is beautiful as a picture: composition, where the eye goes, color, light, empty space, the finish of the paint and gold, and whether it belongs to the king's book and to the scene behind it. Then check the words, the fit and the order.
+- If it is correct but plain, it is not done: change it, take a new picture, and compare the two side by side.
+- Tell the owner what was seen and changed, and show them the picture.
 
 ## Pages and staging
 

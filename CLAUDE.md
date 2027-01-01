@@ -62,6 +62,10 @@ The rest of it is in `notes/`, by topic.
 - **RULE: every weapon's moveset is based on a historical style or another real one** (the owner, 30 December 2026). Before making or changing a blow, pick the real school or art it comes from, look up how the movement is really done, and name it in the code and in these notes. The owner wants every style kept in these notes, so update this list with every new or changed move:
 - No roguelikes. Ignore match length, timeouts and ties for now.
 
+## UI
+
+**RULE: judge the UI by eye first** (the owner, 1 January 2027). When designing any menu, bar, icon or screen, here or in Godot, take pictures of it in the running game and judge how beautiful it is. That comes before the text and the layout. How to do it, and everything already decided about the UI: `notes/interface.md`.
+
 ## Teaching the owner
 
 The owner has never made a game before and asked to be taught along the way (31 December 2026), with a post by another first-time developer to keep in mind (https://www.reddit.com/r/aigamedev/comments/1yxfc27/, pasted by them, since it cannot be fetched). Its point: beginners do not know which problems are already solved, so the AI invents slow answers to them. What we take from it:
