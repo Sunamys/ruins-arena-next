@@ -302,8 +302,8 @@ Claude checks this section whenever we discuss lore or design a character. These
 - The true Wheelwrights are people, like Mary, who serve the angels. They are shown through biblically accurate angels: wheels within wheels full of eyes, many wings, several faces
 - Elves were among the true Wheelwrights, and Lilith knows it. Probably that is why they are so rare: the usurpers made the world stop believing in them
 - Mary and Lilith are remnants of the true original mission to spread love. Arthur could be a new, up and coming, larger than life figure that they have hope for. He doesn’t know it
-- There is no ending. It is an ongoing story, and the game is stuck at one point in time of it. The world is stopped for a reason: Fortune’s wheel stands still in the middle of a turn, with Arthur on his way up. Who stopped it, and why, is still open
-- The Grail may be a placeholder for now, so the story should not depend on it
+- There is no ending. It is an ongoing story, and the game is stuck at one point in time of it. The world is stopped for a reason: Fortune’s wheel stands still in the middle of a turn, with Arthur on his way up. What stopped it is still open. Maybe when it stopped, timelines started leaking into each other
+- The Grail may be a placeholder for now. Whatever takes its place can start the flow of time again, and whoever claims it gains influence on the future
 
 ### A new name for the game
 

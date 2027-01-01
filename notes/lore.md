@@ -17,9 +17,9 @@
   - **Elves were among the true Wheelwrights** (the owner said yes, 31 December 2026), **and Lilith knows it**. Offered with it and not yet said outright: the usurpers made the world stop believing in them, which is why they are so few.
   - **Mary and Lilith are remnants of the true original mission to spread love.** Arthur could be a new, up and coming, larger than life figure that they have hope for, **and he does not know it** (the owner, 31 December 2026). So he is at his beginning, and his legend is being made now.
   - Mary's Final Dawn already has wheels within wheels (Ezekiel, `mary.md`): hers would be the true wheels, and the usurpers' a copy. Keep the two different at a glance.
-  - Offered, not decided: a small plain wheel as their sign, after Fortune's wheel (Arthur dreams of it in the *Alliterative Morte Arthure*, about 1400); many worlds as the reason why these fighters meet, and why there can be several Liliths in a match.
-- **There is no ending** (the owner, 1 January 2027): it is an ongoing story, and the game is stuck at one point in time of it. So write no finale, no last boss who settles it, and nothing that changes who these people are or what they know; new lore tells of the past or of that moment. **The world is stopped for a reason** (the owner, the same day): Fortune's wheel stands still in the middle of a turn, with Arthur on his way up, which is also why the same fights come again and again.
-- **The Grail may be a placeholder for now** (the owner, 31 December 2026): build no lore, place or name on it until they say it stays. The match keeps it as it is. Of the example names below, Grailsick and Sangreal hang on it.
+  - Offered, not decided: a small plain wheel as their sign, after Fortune's wheel (Arthur dreams of it in the *Alliterative Morte Arthure*, about 1400).
+- **There is no ending** (the owner, 1 January 2027): it is an ongoing story, and the game is stuck at one point in time of it. So write no finale, no last boss who settles it, and nothing that changes who these people are or what they know; new lore tells of the past or of that moment. **The world is stopped for a reason** (the owner, the same day): Fortune's wheel stands still in the middle of a turn, with Arthur on his way up, which is also why the same fights come again and again. **Maybe when it stopped, timelines started leaking into each other** (the owner, the same day): that can be why these fighters meet, and why a match can have several Liliths in it, each from a timeline of her own (the second half offered, not decided).
+- **The Grail may be a placeholder for now** (the owner, 31 December 2026): build no place or name on the Grail itself until they say it stays. **What it does is the owner's idea** (1 January 2027): it can start the flow of time again, and whoever claims it gains influence on the future. That holds for whatever takes its place. The match keeps it as it is. Of the example names below, Grailsick and Sangreal hang on it.
 
 ## Already settled elsewhere, and part of it
 
@@ -29,10 +29,10 @@
 
 ## Open, for the owner
 
-- Who stopped the wheel, and why. Offered: Mary, to keep Arthur from his fall; the usurpers, because of him; or the angels. The owner should know the answer, players should only find hints.
+- What stopped the wheel (the owner is not sure yet; do not press). Offered: Mary, to keep Arthur from his fall; the usurpers, because of him; or the angels. The owner should know the answer, players should only find hints.
 - Where players find the lore (boss trophies, places in the tower, a page of the book).
 - Where the other elves are.
-- A match can have several Liliths in it: whether the story takes any notice of that.
+- What the thing is that starts time again, if not the Grail, and why time still stands after someone has claimed it. Offered: each claim moves the wheel a little, and it catches again.
 
 ## A new name for the game (31 December 2026; not chosen, the lore comes first)
 
