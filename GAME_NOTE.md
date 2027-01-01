@@ -209,7 +209,7 @@ A boss for one to five people on one side, first of a tower to climb with friend
 - Watercolor art like the first generation of Pokémon; this is the main thing. One consistent watercolor style for everything
 - The brush effect over the whole picture is a favorite: keep it, and make new art and effects look good through it (it is the painterly filter in src/view.ts)
 - Western storybook faces, never anime ones: natural eyes, a real nose and jaw, solid brows
-- The interface looks like an illuminated book made for kings. It is to represent the gods and angels, as if they had made the game (not built yet). It is judged by eye first, before its text and layout. In a fight it stays small, open and out of the way, with health easy to see and the block’s charge in a bar above it. Bars over people follow Deadlock’s: red for enemies, green for friends, and what was just lost stays a moment in yellow (enemies) or orange red (friends). People your abilities hurt or heal show their face and health beside the crosshair, and the same faces mark kills and assists
+- The interface looks like an illuminated book made for kings. It is to represent the gods and angels, as if they had made the game (so far only the title). It is judged by eye first, before its text and layout. In a fight it stays small, open and out of the way, with health easy to see and the block’s charge in a bar above it. Bars over people follow Deadlock’s: red for enemies, green for friends, and what was just lost stays a moment in yellow (enemies) or orange red (friends). People your abilities hurt or heal show their face and health beside the crosshair, and the same faces mark kills and assists
 - It should feel like a big studio’s game, not a web page
 - Sound design is one of the most important aspects of the game, if not the most important: it should be immersive and have depth
 - Lilith is the master for proportions: Arthur and Mary are matched to her where they are off
@@ -438,6 +438,8 @@ Subtle signs, never explained to players, after the way Neon Genesis Evangelion 
 Final Dawn’s wheels within wheels come from Ezekiel’s vision of wheels turning inside wheels, their rims full of eyes (Ezekiel 1:16–18).
 
 The game’s name for now, Wheels Within Wheels, comes from the same vision: “a wheel in the middle of a wheel” ([Ezekiel 1:16](https://biblehub.com/ezekiel/1-16.htm)). It is also an English saying for hidden workings behind things.
+
+The title shows that vision: a great wheel of three rims full of eyes, which turns while the game loads, rises behind the stones and then stops. Its eyes follow the pointer.
 
 ### To do: Lilith without the nature look
 

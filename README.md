@@ -92,6 +92,7 @@ These are the usual keys. **Key bindings**, on the start screen and in the Esc m
 - `src/keys.ts`: which key does what, saved in the browser.
 - `src/icons.ts`: the icons, all stained glass.
 - `src/easel.ts`, `src/book.css`: the painted pages, gold leaf and lettering of the interface.
+- `src/wheel.ts`: the great wheel of the title, on the page while the game loads and then in the sky.
 - `src/wet.ts`: the watercolor paint of every spell and effect.
 - `src/main.ts`: menus, lobby, HUD and controls.
 - `test/`: rules tests, online tests over a pretend bad connection, and full bot matches.

@@ -11,6 +11,7 @@ Build first. The browser scripts write to `dist/checks/`.
 - `node tools/online.cjs`: a host and two guests in real browser pages: lobby, teams, joining late, leaving, rematch. With `ffa`: the same for a free for all without cooldowns; `green` and `greenend`: the Green Knight with friends; `back`: closing the page and coming back.
 - `node tools/sounds.cjs arthur-gun arthur-lake arthur-excalibur arthur-crash human-light elf-heavy arthur-cue arthur-block arthur-kill arthur-assist`: records sounds and measures them.
 - `node --test test/foley.test.ts`: every sound is whole. `tools/sounds.cjs` records any number of them in one go (about 100 s for 32).
+- `node tools/wheel.cjs` (or `phone`, `small`, `tall`): the title with its great wheel, loading and stopped, and on to the menu. About 40 s.
 - `node tools/yard.cjs` (or `phone`): the practice yard with real clicks, its switches, and pictures of it.
 - `node tools/leaks.cjs`: plays and leaves four matches and counts what stays in the graphics card's memory. Alone, about two minutes. Before 31 December 2026 some 160 paints were left behind each time.
 - `node tools/music.cjs`: records the match music and measures it.

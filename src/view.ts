@@ -28,6 +28,7 @@ import { painted, toon, grail, buildChapel, buildFigure, buildWorld, type Figure
 import { clip, type Clip } from './clip';
 import { armOf } from './flinch';
 import { buildDragon, type Dragon } from './dragon';
+import { Wheel } from './wheel';
 import { PASS, hear, Drone, sfx } from './audio';
 export const TEAM = ['#c8552e', '#2f7396'] as const;
 /** The color that marks whose side a fighter is on. */
@@ -323,11 +324,13 @@ export class View {
     c.position.set(p.x + dx * far, Math.max(5, y - sp * far), p.y + dy * far); c.lookAt(p.x, y, p.y); c.updateMatrixWorld();
   }
   /** Hands the camera to a scene, or back to the player. */
-  stage(s: View['staged'], star: Unit | null = null) { this.staged = s; this.stageT = 0; this.star = star; }
+  stage(s: View['staged'], star: Unit | null = null) { this.staged = s; this.stageT = 0; this.star = star; if (s !== 'title') { this.wheel?.drop(); this.wheel = null; } }
+  /** The great wheel in the sky behind the title. */ wheel: Wheel | null = null;
+  raise(from: Parameters<Wheel['begin']>[0]) { this.wheel ??= new Wheel(); this.wheel.begin(from); this.scene.add(this.wheel.g); }
   /** Where Final Dawn gathers, and how far the camera leans in for it. */ private heart = new T.Vector3(); private probe = new T.Vector3(); private lean = 0;
   private film(m: Match, dt: number) {
     const t = this.stageT += dt, c = this.cam, ease = (q: number) => q <= 0 ? 0 : q >= 1 ? 1 : q * q * q * (q * (q * 6 - 15) + 10), from = new T.Vector3(), at = new T.Vector3();
-    if (this.staged === 'title') { const a = 2.2 + t * 0.035; from.set(W / 2 + Math.cos(a) * 1500, 270 + 60 * Math.sin(t * 0.09), H / 2 + Math.sin(a) * 1500); at.set(W / 2, 150, H / 2); }
+    if (this.staged === 'title') { const a = 2.2 + t * 0.035; from.set(W / 2 + Math.cos(a) * 1620, 250 + 40 * Math.sin(t * 0.09), H / 2 + Math.sin(a) * 1620); at.set(W / 2, 470, H / 2); }
     else if (this.staged === 'end' && this.star) { const u = this.star, a = u.aim + 0.9 - t * 0.16, r = 210 - 40 * ease(t / 4); from.set(u.x + Math.cos(a) * r, u.z + 62 + 10 * t, u.y + Math.sin(a) * r); at.set(u.x, u.z + 84, u.y); }
     else if (this.staged === 'intro') {
       // First close by the Grail, then up over the stones, and down behind the player.
@@ -516,7 +519,7 @@ export class View {
     const p = pos(me), dx = Math.cos(l.yaw), dy = Math.sin(l.yaw); this.rig.step(p, me, l.yaw, l.pitch, dt, Math.hypot(me.vx, me.vy));
     const wide = (cw < ch ? 82 : 66) + (this.calm || !me.alive ? 0 : Math.min(13, Math.max(0, Math.hypot(me.vx, me.vy) - 250) * 0.028)) - (this.lean > 0 ? 9 : 13) * this.lean + 27 * this.crane; if (Math.abs(wide - this.cam.fov) > 0.02) { this.cam.fov += (wide - this.cam.fov) * (1 - Math.exp(-(this.lean < 0 ? 26 : 9) * dt)); this.cam.updateProjectionMatrix(); } if (this.punch > 0.01 && !this.calm) { this.cam.fov -= this.punch * 60 * dt * 0.9; this.punch *= Math.exp(-16 * dt); this.cam.updateProjectionMatrix(); }
     const cp = Math.cos(l.pitch), sp = Math.sin(l.pitch); this.dist = this.rig.dist; this.shake *= Math.exp(-11 * dt); this.hurtT *= Math.exp(-3 * dt); const sh = this.calm ? 0 : this.shake * 0.55;
-    this.cam.position.set(this.rig.cx, this.rig.cy, this.rig.cz); const eye = this.cam.position.clone().add(new T.Vector3(dx * cp, sp, dy * cp).multiplyScalar(500)); this.cam.position.y += Math.cos(this.t * 61) * sh; this.cam.position.x += Math.sin(this.t * 73) * sh; this.cam.lookAt(eye); this.cam.updateMatrixWorld(); if (this.staged) this.film(m, dt); else if (this.free) this.orbit(p, me); this.world.face(this.cam.position);
+    this.cam.position.set(this.rig.cx, this.rig.cy, this.rig.cz); const eye = this.cam.position.clone().add(new T.Vector3(dx * cp, sp, dy * cp).multiplyScalar(500)); this.cam.position.y += Math.cos(this.t * 61) * sh; this.cam.position.x += Math.sin(this.t * 73) * sh; this.cam.lookAt(eye); this.cam.updateMatrixWorld(); if (this.staged) { this.film(m, dt); this.wheel?.draw(this.cam, dt); } else if (this.free) this.orbit(p, me); this.world.face(this.cam.position);
     { /* The shadows are drawn round whoever the picture is about. */ const s = this.staged === 'title' ? { x: W / 2, y: H / 2 } : this.staged === 'end' && this.star ? this.star : p; this.sun.position.set(s.x + SUN[0], SUN[1], s.y + SUN[2]); this.sun.target.position.set(s.x, 0, s.y); }
     this.drawWisp(m, dt, pos);
     m.units.forEach(u => { const q = pos(u); this.lift = q.z; this.unit(u, q, me, dt); this.lift = 0; }); this.steelwork(m, me, dt); this.stepGround(dt);
