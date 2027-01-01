@@ -19,7 +19,7 @@ What is on the screen, and the mouse, touch and gamepad.
 - **Smooth bending of the sky: yes. Rings of sky cut and turned against one another: no.** The bending is a real gravitational lens (r - E²/r); only the light and thin high streaks are bent by it, since it tears whole clouds to shreds.
 - **The eye is set in a ring of dark stone cut with signs**, as in the first of their pictures (`carved`), lit by the sun below.
 - **The clouds circle the ring as if they were being sucked in, and are stuck in time:** nothing in the sky moves but the light. They are few and separate, drawn out thin toward the hole, never one big mass, with a few larger ones far out on both sides. None behind the name.
-- **No tree, boughs or roots.** The eye is the black hole itself: a dark upright slit as its pupil, like a cat's or a dinosaur's but like nothing on earth (its lips waver), threads of specks as the iris, two streams of specks as lids, in black and white. It blinks now and then and follows the pointer a little.
+- **No tree, boughs or roots.** The eye is the black hole itself: **turned 90 degrees, so that it stands on end** with its corners above and below, with a round dark pupil (a slit like a cat's was tried and taken out), threads of specks as the iris, two streams of specks as lids, in black and white. It blinks now and then and follows the pointer a little.
 - The wheel before it, nested rims with eyes in gold, lapis and red, was turned down: too much like Mary's Final Dawn. So no nested rims full of eyes, no crisp ring and no band across; compare the two before changing either.
 - Nobody and nothing of the fight is seen there (`out` in `View.draw`), and the dragon stays away.
 
